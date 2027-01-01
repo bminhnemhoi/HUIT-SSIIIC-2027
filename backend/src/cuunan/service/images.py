@@ -23,7 +23,7 @@ import logging
 import queue
 import threading
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import TYPE_CHECKING, Any, Literal
 
@@ -79,6 +79,10 @@ class ImageUpload:
     data_b64: str
 
 
+class ImagesExpiredError(ValueError):
+    """Tin chỉ có ảnh, mà mọi ảnh đã khai đều hết hạn giữ tạm: không còn gì để nhận (422)."""
+
+
 class FlagClosedError(ValueError):
     """Cờ đã có kết luận (409)."""
 
@@ -130,6 +134,9 @@ class ImageService:
                 up.data_b64, up.mime, msg_id=msg_id, position=pos, received_at=received_at
             )
             prints = self._fingerprints(stored)
+            if not prints and stored.mime != "khac":
+                # Tệp không nằm được trong kho: vẫn nhận tin, bàn trực thấy có một ảnh chưa đọc được
+                stored = replace(stored, mime="khac", describable=False)
             att = ImageAttachment(
                 image_id=stored.image_id,
                 msg_id=msg_id,

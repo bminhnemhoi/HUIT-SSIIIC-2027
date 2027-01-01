@@ -171,7 +171,7 @@ def test_speed_follows_the_road_class_surface_and_the_last_stretch_is_walked(tmp
 
 
 def test_a_place_with_no_road_nearby_is_walked_to_up_to_a_limit(folder):
-    """Tâm xã giữa rừng: tới con đường gần nhất rồi đi bộ, có tính giờ. Quá 5 km thì coi là không có đường."""
+    """Tâm xã giữa rừng: tới con đường gần nhất rồi đi bộ, có tính giờ. Quá 5 km thì coi là thiếu dữ liệu đường."""
     router = LocalRoadRouter(folder)
     forest = (13.0301, 109.165)  # cạnh g-h, đường rời đã bị bỏ lúc dựng tệp; mạng chính cách 2,7 km
     r = router.route(NODES["a"], forest, exclude=())
@@ -180,7 +180,7 @@ def test_a_place_with_no_road_nearby_is_walked_to_up_to_a_limit(folder):
     assert r.seconds - by_road.seconds == pytest.approx(
         haversine_m(*r.coords[-2], *forest) / OFF_ROAD_KMH * 3.6, rel=0.01
     )
-    with pytest.raises(RouteNotFoundError):
+    with pytest.raises(OutsideRoadDataError):
         router.route(NODES["a"], (13.0301, 109.19), exclude=())
 
 
@@ -293,16 +293,51 @@ def test_missing_data_outside_data_and_timeout_are_different_errors(folder, tmp_
     assert empty.missing()
     with pytest.raises(RoadDataMissingError):
         empty.route(NODES["a"], NODES["c"], exclude=())
-    broken = tmp_path / "hong"
-    broken.mkdir()
-    (broken / "x.npz").write_bytes(b"khong phai npz")
-    assert LocalRoadRouter(broken).missing()
     router = LocalRoadRouter(folder)
     assert router.missing() is None
-    with pytest.raises(OutsideRoadDataError):  # căn cứ ngoài vùng: riêng cặp đó ước lượng
-        router.route((21.0, 105.8), NODES["c"], exclude=())
-    with pytest.raises(RouteNotFoundError):  # sự vụ ngoài vùng: không bao giờ ra lệnh
-        router.route(NODES["a"], (21.0, 105.8), exclude=())
+    # Thiếu dữ liệu ở đầu nào thì cũng là ước lượng: báo "không tới được" thì một P1 ở xa mất đội xe duy nhất
+    for ends in (((21.0, 105.8), NODES["c"]), (NODES["a"], (21.0, 105.8))):
+        with pytest.raises(OutsideRoadDataError):
+            router.route(*ends, exclude=())
+
+
+def _damaged(good: bytes) -> dict[str, bytes]:
+    middle = bytearray(good)
+    middle[len(good) // 3 : len(good) // 3 + 400] = bytes(400)
+    return {
+        "chữ thường": b"khong phai npz",
+        "0 byte": b"",
+        "cụt nửa sau": good[: len(good) // 2],
+        "cụt byte cuối": good[:-1],
+        "hỏng giữa tệp": bytes(middle),
+    }
+
+
+@pytest.mark.parametrize("kind", ["chữ thường", "0 byte", "cụt nửa sau", "cụt byte cuối", "hỏng giữa tệp"])
+def test_a_damaged_file_is_skipped_and_named_and_the_other_still_works(folder, tmp_path, kind):
+    """Chép tệp lúc đầy ổ thì tệp bị cụt hay trống: máy chủ vẫn phải lên, và người trực biết tệp nào hỏng."""
+    far = {n: (lat, lon + 1) for n, (lat, lon) in NODES.items()}
+    write_network(folder, WAYS, far, "xa", (12.9, 110.0, 13.1, 110.2))
+    path = folder / "thu.npz"
+    path.write_bytes(_damaged(path.read_bytes())[kind])
+    router = LocalRoadRouter(folder)
+    router.missing()  # máy chủ gọi ngay lúc dựng, không được ném lỗi
+    with pytest.raises(RoadDataMissingError, match=r"hỏng: thu\.npz$"):
+        router.route(NODES["a"], NODES["c"], exclude=())
+    assert router.missing() == "tệp mạng đường hỏng: thu.npz"
+    assert router.route(far["a"], far["c"], exclude=()).source == "local:xa-osm-2026-01-01"
+
+
+def test_no_road_nearby_is_missing_data_unless_a_closure_took_the_road(folder):
+    """Ea Sô, Bông Krang, Liên Sơn Lắk: tâm xã cách đường gần nhất trong OpenStreetMap hơn 5 km."""
+    router = LocalRoadRouter(folder)
+    wild = (12.92, 109.18)  # trong hộp dữ liệu, cách mọi đường hơn 5 km
+    for ends in ((NODES["a"], wild), (wild, NODES["a"])):
+        with pytest.raises(OutsideRoadDataError):
+            router.route(*ends, exclude=[CUT_AB])
+    all_near = [(109.11, 12.97), (109.15, 12.97), (109.15, 13.05), (109.11, 13.05), (109.11, 12.97)]
+    with pytest.raises(RouteNotFoundError):  # có đường cách 2,7 km, nhưng vùng chặn phủ hết
+        router.route(NODES["a"], (13.03, 109.165), exclude=[all_near])
 
 
 def test_a_slow_search_times_out(folder, monkeypatch):

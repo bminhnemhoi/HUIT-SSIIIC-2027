@@ -75,6 +75,9 @@ def test_simulators_no_network_and_labelled(settings, clock, monkeypatch, build)
     assert message.simulated
 
     monkeypatch.setattr(main.app.state, "center", center, raising=False)
+    monkeypatch.setattr(
+        main.app.state, "auth", None, raising=False
+    )  # bài khác có thể để lại chế độ đăng nhập
     client = TestClient(main.app)  # không chạy tiến trình nền của máy chủ
     delivery = client.get("/api/outbox/delivery").json()
     assert [(row["status"], row["simulated"]) for row in delivery["items"]] == [("da_gui", True)] * sent

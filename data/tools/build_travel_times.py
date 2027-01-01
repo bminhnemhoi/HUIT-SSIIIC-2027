@@ -18,7 +18,7 @@ import sys
 from pathlib import Path
 
 from cuunan.config import get_settings
-from cuunan.dispatch.matrix import RoadTable
+from cuunan.dispatch.matrix import RoadPoint, RoadTable
 from cuunan.domain.enums import TeamMode
 from cuunan.geo.admin import AdminResolver
 from cuunan.geo.road_router import LocalRoadRouter
@@ -52,6 +52,9 @@ def build(router_folder: Path, points: list[dict[str, str | float]]) -> tuple[Ro
     places = [(float(p["lat"]), float(p["lon"])) for p in points]
     seconds: dict[TeamMode, list[list[int]]] = {}
     failed: list[str] = []
+    off_road = [0] * len(
+        places
+    )  # xe dừng cách điểm đó bao xa; đường gần nhất có thể không tới được từ vài nơi, lấy số lớn
     version = ""
     for mode in (TeamMode.DUONG_BO, TeamMode.DI_BO):
         router = LocalRoadRouter(router_folder, mode=mode, timeout_s=60.0)
@@ -66,6 +69,8 @@ def build(router_folder: Path, points: list[dict[str, str | float]]) -> tuple[Ro
                     route = router.route(a, b, exclude=())
                     version = route.source.removeprefix("local:")  # chỉ vùng chứa các điểm này
                     row.append(round(route.seconds))
+                    if mode == TeamMode.DUONG_BO:
+                        off_road[j] = max(off_road[j], round(route.off_road_m))
                 except RouteNotFoundError as e:
                     failed.append(f"{mode.value}: {points[i]['id']} tới {points[j]['id']}: {e}")
                     row.append(0)
@@ -77,7 +82,9 @@ def build(router_folder: Path, points: list[dict[str, str | float]]) -> tuple[Ro
         "tốc độ là giả định, chưa tránh vùng ngập",
         license="ODbL-1.0, © OpenStreetMap contributors",
         snap_m=SNAP_M,
-        points=points,  # pyright: ignore[reportArgumentType]
+        points=[
+            RoadPoint.model_validate(p | {"off_road_m": m}) for p, m in zip(points, off_road, strict=True)
+        ],
         seconds=seconds,
     )
     return table, failed

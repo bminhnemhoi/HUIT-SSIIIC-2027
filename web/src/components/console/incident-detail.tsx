@@ -2,10 +2,11 @@
 
 import { cn } from "@/lib/utils";
 import { memo, useId, useState } from "react";
-import { BatteryLowIcon, BotIcon, BoxIcon, CogIcon, CrosshairIcon, MapPinOffIcon, MapPinXIcon, MicIcon, PhoneIcon, TriangleAlertIcon, UserRoundCheckIcon, XIcon } from "lucide-react";
+import { BatteryLowIcon, BotIcon, BoxIcon, CogIcon, CrosshairIcon, ImageIcon, MapPinOffIcon, MapPinXIcon, MicIcon, PhoneIcon, TriangleAlertIcon, UserRoundCheckIcon, XIcon } from "lucide-react";
 import { SimulatedLabel } from "@/components/design/labels";
 import { estimatedFromCommune, isOutOfArea, precisionVi } from "@/components/map/geo";
 import { sandboxTargetOf } from "@/components/map3d/link";
+import { ApiError } from "@/lib/api/client";
 import { uncertaintyMetres } from "@/lib/api/guards";
 import { useMeta, useIncident } from "@/lib/api/queries";
 import type { IncidentDetail as Detail, IncidentRequest, LedgerEntry, Meta } from "@/lib/api/types";
@@ -14,6 +15,7 @@ import { canDecidePriority, type ActionTab } from "@/lib/permissions";
 import { verificationMark } from "@/lib/callback";
 import { CREDIBILITY_BAND_VI, credibilityBand, type CredibilityBand } from "@/lib/credibility";
 import { fmtDuration, fmtMetres, fmtNum, fmtTime, minutesBetween, shortHash } from "@/lib/format";
+import { imageNoticeVi, imagesOf } from "@/lib/media-evidence";
 import { decisionProvenance, fieldOrigins, modelOnlyValues, requestTextVi } from "@/lib/provenance";
 import {
   ACTOR_VI,
@@ -82,16 +84,37 @@ export const IncidentDetailPanel = memo(function IncidentDetailPanel({ id, now, 
       </div>
     );
   }
-  if (q.isError || !q.data) {
+  // Máy chủ vẫn chạy và đã nói lý do (sự vụ của xã khác, không còn sự vụ): bỏ bản cũ, nói đúng lý do. Đọc lại hỏng vì lý do
+  // khác (máy chủ khởi động lại, mất mạng) thì giữ bản đang có: form đang gõ dở nằm trong phiếu này.
+  const refusal = q.error instanceof ApiError && [403, 404].includes(q.error.status) ? q.error.detail : null;
+  if (!q.data || refusal) {
     return (
       <div className="flex items-start justify-between gap-3 border-t border-rule px-5 py-4 text-ui-sm text-ink-soft" role="status">
-        <p>Không tải được chi tiết sự vụ. Kiểm tra máy chủ rồi chọn lại sự vụ.</p>
+        <p>{refusal ?? "Không tải được chi tiết sự vụ. Kiểm tra máy chủ rồi chọn lại sự vụ."}</p>
         <CloseButton onClose={onClose} />
       </div>
     );
   }
-  return <DetailBody d={q.data} meta={meta.data} now={now} pin={pin} sandbox={sandbox} overdue={overdue} part={part} onPart={onPart} onClose={onClose} onOpenIncident={onOpenIncident} />;
+  return <DetailBody d={q.data} readAt={q.isError ? q.dataUpdatedAt : null} meta={meta.data} now={now} pin={pin} sandbox={sandbox} overdue={overdue} part={part} onPart={onPart} onClose={onClose} onOpenIncident={onOpenIncident} />;
 });
+
+/** Điều người trực phải xử lý trước khi đọc tiếp phiếu, kèm một nút dẫn tới đúng chỗ xử lý. */
+function Notice({ text, action }: { text: string; action?: { label: string; icon: typeof PhoneIcon; onClick: () => void } | false }) {
+  return (
+    <div className="mt-3 rounded-control border border-review bg-review-soft px-3 py-2.5 text-ui-sm text-review-ink">
+      <p className="[text-wrap:pretty]">{text}</p>
+      {action && (
+        <button
+          type="button"
+          onClick={action.onClick}
+          className="mt-1 inline-flex min-h-6 items-center gap-1.5 font-semibold underline underline-offset-4 hover:no-underline"
+        >
+          <action.icon className="size-4" aria-hidden /> {action.label}
+        </button>
+      )}
+    </div>
+  );
+}
 
 function CloseButton({ onClose }: { onClose: () => void }) {
   return (
@@ -110,6 +133,7 @@ const TAB_LABEL: Record<InfoTab, string> = { "ly-do": "Lý do", "bang-chung": "B
 
 function DetailBody({
   d,
+  readAt,
   meta,
   now,
   pin,
@@ -121,6 +145,8 @@ function DetailBody({
   onOpenIncident,
 }: {
   d: Detail;
+  /** Giờ của bản đang hiện khi lần đọc lại vừa hỏng; `null` khi bản này là mới nhất. */
+  readAt: number | null;
   meta?: Meta;
   now?: string;
   pin: PinControl;
@@ -135,8 +161,9 @@ function DetailBody({
   const [mergeTarget, setMergeTarget] = useState<string | null>(null);
   const sandboxTarget = sandboxTargetOf(d.location);
   const sandboxWhy = useId();
-  const role = useIdentity().role;
+  const desk = canDecidePriority(useIdentity().role);
   const closed = d.state === "RESOLVED" || d.state === "REJECTED";
+  const imageNotice = desk ? imageNoticeVi(imagesOf(d)) : null; // vai khác không xem được ảnh (FR-021)
   const wait = minutesBetween(d.first_reported_at, now);
   const loc = d.location;
   const noLoc = loc.lat == null || loc.resolution === "khong_ro";
@@ -235,22 +262,34 @@ function DetailBody({
               {!d.last_seen.low_battery && `, pin còn ${d.last_seen.battery_pct}%`}
             </p>
           )}
+          {readAt != null && (
+            <p role="status" className="mt-1 text-ui-sm font-medium [text-wrap:pretty]">
+              Chưa cập nhật được, đang hiện bản lúc {fmtTime(new Date(readAt).toISOString())}.
+            </p>
+          )}
+          {d.citizen_danger_at && !closed && (
+            <Notice
+              text={`Người dân báo vẫn còn nguy hiểm lúc ${fmtTime(d.citizen_danger_at)}, chưa có ai liên lạc lại.`}
+              action={desk && { label: "Ghi kết quả gọi lại", icon: PhoneIcon, onClick: () => onPart("goi-lai") }}
+            />
+          )}
+          {imageNotice && !closed && (
+            <Notice text={imageNotice} action={{ label: "Xem ảnh", icon: ImageIcon, onClick: () => onPart("bang-chung") }} />
+          )}
           {loc.doubt_vi && !closed && (
-            <div className="mt-3 rounded-control border border-review bg-review-soft px-3 py-2.5 text-ui-sm text-review-ink">
-              <p className="[text-wrap:pretty]">{loc.doubt_vi}</p>
-              {canDecidePriority(role) && (
-                <button
-                  type="button"
-                  onClick={() => {
+            <Notice
+              text={loc.doubt_vi}
+              action={
+                desk && {
+                  label: "Ghim lại vị trí",
+                  icon: CrosshairIcon,
+                  onClick: () => {
                     onPart("ghim");
                     pin.start();
-                  }}
-                  className="mt-1 inline-flex min-h-6 items-center gap-1.5 font-semibold underline underline-offset-4 hover:no-underline"
-                >
-                  <CrosshairIcon className="size-4" aria-hidden /> Ghim lại vị trí
-                </button>
-              )}
-            </div>
+                  },
+                }
+              }
+            />
           )}
         </div>
 

@@ -106,7 +106,7 @@ class TeamPressService:
 
     def _withdrawn(self, inc: Incident, team_id: str, status: TeamActionStatus) -> TaskCard | None:
         """Thẻ đã rút gần nhất của đội cho sự vụ này, khi đội không còn việc ở đó."""
-        from cuunan.service.center import CARD_NOT_REACHED_VI
+        from cuunan.service.center import NOT_REACHED_REASONS
 
         if team_id == inc.assigned_team_id or team_id in inc.support_team_ids:
             return None
@@ -116,8 +116,8 @@ class TeamPressService:
             if (card.incident_id, card.team_id, card.status) == (inc.incident_id, team_id, "thu_hoi")
         ]
         last = max(cards, key=lambda card: card.approved_at, default=None)
-        if last is not None and last.revoked_reason == CARD_NOT_REACHED_VI and status == "khong_tiep_can":
-            return None  # chính lần bấm này đã rút lệnh, bấm thêm không có gì mới
+        if last is not None and last.revoked_reason in NOT_REACHED_REASONS and status == "khong_tiep_can":
+            return None  # lệnh đã rút vì chính lý do này, bấm thêm không có gì mới
         return last
 
     def _keep(self, inc: Incident, card: TaskCard, status: TeamActionStatus, actor: Actor, said: str) -> None:

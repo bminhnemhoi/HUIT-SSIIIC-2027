@@ -237,9 +237,9 @@ Là dữ liệu tổng hợp và đội nói rõ như vậy. Kịch bản S1 có
 
 ### 31. Phần nào trong demo là thật, phần nào mô phỏng?
 
-Chạy thật trên máy: tiếp nhận, trích xuất bằng quy tắc, người đọc thứ hai (bộ soát thống kê), giải vị trí, gộp trùng, xếp mức, đề xuất và phê duyệt điều động, thu hồi lệnh, nhật ký, sitrep và CAP 1.2. Mô phỏng: dữ liệu đầu vào, đội cứu hộ, hộ dân và câu trả lời điểm danh, bàn 113, cổng SMS, trang tổng quan tỉnh trên web. Minh họa hoặc ước lượng: vùng ngập là 10 đa giác tổng hợp, giờ tới nơi tính theo đường chim bay nhân 1,4; tệp CAP mang trạng thái `Exercise`. Video dự phòng chỉ dùng khi máy hỏng quá 30 giây.
+Chạy thật trên máy: tiếp nhận, trích xuất bằng quy tắc, người đọc thứ hai (bộ soát thống kê), giải vị trí, gộp trùng, xếp mức, đề xuất và phê duyệt điều động, thu hồi lệnh, nhật ký, sitrep và CAP 1.2. Mô phỏng: dữ liệu đầu vào, đội cứu hộ, hộ dân và câu trả lời điểm danh, bàn 113, cổng SMS, trang tổng quan tỉnh trên web. Minh họa hoặc ước lượng: vùng ngập là 10 đa giác tổng hợp, giờ tới nơi của ca nô tính theo đường chim bay nhân 1,4, của xe theo bảng đường OpenStreetMap lưu sẵn với tốc độ giả định và chưa tránh vùng ngập; tệp CAP mang trạng thái `Exercise`. Video dự phòng chỉ dùng khi máy hỏng quá 30 giây.
 
-**Bằng chứng:** `docs/HUIT-SSIIC-2026/11-runbook-chung-ket.md` mục 6 và 9; `backend/tests/test_api.py::test_reports_and_ledger` (CAP `Exercise`); `backend/tests/test_channel_adapters.py`; `backend/src/cuunan/dispatch/matrix.py` (`ESTIMATE_SOURCE`); `backend/src/cuunan/extraction/asr.py` (chú thích đầu tệp).
+**Bằng chứng:** `docs/HUIT-SSIIC-2026/11-runbook-chung-ket.md` mục 6 và 9; `backend/tests/test_api.py::test_reports_and_ledger` (CAP `Exercise`); `backend/tests/test_channel_adapters.py`; `backend/src/cuunan/dispatch/matrix.py` (`ESTIMATE_SOURCE`), `data/reference/travel_time/README.md`; `backend/src/cuunan/extraction/asr.py` (chú thích đầu tệp).
 
 ## 6. Câu hỏi khó / dễ bị bắt lỗi
 

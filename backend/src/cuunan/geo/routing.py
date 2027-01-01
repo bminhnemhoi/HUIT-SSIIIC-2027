@@ -31,11 +31,11 @@ class RouterTimeoutError(RouterError):
 
 
 class RoadDataMissingError(RouterError):
-    """Bộ định tuyến cục bộ không có tệp mạng đường nào dùng được: cả lượt phải ước lượng."""
+    """Thiếu hay hỏng tệp mạng đường: cặp đó phải ước lượng. Thông điệp là lý do cho người trực đọc."""
 
 
 class OutsideRoadDataError(RouterError):
-    """Điểm đi ở ngoài vùng có dữ liệu đường: riêng cặp đó phải ước lượng, các cặp khác vẫn có tuyến."""
+    """Điểm đi hoặc điểm đến ở ngoài vùng có dữ liệu đường: riêng cặp đó phải ước lượng, các cặp khác vẫn có tuyến."""
 
 
 class RouteNotFoundError(RouterError):
@@ -48,10 +48,12 @@ class Route:
     meters: float
     seconds: float
     source: str  # tên và phiên bản mạng đường, ví dụ "valhalla:dak-lak-osm-2026-12-15" hay "luoi-gia-lap"
+    off_road_m: float = 0.0  # từ chỗ cuối cùng xe còn ở trên đường tới điểm đến
 
 
 class Router(Protocol):
-    name: str
+    @property
+    def name(self) -> str: ...
 
     def route(self, origin: LatLon, dest: LatLon, *, exclude: Sequence[Sequence[LonLat]]) -> Route: ...
 

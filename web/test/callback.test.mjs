@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
 import { callbackLevelText, joinCallbackQueue } from "@/lib/api/queries-callback-queue";
-import { EMPTY_ANSWERS, callbackBody, failedCalls, missingAnswers, verificationMark } from "@/lib/callback";
+import { EMPTY_ANSWERS, callbackBody, callbackOutcome, failedCalls, missingAnswers, verificationMark } from "@/lib/callback";
 import { EVIDENCE_VI, VERIFICATION_VI } from "@/lib/vocab";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
@@ -33,6 +33,13 @@ describe("nhãn xác minh", () => {
     assert.equal(verificationMark({ priority: "P1", closed: false }), null, "máy chủ cũ không gửi trường này");
   });
 
+  test("gọi lại báo an toàn mà sự vụ còn mở: không dùng tông đã xong, chữ ngắn nói rõ đó là lời qua điện thoại", () => {
+    const mark = (closed) => verificationMark({ verification: "da_an_toan", priority: "P1", closed });
+    assert.equal(mark(false).tone, "warn");
+    assert.equal(mark(false).short, "gọi lại: an toàn");
+    assert.deepEqual([mark(true).tone, mark(true).short], ["ok", "đã an toàn"]);
+  });
+
   test("mọi loại bằng chứng của máy chủ đều có tên tiếng Việt", () => {
     const py = read("../../backend/src/cuunan/domain/enums.py");
     const block = py.slice(py.indexOf("class EvidenceType"), py.indexOf("class ", py.indexOf("class EvidenceType") + 10));
@@ -54,6 +61,35 @@ describe("số lần gọi không được", () => {
     assert.deepEqual(got, { count: 2, lastAt: "2026-12-30T10:05:00+07:00" });
   });
   test("chưa gọi lần nào hỏng thì là 0", () => assert.deepEqual(failedCalls([ev("xac_nhan", "x")]), { count: 0, lastAt: null }));
+});
+
+// Hai bảng này là hợp đồng với máy chủ: backend/tests/test_callback_close.py kiểm cùng các trạng thái.
+describe("ghi kết quả thì sự vụ ra sao", () => {
+  test("đã an toàn: đóng khi chưa có lệnh; đang có lệnh thì nói chưa đóng và ai phải làm gì", () => {
+    for (const s of ["NEED_INFO", "UNCONFIRMED", "TRIAGED", "REVIEW", "STALE", "ESCALATED"]) {
+      assert.equal(callbackOutcome("da_an_toan", s), "Ghi xong thì sự vụ đóng lại.", s);
+    }
+    assert.match(callbackOutcome("da_an_toan", "PROPOSED"), /^Sự vụ chưa đóng.*chỉ huy bỏ sự vụ này khỏi phương án/);
+    assert.match(callbackOutcome("da_an_toan", "ASSIGNED"), /^Sự vụ chưa đóng.*chỉ huy thu hồi lệnh/);
+    assert.match(callbackOutcome("da_an_toan", "EN_ROUTE"), /^Sự vụ chưa đóng.*[Gg]ọi báo đội/);
+  });
+
+  test("tin sai: chỉ hứa hàng chờ duyệt khi sự vụ vào đó thật", () => {
+    assert.equal(callbackOutcome("sai_thong_tin", "TRIAGED"), "Sự vụ sẽ vào hàng chờ duyệt để bác bỏ.");
+    assert.equal(callbackOutcome("sai_thong_tin", "REVIEW"), "Sự vụ đang ở hàng chờ duyệt để bác bỏ.");
+    for (const s of ["NEED_INFO", "PROPOSED", "ASSIGNED", "EN_ROUTE", "STALE", "ESCALATED"]) {
+      assert.match(callbackOutcome("sai_thong_tin", s), /^Chỉ ghi nhãn báo sai, sự vụ chưa vào hàng chờ duyệt\./, s);
+    }
+    assert.match(callbackOutcome("sai_thong_tin", "PROPOSED"), /bỏ sự vụ này khỏi phương án/);
+  });
+
+  test("sau khi ghi thì câu nói theo trạng thái mới; kết quả khác không nói gì thêm", () => {
+    assert.equal(callbackOutcome("da_an_toan", "RESOLVED"), "Sự vụ đã đóng.");
+    for (const s of ["TRIAGED", "ASSIGNED"]) {
+      assert.equal(callbackOutcome("xac_nhan", s), null);
+      assert.equal(callbackOutcome("chua_lien_lac_duoc", s), null);
+    }
+  });
 });
 
 describe("thân lệnh ghi gọi lại", () => {

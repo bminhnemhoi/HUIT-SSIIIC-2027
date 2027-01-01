@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { dispatchConfirmSnapshot, dispatchSnapshotValid } from "@/components/console/confirm-copy";
-import { fillFacts, planChanges, planFacts } from "@/lib/plan-change";
+import { fillFacts, openingFacts, planChanges, planFacts, rememberSeen, seenBefore } from "@/lib/plan-change";
 
 const incident = (over = {}) => ({
   state: "PROPOSED",
@@ -84,6 +84,51 @@ describe("phần nào của phương án vừa đổi", () => {
     assert.deepEqual(texts(filled, facts(plan(), { a: incident({ state: "TRIAGED" }), b: incident() })), [
       ["a", "sự vụ đã chuyển sang “Đã xếp mức”"],
     ]);
+  });
+});
+
+describe("phương án đổi trước khi người chỉ huy mở xem", () => {
+  const people = [
+    { incident_id: "a", team_id: "doi-1", people_total: 4 },
+    { incident_id: "b", team_id: "doi-2", people_total: 4 },
+  ];
+  const opened = (over, incidents = { a: incident(), b: incident() }) => {
+    const p = plan({ assignments: people, proposed_version: "v1", ...over });
+    const now = facts(p, incidents);
+    return planChanges(openingFacts(p, now), now).map((c) => [c.incidentId, c.text]);
+  };
+
+  test("chưa gì đổi, hoặc máy chủ cũ không gửi phiên bản lúc lập: không báo gì", () => {
+    assert.deepEqual(opened({}), []);
+    assert.deepEqual(opened({ version: "v2", proposed_version: undefined, moved_m: { a: 900 } }), []);
+  });
+
+  test("vị trí dời khi người chỉ huy ở trang khác: báo đúng số mét của máy chủ", () => {
+    assert.deepEqual(opened({ version: "v2", moved_m: { a: 1240 } }), [["a", "vị trí dời khoảng 1,2 km"]]);
+    assert.deepEqual(opened({ version: "v2", moved_m: { a: null } }), [["a", "không còn vị trí trên bản đồ"]]);
+  });
+
+  test("số người và trạng thái so với lúc lập phương án", () => {
+    assert.deepEqual(opened({ version: "v2" }, { a: incident({ people_count: 9 }), b: incident({ state: "REVIEW" }) }), [
+      ["a", "số người 4 thành 9"],
+      ["b", "sự vụ đã chuyển sang “Chờ người duyệt”"],
+    ]);
+  });
+
+  test("lớp chặn đổi hai lần: lần sau vẫn được báo dù lần trước đã xem", () => {
+    const [once, twice] = ["lop-2", "lop-3"].map((closures_now) =>
+      facts(plan({ closures_changed: true, closures_now }), { a: incident(), b: incident() }),
+    );
+    assert.deepEqual(planChanges(once, once), []);
+    assert.deepEqual(planChanges(once, twice).map((c) => c.incidentId), [null]);
+  });
+
+  test("đã bấm xem lại thì nhớ theo từng người, người khác vẫn phải tự xem", () => {
+    const now = facts(plan({ version: "v2" }), { a: incident() });
+    rememberSeen("p-nho", "chi-huy-1", now);
+    assert.equal(seenBefore("p-nho", "chi-huy-1"), now);
+    assert.equal(seenBefore("p-nho", "chi-huy-2"), undefined);
+    assert.equal(seenBefore("p-khac", "chi-huy-1"), undefined);
   });
 });
 

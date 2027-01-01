@@ -8,6 +8,7 @@
 import { createHash, randomUUID } from "node:crypto";
 
 const NOT_REACHED = "đội báo không tiếp cận được";
+const NOT_REACHED_BY_DESK = "chỉ huy báo đội không tới được";
 const PLAN_CHANGED =
   "phương án đã thay đổi từ lúc anh/chị mở xem (vị trí, số người hoặc đường ngập); tải lại phương án, xem lại rồi duyệt";
 const RECALL_LATE =
@@ -182,6 +183,10 @@ export async function handleDispatch(req, res, url, ctx, json) {
       plan_id: `plan-mock-${plans.size + 1}`,
       status: "DE_XUAT",
       created_at: nowIso(),
+      solver: "greedy",
+      solver_version: "mock",
+      objective: "P1 truoc, roi thoi gian toi",
+      closures_snapshot: "uoc-luong-duong-chim-bay-x1.4",
       assignments,
       support_assignments: [],
       unassigned: left,
@@ -241,13 +246,13 @@ export async function handleDispatch(req, res, url, ctx, json) {
     if (body.status === "nhan" && inc.state === "ASSIGNED") touch(inc, { state: "EN_ROUTE", team_silence: null });
     else if (body.status === "da_toi" && inc.state === "EN_ROUTE" && !inc.arrived_at) touch(inc, { arrived_at: nowIso() });
     else if (body.status === "da_an_toan" && inc.state === "EN_ROUTE") {
-      revoke(inc.incident_id, "đã xong");
+      revoke(inc.incident_id, roleOf(req) === "doi_truong" ? "đã xong" : "chỉ huy đã đóng sự vụ");
       touch(inc, { state: "RESOLVED" });
     } else if (body.status === "khong_tiep_can" && inc.state === "EN_ROUTE") {
       if (!String(body.note ?? "").trim()) {
         return reply(422, { detail: "Ghi ngắn lý do không tiếp cận được để bàn trực phân công lại.", code: "TEAM:THIEU_GHI_CHU" });
       }
-      revoke(inc.incident_id, NOT_REACHED);
+      revoke(inc.incident_id, roleOf(req) === "doi_truong" ? NOT_REACHED : NOT_REACHED_BY_DESK);
       log(req, "STATE:EN_ROUTE->BLOCKED", inc.incident_id, { reason: body.note });
       touch(inc, { state: "TRIAGED", assigned_team_id: null, arrived_at: null });
     } else return reply(409, { detail: "Thao tác không đúng bước." });

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { useAuth } from "@/lib/auth";
-import { mergeIncident } from "@/lib/api/incident-cache";
+import { mergeIncident, noteLiveIncidents } from "@/lib/api/incident-cache";
 import { qk } from "@/lib/api/keys";
 import type { IncidentView } from "@/lib/api/types";
 import { API_BASE } from "@/lib/config";
@@ -41,11 +41,17 @@ export function EventStreamProvider({ children }: { children: ReactNode }) {
       live ? startEventStream({
         open: (since) =>
           new EventSource(since === null ? `${API_BASE}/api/events` : `${API_BASE}/api/events?since=${since}`, { withCredentials }),
-        invalidate: (key) => void qc.invalidateQueries(key ? { queryKey: key } : undefined),
-        upsertIncidents: (views) =>
+        invalidate: (key) => {
+          // `invalidateQueries` không đọc lại lượt đọc ĐẦU còn dở, mà lượt đó có thể chụp trước khi nối luồng: bỏ nó, đọc mới.
+          if (!key) void qc.cancelQueries({ queryKey: qk.incidents });
+          void qc.invalidateQueries(key ? { queryKey: key } : undefined);
+        },
+        upsertIncidents: (views) => {
+          noteLiveIncidents(views);
           qc.setQueriesData<IncidentView[]>({ queryKey: qk.incidents }, (old) =>
             views.reduce<IncidentView[] | undefined>((rows, view) => mergeIncident(rows, view), old),
-          ),
+          );
+        },
         findIncident: (id) => {
           for (const [, rows] of qc.getQueriesData<IncidentView[]>({ queryKey: qk.incidents })) {
             const hit = rows?.find((x) => x.incident_id === id);
@@ -55,9 +61,15 @@ export function EventStreamProvider({ children }: { children: ReactNode }) {
         },
         setStatus,
         updateOverdue: setOverdue,
-        warn: (title, description, overdueId) => {
+        warn: (title, description, overdueId, incidentId) => {
+          const open = (id: string) => router.push(`/?id=${encodeURIComponent(id)}`);
           if (!overdueId) {
-            toast.warning(title, { description });
+            toast.warning(
+              title,
+              incidentId
+                ? { description, duration: 10_000, action: { label: "Xem", onClick: () => open(incidentId) } }
+                : { description },
+            );
             return;
           }
           const ids = grouped.current.add(overdueId);
@@ -66,7 +78,7 @@ export function EventStreamProvider({ children }: { children: ReactNode }) {
           toast.warning(one ? "Nơi cần cứu ngay chưa có đội" : `${ids.size} nơi cần cứu ngay chưa có đội`, {
             id: "p1-qua-han",
             duration: 10_000,
-            action: { label: "Xem", onClick: () => router.push(one ? `/?id=${encodeURIComponent(overdueId)}` : "/") },
+            action: { label: "Xem", onClick: () => (one ? open(overdueId) : router.push("/")) },
             onDismiss: forget,
             onAutoClose: forget,
           });

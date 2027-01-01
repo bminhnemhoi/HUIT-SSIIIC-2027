@@ -29,13 +29,16 @@ export function useTeamCards(teamId: string) {
   return useQuery({ ...cardsQuery(teamId, identity), enabled: teamId !== "" });
 }
 
-/** Thẻ của mọi đội cho bàn trực, gộp thành một danh sách; đội nào đọc lỗi thì thiếu thẻ của đội đó. */
-export function useAllCards(teamIds: readonly string[]): TaskCard[] {
+/** Thẻ của mọi đội cho bàn trực. `unread`: đội mà lần đọc nào cũng lỗi, màn hình phải nói là chưa biết. */
+export function useAllCards(teamIds: readonly string[]): { cards: TaskCard[]; unread: string[] } {
   const identity = useIdentity();
   const desk = DESK_ROLES.includes(identity.role);
   return useQueries({
     queries: desk ? teamIds.map((id) => cardsQuery(id, identity)) : [],
-    combine: (results) => results.flatMap((r) => r.data ?? []),
+    combine: (results) => ({
+      cards: results.flatMap((r) => r.data ?? []),
+      unread: teamIds.filter((_, i) => results[i]?.isError && !results[i].data),
+    }),
   });
 }
 

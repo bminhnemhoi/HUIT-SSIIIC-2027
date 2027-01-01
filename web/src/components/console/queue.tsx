@@ -11,6 +11,7 @@ import { communeKey } from "@/lib/address";
 import type { IncidentView, Priority } from "@/lib/api/types";
 import { verificationMark } from "@/lib/callback";
 import { fmtDurationLong, minutesBetween } from "@/lib/format";
+import { queueFlag } from "@/lib/queue-flag";
 import { withPinned } from "@/lib/queue-range";
 import { CLOSED_STATES, HAZARD_VI, PRIORITY_VI, STATE_GROUPS, STATE_VI, VULNERABLE_VI } from "@/lib/vocab";
 import { CommuneFilter } from "./commune-filter";
@@ -163,20 +164,6 @@ function duplicateText(r: IncidentView): string | null {
   return `Có thể trùng ${top.ticket_code ?? top.incident_id}${more}`;
 }
 
-/** Một cờ quan trọng nhất của dòng (không xếp chồng nhiều nhãn). */
-function flag(
-  r: IncidentView,
-  o: { pending: boolean; overdue: boolean; outOfArea: boolean; noLoc: boolean; duplicate: string | null },
-): { text: string; tone: "danger" | "warn" | "info" } | null {
-  if (o.overdue) return { text: "Quá hạn", tone: "danger" };
-  if (o.outOfArea) return { text: "Ngoài địa bàn", tone: "warn" };
-  if (o.noLoc) return { text: "Thiếu vị trí", tone: "warn" };
-  if (o.pending) return { text: "Chờ duyệt", tone: "warn" };
-  if (o.duplicate) return { text: o.duplicate, tone: "warn" };
-  if (r.reports > 1) return { text: `${r.reports} tin`, tone: "info" };
-  return null;
-}
-
 /** Thời gian chờ: số to, đơn vị nhỏ ("phút" dưới một giờ, "giờ" từ một giờ). */
 export function WaitText({ min, late }: { min: number | null; late: boolean }) {
   if (min == null) return <span className="text-ink-soft">—</span>;
@@ -232,7 +219,7 @@ const QueueRow = memo(function QueueRow({
   const verified = verificationMark({ verification: r.verification, priority: r.priority, closed });
   const f = closed
     ? null
-    : flag(r, {
+    : queueFlag(r, {
         // Nhãn "Có dấu hiệu tính mạng" đã là cờ quan trọng nhất của dòng: không xếp chồng thêm "Chờ duyệt".
         pending: !lifeSign && pending.has(r.incident_id),
         overdue: overdue.has(r.incident_id),

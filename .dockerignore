@@ -9,6 +9,7 @@
 .git
 backend/.state
 web/public/tiles/*.pmtiles
+data/sandbox/raw/
 # Không đưa vào ảnh: tài liệu thi, nghiên cứu, PDF
 reports
 research_notes

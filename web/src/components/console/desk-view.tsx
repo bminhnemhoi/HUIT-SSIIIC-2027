@@ -67,6 +67,14 @@ function useBox(el: HTMLElement | null) {
 /** Popup của Radix (menu tài khoản, chọn) đang mở: Esc là của nó, Bàn trực không lùi bước. */
 const popupOpen = () => document.querySelector("[data-radix-popper-content-wrapper]") != null;
 
+/** Con trỏ đang ở trong một form của phiếu sự vụ, và form đó đã có ô có chữ. */
+const hasTypedText = (target: HTMLElement) =>
+  Array.from(
+    target.closest('aside[aria-label^="Phiếu sự vụ"] form')?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
+      "input:not([type='radio'], [type='checkbox']), textarea",
+    ) ?? [],
+  ).some((field) => field.value.trim() !== "");
+
 /**
  * Bàn trực xã (F12, bố cục H-05 theo docs/design/ban-truc-xa-layout-v3.html): bản đồ phủ hết phần bên phải thanh
  * icon; hàng đợi dính góc trên trái, trạng thái và chi tiết dính góc trên phải, cả hai cao vừa nội dung. Từ 860 px trở
@@ -202,6 +210,15 @@ export function DeskView() {
     setPendingPin(null);
   }, []);
   const select = useCallback((id: string) => setSelectedId(id), []);
+  // Phiếu đang hiện có thể là phiếu tự mở của dòng đầu hàng (chưa ai chọn). Mở một form hay một tab ở đó là đã chọn nó: sự
+  // vụ mới chen lên đầu hàng không được đổi phiếu và xóa chữ đang gõ.
+  const openPart = useCallback(
+    (p: DetailPart | null) => {
+      if (p) setSelectedId((id) => id ?? shownId);
+      setPart(p);
+    },
+    [shownId],
+  );
   /** Sự vụ vừa đóng phiếu: con trỏ bàn phím của hàng đợi còn đứng ở đó. */
   const [lastId, setLastId] = useState<string | null>(null);
   const closeDetail = useCallback(() => {
@@ -303,6 +320,12 @@ export function DeskView() {
         // Sa bàn 3D đang mở thì Esc là để đóng sa bàn (sa-ban-3d.tsx tự nghe), không đóng chi tiết đang ẩn bên dưới.
         if (s.sandboxOn) return;
         if (e.defaultPrevented || popupOpen()) return;
+        // Đang gõ trong form của phiếu mà đã có chữ: lần bấm đầu chỉ rời ô, không đóng form và xóa chữ vừa nghe qua máy.
+        if (target && hasTypedText(target)) {
+          target.blur();
+          e.preventDefault();
+          return;
+        }
         // Lùi từng bước: bỏ ghim, đóng thẻ (rà soát hộ / tin cần người xem), đóng tìm, đóng form hoặc tab, đóng chi tiết.
         // Danh sách cần gọi lại mở cùng lúc với ô ghi gọi lại: đóng ô ghi trước, danh sách sau.
         if (s.pinActive || s.pendingPin) {
@@ -345,6 +368,7 @@ export function DeskView() {
         openSearch(true);
       } else if ((e.key === "g" || e.key === "G") && s.shownId) {
         e.preventDefault();
+        select(s.shownId);
         setPart("ghim");
         setPendingPin(null);
         setPinActive(true);
@@ -378,7 +402,7 @@ export function DeskView() {
       pin={pinControl}
       sandbox={sandboxControl}
       part={part}
-      onPart={setPart}
+      onPart={openPart}
       onClose={closeDetail}
       onOpenIncident={openFromNeedsReview}
     />

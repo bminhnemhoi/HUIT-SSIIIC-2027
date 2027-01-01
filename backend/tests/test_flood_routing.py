@@ -44,6 +44,11 @@ def test_new_route_fields_default_to_the_gd0_meaning():
         ({"route_source": "tranh_ngap", "route_ref": REF, "mode": TeamMode.CA_NO}, "ca nô"),
         ({"route_source": "bang_luu_san", "mode": TeamMode.CA_NO}, "ca nô"),
         ({"route_source": "tranh_ngap", "route_ref": REF, "crosses_closure": True}, "crosses_closure"),
+        (
+            {"route_source": "mat_nuoc", "mode": TeamMode.CA_NO, "crosses_closure": True},
+            "crosses_closure",
+        ),
+        ({"crosses_drawn": True}, "crosses_drawn"),
         ({"access_point_only": True, "mode": TeamMode.CA_NO}, "access_point_only"),
         ({"route_ref": '{"type": "LineString", "coordinates": [[109.2, 12.9], [109.3, 13.0]]}'}, "route_ref"),
         ({"route_ref": "route:plan-1:inc-1"}, "route_ref"),
@@ -53,6 +58,8 @@ def test_new_route_fields_default_to_the_gd0_meaning():
         "ca-no-tranh-ngap",
         "ca-no-bang-duong",
         "tranh-ngap-ma-cat",
+        "ca-no-cat-vung",
+        "cat-vung-ve-ma-khong-cat-lop",
         "ca-no-diem-tiep-can",
         "ref-chua-hinh-hoc",
         "ref-thieu-doi",
@@ -72,6 +79,7 @@ def test_assignment_route_fields_validated(fields, message):
         {"route_source": "mat_nuoc", "mode": TeamMode.CA_NO},
         {"route_source": "uoc_luong", "mode": TeamMode.CA_NO},
         {"route_source": "bang_luu_san"},
+        {"route_source": "bang_luu_san", "crosses_closure": True, "crosses_drawn": True},
     ],
 )
 def test_valid_route_fields_are_accepted(fields):

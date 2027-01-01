@@ -264,9 +264,9 @@ export const ETA_SPEED_KMH: Record<TeamMode, number> = {
 export const ETA_SERVICE_MIN = 15;
 
 /**
- * Câu giải thích cách tính ETA từ mã `closures_snapshot` của phương án. Backend hiện tính lúc chạy: khoảng cách
- * đường chim bay × hệ số đường vòng ÷ tốc độ giả định; chưa có ma trận đường thật hay tuyến tránh ngập. Mã lạ thì
- * trả `null` để giao diện hiện nguyên mã, không đoán.
+ * Câu giải thích cách tính ETA từ mã `closures_snapshot` của phương án. Ca nô: đường chim bay nhân 1,4. Xe: theo đường
+ * OpenStreetMap lưu sẵn, tốc độ giả định, chưa tránh vùng ngập; nơi không có trong bảng thì vẫn chim bay nhân 1,4. Mã
+ * lạ thì trả `null` để giao diện hiện nguyên mã, không đoán.
  */
 export function etaBasisVi(snapshot: string, travelSource = ""): string | null {
   const stops =
@@ -279,12 +279,16 @@ export function etaBasisVi(snapshot: string, travelSource = ""): string | null {
     return (
       "Đội đường bộ: theo đường thật trên bản đồ OpenStreetMap lưu trong máy, tốc độ giả định theo loại đường" +
       (avoids ? ", tránh vùng ngập đang có. " : ". Chưa tính đường ngập hay đường bị chia cắt. ") +
+      `Quãng từ đường tới chỗ người cần cứu tính như đi bộ thẳng ${fmtNum(ETA_SPEED_KMH.di_bo, 1)} km/h, có nơi dài ` +
+      "vài km; xe có thể không vào tới nơi. " +
       `Ca nô: ước tính theo đường chim bay × 1,4 với ${ETA_SPEED_KMH.ca_no} km/h. ` +
-      "Nơi không có dữ liệu đường cũng ước tính như vậy. Bản đồ có thể thiếu đường hỏng, cầu yếu. " +
+      `Lệnh xe có ghi “ước lượng” cũng tính theo đường chim bay × 1,4, với ${ETA_SPEED_KMH.duong_bo} km/h. ` +
+      "Bản đồ có thể thiếu đường hỏng, cầu yếu. " +
       stops
     );
   }
-  const m = /duong-chim-bay-x(\d+(?:\.\d+)?)/.exec(snapshot);
+  // Phương án chưa áp dụng được vùng ngập thì mã cách tính nằm ở nguồn thời gian, không ở ghi chú lớp chặn.
+  const m = [snapshot, travelSource].map((s) => /duong-chim-bay-x(\d+(?:\.\d+)?)/.exec(s)).find(Boolean);
   if (!m) return null;
   const speeds = (Object.keys(ETA_SPEED_KMH) as TeamMode[])
     .map((mode) => `${TEAM_MODE_VI[mode].toLowerCase()} ${fmtNum(ETA_SPEED_KMH[mode], 1)} km/h`)
@@ -336,6 +340,7 @@ export const ALERT_TITLE_VI = {
   P1_CHO_DUYET: "P1 chờ người trực xem lại",
   DOI_IM_LANG: "Đội im lặng",
   DOI_BAO_MUON: "Đội cũ báo muộn",
+  DAN_CON_NGUY_HIEM: "Dân báo còn nguy hiểm",
 } as const;
 
 export const TEAM_STATUS_VI: Record<TeamStatus, string> = {
@@ -558,6 +563,10 @@ const LEDGER_TITLE_VI: Record<string, string> = {
   "HOUSEHOLD:CHECK_REQUESTED": "Đề nghị cử người kiểm tra hộ",
   "HOUSEHOLD:KIEM_TRA_DE_NGHI": "Đề nghị kiểm tra hộ",
   "HOUSEHOLD:EPISODE_CLOSED": "Kết thúc đợt rà soát hộ",
+  "SANDBOX:WATCH_CREATED": "Đưa hộ theo mô phỏng vào rà soát",
+  "SANDBOX:WATCH_REPLACED": "Thay danh sách hộ theo mô phỏng",
+  "SANDBOX:WATCH_CLEARED": "Xóa danh sách hộ theo mô phỏng",
+  "SANDBOX:WATCH_EXPIRED": "Hết hạn danh sách hộ theo mô phỏng",
   "IMAGE:RECEIVED": "Nhận ảnh kèm tin",
   "IMAGE:DESCRIBED": "Mô hình mô tả ảnh",
   "IMAGE:FLAG": "Ảnh cần người xem",

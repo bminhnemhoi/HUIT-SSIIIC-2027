@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
-import { atSecond, callbackQuestionsOf, flagsInOrder, imagesOf, REREAD_FIELD_VI, rereadVi, sureVi } from "@/lib/media-evidence";
+import { atSecond, callbackQuestionsOf, flagsInOrder, imageNoticeVi, imagesOf, REREAD_FIELD_VI, rereadVi, sureVi } from "@/lib/media-evidence";
 import { IMAGE_CONCLUSION_VI, IMAGE_FLAG_VI, IMAGE_WATER_VI, REPOST_SIGN_VI, SPEAKER_VI, TRI_STATE_VI } from "@/lib/vocab";
 
 const BACKEND = new URL("../../backend/src/cuunan/", import.meta.url);
@@ -12,6 +12,17 @@ const domain = readFileSync(new URL("domain/models.py", BACKEND), "utf8");
 const values = (name) => [...models.split(`class ${name}(StrEnum):`)[1].split("\n\n\n")[0].matchAll(/= "([a-z_]+)"/g)].map((m) => m[1]).sort();
 /** Các giá trị của một kiểu Literal trong mã máy chủ. */
 const literal = (name) => [...new RegExp(`${name} = Literal\\[([^\\]]+)\\]`).exec(domain)[1].matchAll(/"([a-z_]+)"/g)].map((m) => m[1]).sort();
+
+test("cờ ảnh chưa ai kết luận thì phiếu nhắc, dấu hiệu tính mạng nói trước", () => {
+  const image = (...flags) => ({ image_id: "anh", flags });
+  assert.equal(imageNoticeVi([]), null);
+  assert.equal(imageNoticeVi([image({ kind: "anh_dang_lai", status: "da_ket_luan" })]), null);
+  assert.equal(imageNoticeVi([image({ kind: "anh_dang_lai", status: "mo" })]), "Ảnh kèm tin có điều cần người xem.");
+  assert.equal(
+    imageNoticeVi([image({ kind: "anh_dang_lai", status: "mo" }), image({ kind: "dau_hieu_tinh_mang_trong_anh", status: "mo" })]),
+    "Ảnh có dấu hiệu nguy hiểm tính mạng, chưa có người xem.",
+  );
+});
 
 describe("mọi mã máy chủ gửi đều có nhãn tiếng Việt", () => {
   for (const [name, labels] of Object.entries({

@@ -7,7 +7,9 @@ khi chữ đã che. Ảnh có thể lộ mặt người, biển số nhà, số 
 Số điện thoại gồm cả số nước ngoài viết với "+" hay "00" (F43 AC-F43-17), xem ``foreign_phones``.
 
 Tên người (F18 T038, AC-F18-16): "bà Lan", "bà lan", "Nguyễn Văn An" chưa che thì chặn, cùng bộ nhận tên với POL-007; thêm
-các tên nhận ra nhờ khung câu ("em tên Tuấn", "c.Hoa", "cậu Minh", "Trần Quốc Tuấn"), xem ``framed_name_spans``.
+các tên nhận ra nhờ khung câu ("em tên Tuấn", "c.Hoa", "cậu Minh", "bác sĩ Ngân", "Trần Quốc Tuấn"), tên sau chức danh ("trưởng thôn Nguyễn
+Tấn Đạt") và tên không có dấu hiệu nào quanh nó ("Nguyễn Lan", "cứu nguyễn lan với", tin viết hoa cả câu; F07 T051), xem
+``framed_name_spans``.
 Bên gọi che bằng ``mask_for_external`` trước khi hỏi luật; luật là lớp chặn khi bên gọi quên che hoặc che sót.
 
 Căn cứ: Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15; NĐ 356/2025 (chuyển dữ liệu ra nước ngoài).

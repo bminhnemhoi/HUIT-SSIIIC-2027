@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import ipaddress
 import json
 import logging
@@ -51,6 +52,8 @@ from cuunan.api.routes_replay_catalog import router as replay_catalog_router
 from cuunan.api.routes_retention import router as retention_router
 from cuunan.api.routes_search_area import router as search_area_router
 from cuunan.api.routes_voice import router as voice_router
+from cuunan.api.sandbox import router as sandbox_router
+from cuunan.api.sandbox import sandbox_unavailable
 from cuunan.api.schemas import (
     CallbackIn,
     CallIn,
@@ -105,13 +108,13 @@ from cuunan.intake.worker import IntakeWorker
 from cuunan.interop.service import HandoffRefusedError
 from cuunan.ledger import LedgerIntegrityError
 from cuunan.modes import ModeChangeRequest, ModeConflictError
-from cuunan.nlp.normalize import strip_invisible
 from cuunan.policy import POLICY_VERSION, PolicyViolationError
 from cuunan.policy.rules import pol_013_mode_change
 from cuunan.replay.frozen import is_held_out, playable_scenarios
 from cuunan.replay.runner import ReplayConflictError, ReplayRunner
 from cuunan.replay.scenario import list_scenarios, load_scenario, settings_at_startup
 from cuunan.reports import Anchor, anchor_message_vi, check_anchor, ledger_anchor, sitrep_numbers, sitrep_text
+from cuunan.sandbox.dataset import SandboxDataError
 from cuunan.service.center import (
     CommandCenter,
     DemoResetFailedError,
@@ -123,7 +126,7 @@ from cuunan.service.center import (
     TeamActionError,
     desk_only,
 )
-from cuunan.service.images import FlagClosedError, ImageUpload, flag_view
+from cuunan.service.images import FlagClosedError, ImagesExpiredError, ImageUpload, flag_view
 from cuunan.store.media import VN_TZ
 from cuunan.triage import CRITERIA_VI, TRIAGE_MODEL_VERSION, WEIGHTS
 
@@ -299,6 +302,8 @@ app.include_router(retention_router)  # F28: xóa dữ liệu theo hạn lưu
 app.include_router(communes_router)  # F12 T041
 app.include_router(search_area_router)  # F08 US8: nên tìm ở đâu trước
 app.include_router(households_router)  # F12 T047
+app.include_router(sandbox_router)  # F40
+app.add_exception_handler(SandboxDataError, sandbox_unavailable)
 app.include_router(checkins_router)  # F32
 app.include_router(interop_router)  # F36: bàn 113 mô phỏng
 app.include_router(drill_report_router)  # F35: báo cáo sau diễn tập, chỉ đọc
@@ -614,29 +619,37 @@ def post_message(
     ] = None,
 ) -> MessageReceiptOut:
     images = [ImageUpload(i.mime, i.data_b64) for i in body.images]
+    image_ids = [hashlib.sha256(i.data_b64.encode()).hexdigest() for i in images]
+    image_ids += dict.fromkeys(body.attachment_ids)
     images += staged_uploads(center.images.staged, body.attachment_ids)
-    if not images and not strip_invisible(body.text).strip():
-        raise HTTPException(422, "Ảnh đã hết hạn giữ tạm. Hãy chọn lại ảnh hoặc nhắn vài chữ")
-    receipt = center.accept(
-        body.text,
-        enums.Channel.WEB,
-        sender_kind=body.sender_kind,
-        phone=body.phone,
-        images=images,
-        reported_location=body.location.to_reported() if body.location else None,  # nút "Gửi vị trí" (T037)
-        # Vùng tên riêng: khóa người ngoài chọn không trùng được update_id mà bộ nối kênh đưa vào cổng.
-        idempotency_key=f"http:{idempotency_key}" if idempotency_key else None,
-        address=body.address,
-    )
+    try:
+        receipt = center.accept(
+            body.text,
+            enums.Channel.WEB,
+            sender_kind=body.sender_kind,
+            phone=body.phone,
+            images=images,
+            image_ids=image_ids,
+            reported_location=body.location.to_reported()
+            if body.location
+            else None,  # nút "Gửi vị trí" (T037)
+            # Vùng tên riêng: khóa người ngoài chọn không trùng được update_id mà bộ nối kênh đưa vào cổng.
+            idempotency_key=f"http:{idempotency_key}" if idempotency_key else None,
+            address=body.address,
+        )
+    except ImagesExpiredError as e:
+        raise HTTPException(422, "Ảnh đã hết hạn giữ tạm. Hãy chọn lại ảnh hoặc nhắn vài chữ") from e
     if isinstance(receipt, RouteResult):
         raise RuntimeError("cổng web không định tuyến câu trả lời bot")
     if isinstance(receipt, DataRequestReceipt):  # F28 T073: tin phản ánh, câu xác nhận đã qua cổng POL-002
         return MessageReceiptOut(ticket_code=receipt.ticket_code, ack_vi=receipt.ack_vi or "")
     ack = render("TIEP_NHAN", ticket=receipt.ticket_code, channel=enums.Channel.WEB, contact_ref=None)
+    # Đếm ở tin đã lưu, không ở lần gọi này: lần gửi lặp phải nói đúng số ảnh của lần đầu dù ảnh tạm đã hết hạn.
+    msg = center.store.messages.get(receipt.msg_id)
     return MessageReceiptOut(
         ticket_code=receipt.ticket_code,
         ack_vi=ack.body_vi,
-        images_received=len(images) if body.images or body.attachment_ids else None,
+        images_received=(len(msg.attachments) if msg else len(images)) if image_ids else None,
     )
 
 
@@ -1191,6 +1204,7 @@ def ledger(
     limit: int = Query(200, ge=1, le=5000),
 ) -> list[dict[str, Any]]:
     entries = center.ledger.for_incident(incident_id) if incident_id else list(center.ledger)
+    entries = [e for e in entries if center.sees_entry(viewer, e)]  # F26 FR-012
     entries = center.blind.visible_ledger(entries, viewer.actor_id)  # đánh giá độc lập: che đề xuất của máy
     if not _is_desk(viewer):  # F10 research.md R-09
         entries = [e for e in entries if not desk_only(e)]

@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from cuunan.domain.models import DispatchPlan, Incident, Team
+from cuunan.service.plan_version import ProposedPlan
 
 if TYPE_CHECKING:
     from cuunan.service.center import CommandCenter
@@ -25,6 +26,7 @@ class BeforeDecision:
     incidents: dict[str, Incident]
     teams: dict[str, Team]
     held: dict[str, str] | None
+    proposed: ProposedPlan | None
     cards: frozenset[str]
     active_cards: dict[str, str]
     outbox: int
@@ -40,6 +42,7 @@ def remember(c: CommandCenter, plan: DispatchPlan) -> BeforeDecision:
         incidents={i: store.incidents[i].model_copy(deep=True) for i in ids if i in store.incidents},
         teams=dict(store.teams),
         held=c._held_teams.get(plan.plan_id),
+        proposed=c._proposed.get(plan.plan_id),
         cards=frozenset(store.cards),
         active_cards=dict(store.active_card_ids),
         outbox=len(store.outbox),
@@ -59,6 +62,8 @@ def undo_half_applied(c: CommandCenter, before: BeforeDecision) -> None:
     store.teams.update(before.teams)
     if before.held is not None:
         c._held_teams[plan_id] = before.held
+    if before.proposed is not None:
+        c._proposed[plan_id] = before.proposed
     for card_id in set(store.cards) - before.cards:
         del store.cards[card_id]
     store.active_card_ids.clear()

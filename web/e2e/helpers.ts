@@ -112,3 +112,16 @@ export async function openTeam(page: Page, request: APIRequestContext, teamId: s
   await page.goto("/doi");
   await page.getByRole("radiogroup", { name: "Đội của bạn" }).getByRole("radio", { name: shown }).first().click();
 }
+
+/** Chọn vai ở chế độ demo. */
+export async function chooseRole(page: Page, label: string): Promise<void> {
+  const picker = page.getByRole("combobox", { name: "Vai trò demo" }).first();
+  // Bấm trước khi mã trang chạy thì danh sách không mở: bấm lại tới khi thấy mục cần chọn. Chờ mỗi lần bấm cho xong:
+  // máy CI chậm mà bỏ cuộc sau một giây rồi bấm lại thì lần sau đóng đúng danh sách vừa mở.
+  await expect(async () => {
+    if ((await picker.getAttribute("aria-expanded")) !== "true") await picker.click({ timeout: 10_000 });
+    await expect(page.getByRole("option", { name: label })).toBeVisible({ timeout: 5_000 });
+  }).toPass({ timeout: 45_000 });
+  await page.getByRole("option", { name: label }).click();
+  await expect(picker).toHaveText(label);
+}

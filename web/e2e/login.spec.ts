@@ -87,6 +87,46 @@ test("mo so nhat ky khong tu goi viec vai do khong duoc lam", async ({ page }) =
   await expect.poll(() => verified.length, "người chỉ huy vẫn thấy đầu chuỗi mà không phải bấm").toBeGreaterThan(0);
 });
 
+test("dien truoc khi ma trang tai xong: chu con nguyen, mat khau khong len dia chi", async ({ page }) => {
+  await blockExternal(page);
+  let release: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/_next/static/**/*.js", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto("/dang-nhap", { waitUntil: "commit" });
+  await expect(page.locator("form")).toHaveAttribute("method", "post");
+  await page.getByLabel("Mã người dùng").fill("truc-xa-a");
+  await page.getByLabel("Mật khẩu").fill("sai-chuoi");
+  release();
+  // Trang chưa gắn xong thì nút gửi theo cách của trình duyệt; đợi tới khi mã trang đang chạy.
+  await expect(page.getByText("Quên mật khẩu hay chưa có tài khoản")).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  await expect(page.getByLabel("Mã người dùng")).toHaveValue("truc-xa-a");
+  await expect(page.getByLabel("Mật khẩu")).toHaveValue("sai-chuoi");
+  await page.getByRole("button", { name: "Đăng nhập" }).click();
+  await expect(page.getByText("Mã người dùng hoặc mật khẩu không đúng")).toBeVisible();
+  await expect(page.getByLabel("Mã người dùng")).toHaveValue("truc-xa-a");
+});
+
+test("duong quay lai tro sang trang khac thi dang nhap xong van o trong he thong", async ({ page }) => {
+  const external = await blockExternal(page);
+  // Trình duyệt bỏ ký tự tab: "/<tab>/xau.example" thành "//xau.example", tức một trang khác.
+  await page.goto("/dang-nhap?tiep=/%09/xau.example/dang-nhap");
+  await signIn(page, "truc-xa-a");
+  await expect(status(page)).toBeVisible();
+  expect(external).toEqual([]);
+});
+
+test("trang khac khong nhung duoc ban truc vao khung", async ({ request }) => {
+  for (const path of ["/", "/dang-nhap", "/gui-yeu-cau"]) {
+    const headers = (await request.get(path)).headers();
+    expect(headers["content-security-policy"], path).toBe("frame-ancestors 'none'");
+    expect(headers["x-content-type-options"], path).toBe("nosniff");
+  }
+});
+
 test("tai khoan nhieu vai phai chon vai", async ({ page }) => {
   await blockExternal(page);
   await page.goto("/dang-nhap");
