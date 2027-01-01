@@ -114,37 +114,32 @@ Ba điều cần biết khi đọc kết quả:
 
 Sau ba lượt, chạy kiểm thử khói trình duyệt như mục 4 bước 7. Lượt bị coi là lỗi theo định nghĩa ở spec (Clarifications, câu 2).
 
-## 6. Bảo vệ nhánh, AC-F27-09 — (T022, T054)
+## 6. Bảo vệ nhánh, AC-F27-09, AC-F27-17 — (T022, T054)
 
-Vai A chạy một lần (cần quyền quản trị kho; `gh auth status` phải là tài khoản đó). Lệnh đọc bảy tên ở
-`.github/required-checks.txt`, đòi một người khác tác giả duyệt, cấm đẩy thẳng; quản trị kho vẫn vượt được khi khẩn cấp và
-phải ghi lý do trong PR. `main` chưa có `.github/workflows/ci.yml` (đối chiếu 31/12/2026) nên chỉ thêm `main` vào vòng lặp sau
-khi `feat/khung-du-an` đã gộp vào đó, nếu không thì mọi PR vào `main` chờ mãi bảy bước không bao giờ chạy.
+Chỉ quản trị kho (Vai A) bật được; tài khoản quyền ghi không gọi được lệnh này. Quy tắc nằm ở `.github/ruleset-bao-ve-nhanh.json`,
+áp cho `feat/khung-du-an` và `main`: đủ bảy bước trong `.github/required-checks.txt`, một người khác tác giả duyệt, không đẩy thẳng,
+không ghi đè lịch sử, không xóa nhánh. Đẩy thêm mã sau khi duyệt thì phải duyệt lại, và người đẩy cuối không tự duyệt được. Quản trị kho chỉ vượt được qua PR, và ghi lý do trong PR đó.
+
+**Trước khi bật:** báo cả nhóm, vì từ lúc bật mọi thay đổi vào hai nhánh phải qua PR. Ngày 31/12/2026 `main` vẫn nhận đẩy thẳng.
+Job `backend` và `e2e` chia phần chạy song song; mỗi job có một job gộp giữ tên cũ, nên đủ bảy tên.
+
+**Bật** (hoặc *Settings → Rules → Rulesets → Import a ruleset* rồi chọn tệp):
 
 ```bash
-python -X utf8 - > "$TMP/bao-ve.json" <<'PY'
-import json, pathlib
-dong = pathlib.Path(".github/required-checks.txt").read_text(encoding="utf-8").splitlines()
-ten = [d for d in dong if d.strip() and not d.startswith("#")]
-print(json.dumps({"required_status_checks": {"strict": False, "contexts": ten}, "enforce_admins": False,
-                  "required_pull_request_reviews": {"required_approving_review_count": 1}, "restrictions": None}))
-PY
-for nhanh in feat%2Fkhung-du-an; do
-  gh api -X PUT "repos/bminhnemhoi/HUIT-SSIIIC-2027/branches/$nhanh/protection" --input "$TMP/bao-ve.json" \
-    --jq '.required_status_checks.contexts'
+gh api -X POST repos/bminhnemhoi/HUIT-SSIIIC-2027/rulesets --input .github/ruleset-bao-ve-nhanh.json
+```
+
+**Kiểm** (ai có quyền đọc cũng chạy được):
+
+```bash
+for b in feat%2Fkhung-du-an main; do
+  gh api "repos/bminhnemhoi/HUIT-SSIIIC-2027/rules/branches/$b" \
+    --jq '.[] | select(.type == "required_status_checks") | .parameters.required_status_checks[].context'
 done
 ```
 
-Đọc lại:
-
-```bash
-gh api repos/bminhnemhoi/HUIT-SSIIIC-2027/branches/feat%2Fkhung-du-an/protection --jq '.required_status_checks.contexts'
-# sau khi PR #5 đã gộp vào du-an/mo-ta-va-harness:
-gh api repos/bminhnemhoi/HUIT-SSIIIC-2027/branches/main/protection --jq '.required_status_checks.contexts'
-```
-
-Mong đợi: bảy tên ở `.github/required-checks.txt`. Ngày 10/12 và 31/12/2026 cả `feat/khung-du-an` và `main` trả 404
-"Branch not protected". Thử bước đỏ: mở một PR nháp vào `feat/khung-du-an` sửa hỏng một kiểm thử, nút gộp phải khóa, rồi đóng PR.
+Mong đợi: bảy tên cho mỗi nhánh. Điểm `/branches/<nhánh>/protection` chỉ đọc bảo vệ kiểu cũ nên vẫn trả 404 khi dùng ruleset. Sau đó
+mở một PR thử có bước đỏ, xác nhận không gộp được rồi đóng. Ngày 31/12/2026 cả hai nhánh trả danh sách rỗng: chưa bật.
 
 ## 7. Biên bản
 
@@ -172,3 +167,7 @@ TCP của tiến trình API và web không thấy địa chỉ nào ngoài máy.
 Hai dòng 11/12 ghi lại bằng chứng trước nghiệm thu để phân biệt thời gian khởi động gói và thời gian đi hết luồng.
 Nguồn cho T017 là ghi chú cùng mã việc trong `tasks.md`. Nguồn cho ba lượt API là
 [cập nhật trong issue #42](https://github.com/bminhnemhoi/HUIT-SSIIIC-2027/issues/42).
+
+**Xác nhận ngày 31/12/2026:** Hiếu báo đã hoàn thành T016, T017 và T033, nên ba ô việc đã được đánh dấu xong trong `tasks.md`.
+Biên bản ở trên vẫn chỉ chứa các phép đo đến ngày 30/12; chưa có số đo, mã băm USB và thời gian của các lượt chạy mới để ghi vào
+các dòng còn trống. Không dùng các số đo ngày 30/12 làm bằng chứng cho lượt trên máy thi đã rút mạng.

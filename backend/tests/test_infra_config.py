@@ -37,6 +37,7 @@ DOCKERFILES = [API_DOCKERFILE, WEB_DOCKERFILE, INFRA / "db" / "Dockerfile"]
 CI = ROOT / ".github" / "workflows" / "ci.yml"
 GITLEAKS = ROOT / ".gitleaks.toml"
 REQUIRED_CHECKS = ROOT / ".github" / "required-checks.txt"
+RULESET = ROOT / ".github" / "ruleset-bao-ve-nhanh.json"
 # contracts/ci-required-checks.md của F27: bốn job GĐ0 (T022), ba job GĐ1 (T054)
 REQUIRED_JOBS = ("backend", "licenses", "web", "secrets", "eval", "e2e", "specs")
 
@@ -205,12 +206,14 @@ def test_images_pinned():
     assert unpinned == []
 
 
+def _syntax_refs() -> list[tuple[str, str]]:
+    """Ảnh bộ dựng ở dòng ``# syntax=`` đầu Dockerfile."""
+    found = ((df, re.search(r"^# syntax=(\S+)", df.read_text(encoding="utf-8"), re.M)) for df in DOCKERFILES)
+    return [(df.relative_to(ROOT).as_posix(), syntax[1]) for df, syntax in found if syntax]
+
+
 def test_images_pinned_by_digest():
-    refs = _image_refs()
-    for dockerfile in (API_DOCKERFILE, WEB_DOCKERFILE, INFRA / "db" / "Dockerfile"):
-        syntax = re.search(r"^# syntax=(\S+)", dockerfile.read_text(encoding="utf-8"), re.M)
-        if syntax:
-            refs.append((dockerfile.relative_to(ROOT).as_posix(), syntax[1]))
+    refs = _image_refs() + _syntax_refs()
     unpinned = [(where, ref) for where, ref in refs if not re.search(r"@sha256:[0-9a-f]{64}$", ref)]
     assert unpinned == []
 
@@ -219,6 +222,25 @@ def test_image_license_table_complete():
     readme = (INFRA / "README.md").read_text(encoding="utf-8")
     refs = {ref.partition("@")[0] for _, ref in _image_refs()}
     assert {ref for ref in refs if f"| `{ref}` |" not in readme} == set()
+
+
+def test_image_license_review_is_complete():
+    """T045: mỗi ảnh có nhóm theo ADR-0007 và ô duyệt; ô duyệt chỉ là đang chờ hoặc vai kèm ngày."""
+    readme = (INFRA / "README.md").read_text(encoding="utf-8")
+    review = readme.split("### Bảng duyệt (F27 T045)", 1)[1].split("\n#", 1)[0]
+    rows = [
+        [cell.strip() for cell in line.strip("|").split("|")] for line in review.splitlines() if "| `" in line
+    ]
+    refs = {ref.partition("@")[0] for _, ref in _image_refs() + _syntax_refs()}
+    refs |= {
+        s["image"].partition("@")[0] for s in _services(INFRA / "docker-compose.observability.yml").values()
+    }
+    assert {row[0].strip("`") for row in rows} == refs
+    for name, group, _where, _note, approval in rows:
+        assert group in {"Cho phép", "Cần duyệt riêng", "Ngoại lệ GPL"}, name
+        assert re.fullmatch(r"Chờ Vai A|Vai A, \d{2}/\d{2}/\d{4}", approval), name
+        # GPL chỉ được là PostGIS, dịch vụ CSDL riêng (ADR-0007).
+        assert group != "Ngoại lệ GPL" or name == "`pgvector/pgvector:pg17`"
 
 
 def test_observability_profile_local_and_licensed():
@@ -265,14 +287,15 @@ def test_web_serves_basemap_from_bundle():
 
 
 # ------------------------------------------------------------------ AC-F27-09: bước CI bắt buộc
+def _required_checks() -> list[str]:
+    lines = (line.strip() for line in REQUIRED_CHECKS.read_text(encoding="utf-8").splitlines())
+    return [line for line in lines if line and not line.startswith("#")]
+
+
 def test_required_checks_match_ci_jobs():
     jobs = _yaml(CI)["jobs"]
     names = [job.get("name", job_id) for job_id, job in jobs.items()]
-    lines = [
-        line.strip()
-        for line in REQUIRED_CHECKS.read_text(encoding="utf-8").splitlines()
-        if line.strip() and not line.lstrip().startswith("#")
-    ]
+    lines = _required_checks()
     assert len(lines) == len(set(lines)), "tên lặp lại"
     assert [line for line in lines if names.count(line) != 1] == []  # mỗi dòng khớp đúng một job
     assert {jobs[j]["name"] for j in REQUIRED_JOBS} == set(lines)
@@ -289,8 +312,69 @@ def test_required_gate_jobs_turn_red_with_their_parts():
         assert job["if"] == "${{ !cancelled() }}"
         for need in job["needs"]:
             assert f'[ "${{{{ needs.{need}.result }}}}" = success ]' in job["steps"][0]["run"]
-    skips = [s for s in jobs["e2e-parts"]["steps"] if "report-skips.mjs" in s.get("run", "")]
-    assert [s["if"] for s in skips] == ["${{ !cancelled() }}"]
+
+
+def test_required_jobs_always_report_a_real_result():
+    """Bước bắt buộc phải luôn có kết quả thật.
+
+    Workflow lọc theo nhánh hay đường dẫn thì bước chờ mãi và PR kẹt. Job bị bỏ qua thì ngược lại: GitHub coi là đạt.
+    """
+    workflow = _yaml(CI)
+    assert workflow[True]["pull_request"] is None  # YAML 1.1 đọc khóa ``on`` thành True
+    for job_id in REQUIRED_JOBS:
+        job = workflow["jobs"][job_id]
+        condition = str(job.get("if", "")).replace(" ", "")
+        assert condition in {"", "${{!cancelled()}}", "${{always()}}"}, job_id
+        assert condition or "needs" not in job, f"{job_id}: bị bỏ qua khi job đứng trước đỏ"
+        assert "continue-on-error" not in json.dumps(job), job_id
+        assert "${{" not in job["name"], f"{job_id}: tên theo ma trận không khớp ngữ cảnh nào"
+
+
+def test_ruleset_requires_the_listed_checks():
+    """Tệp Vai A nhập vào GitHub phải đòi đúng các bước trong required-checks.txt (AC-F27-09)."""
+    ruleset = json.loads(RULESET.read_text(encoding="utf-8"))
+    assert (ruleset["target"], ruleset["enforcement"]) == ("branch", "active")
+    assert ruleset["conditions"]["ref_name"] == {
+        "include": ["refs/heads/feat/khung-du-an", "refs/heads/main"],
+        "exclude": [],
+    }
+    rules = {rule["type"]: rule.get("parameters", {}) for rule in ruleset["rules"]}
+    assert set(rules) == {"pull_request", "required_status_checks", "non_fast_forward", "deletion"}
+    checks = rules["required_status_checks"]["required_status_checks"]
+    assert [c["context"] for c in checks] == _required_checks()
+    assert {c["integration_id"] for c in checks} == {15368}  # chỉ nhận kết quả do GitHub Actions gửi
+    assert rules["pull_request"]["required_approving_review_count"] == 1
+    # Đẩy thêm mã sau khi duyệt thì phải duyệt lại, và người đẩy cuối không tự duyệt được phần mình đẩy.
+    assert rules["pull_request"]["dismiss_stale_reviews_on_push"] is True
+    assert rules["pull_request"]["require_last_push_approval"] is True
+    # CODEOWNERS chỉ có một người, nên đòi chủ mã duyệt thì PR của chính người đó không ai duyệt được.
+    assert rules["pull_request"]["require_code_owner_review"] is False
+    # Quản trị kho (vai trò 5) chỉ vượt được qua PR, không đẩy thẳng.
+    assert ruleset["bypass_actors"] == [
+        {"actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "pull_request"}
+    ]
+
+
+def test_e2e_job_turns_red_when_tests_are_skipped(tmp_path):
+    """AC-F27-17: máy chủ giả không lên thì mọi ca tự bỏ qua; job phải đỏ thay vì xanh vì không chạy gì."""
+    job = _yaml(CI)["jobs"]["e2e-parts"]
+    guard = next(step for step in job["steps"] if "report-skips.mjs" in step.get("run", ""))
+    assert guard["if"].replace(" ", "") == "${{!cancelled()}}"
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("không có node trên PATH")
+
+    def exit_code(*statuses: str) -> int:
+        report = tmp_path / "results.json"
+        specs = [{"tests": [{"status": status}]} for status in statuses]
+        report.write_text(json.dumps({"suites": [{"suites": [{"specs": specs}]}]}), encoding="utf-8")
+        env = {k: v for k, v in os.environ.items() if k != "GITHUB_STEP_SUMMARY"}
+        command = [node, str(ROOT / "web" / "e2e" / "report-skips.mjs"), str(report)]
+        return subprocess.run(command, env=env, capture_output=True, check=False).returncode
+
+    assert exit_code("expected", "expected") == 0
+    assert exit_code("skipped", "skipped") == 1
+    assert exit_code("expected", "skipped") == 1
 
 
 # ------------------------------------------------------------------ AC-F27-10: quét bí mật

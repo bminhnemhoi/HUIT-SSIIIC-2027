@@ -412,7 +412,7 @@ duyệt chưa giao tin có thể sang đã hủy (data-model.md).
 | AC-F32-03 | Đạt | `backend/tests/test_checkin_replies.py::test_need_help_becomes_linked_message`; p95 đo ở research.md mục Số đo | — |
 | AC-F32-04 | Đạt | `backend/tests/test_checkin_rounds.py::test_silence_is_not_safety` | — |
 | AC-F32-05 | Đạt | `backend/tests/test_checkin_rounds.py::test_only_commander_approves`, `backend/tests/test_checkin_api.py::test_checkin_http_flow` (403 qua HTTP) | — |
-| AC-F32-06 | Đạt | Máy chủ: `backend/tests/test_checkin_rounds.py::test_preview_counts_five_kinds`, `backend/tests/test_checkin_rounds.py::test_preview_polygon_area` và giao diện `web/e2e/checkin.spec.ts` (30/12/2026). API OFFLINE, bộ giả lập trả lời. | — |
+| AC-F32-06 | Đạt | Máy chủ: `backend/tests/test_checkin_rounds.py::test_preview_counts_five_kinds`, `backend/tests/test_checkin_rounds.py::test_preview_polygon_area` và giao diện `web/e2e/checkin.spec.ts` (máy chủ giả, chạy trong CI). | — |
 | AC-F32-07 | Đạt | `backend/tests/test_checkin_rounds.py::test_shared_contact_skipped` | — |
 | AC-F32-08 | Đạt | `backend/tests/test_checkin_rounds.py::test_open_incident_and_other_round_skipped` | — |
 | AC-F32-09 | Đạt | `backend/tests/test_checkin_rounds.py::test_replay_never_reaches_real_connector`, `backend/tests/test_checkin_rounds.py::test_exercise_never_reaches_real_connector` | — |
@@ -426,9 +426,9 @@ duyệt chưa giao tin có thể sang đã hủy (data-model.md).
 | AC-F32-17 | Đạt | `backend/tests/test_checkin_replies.py::test_later_reply_wins` | — |
 | AC-F32-18 | Đạt | `backend/tests/test_checkin_rounds.py::test_evacuated_silent_household_unchanged` | — |
 | AC-F32-19 | Đạt | `backend/tests/test_checkin_rounds.py::test_offline_deadline_waits_for_delivery` | — |
-| AC-F32-20 | Đạt | Máy chủ: sự kiện SSE `checkin` và số đếm (`backend/tests/test_checkin_rounds.py::test_summary_after_close`). Giao diện `web/e2e/checkin.spec.ts` (30/12/2026). API OFFLINE, bộ giả lập trả lời. | — |
+| AC-F32-20 | Đạt | Máy chủ: sự kiện SSE `checkin` và số đếm (`backend/tests/test_checkin_rounds.py::test_summary_after_close`). Giao diện `web/e2e/checkin.spec.ts` (máy chủ giả, chạy trong CI) và `web/e2e/checkin-live.spec.ts` (máy chủ thật ở OFFLINE, bộ giả lập trả lời). | — |
 | AC-F32-21 | Đạt | `backend/tests/test_checkin_rounds.py::test_cancel_and_close_rules`, `backend/tests/test_checkin_api.py::test_checkin_http_errors` | — |
-| AC-F32-22 | Đạt | Máy chủ: `backend/tests/test_checkin_rounds.py::test_summary_after_close` (số, danh sách, mã băm, không khóa liên lạc hay số điện thoại). Giao diện `web/e2e/checkin.spec.ts` (30/12/2026). API OFFLINE, bộ giả lập trả lời. | — |
+| AC-F32-22 | Đạt | Máy chủ: `backend/tests/test_checkin_rounds.py::test_summary_after_close` (số, danh sách, mã băm, không khóa liên lạc hay số điện thoại). Giao diện `web/e2e/checkin.spec.ts` (máy chủ giả, chạy trong CI) và `web/e2e/checkin-live.spec.ts` (máy chủ thật ở OFFLINE, bộ giả lập trả lời). | — |
 | AC-F32-23 | Đạt | `backend/tests/test_checkin_simulator.py::test_simulator_is_deterministic`, `backend/tests/test_checkin_simulator.py::test_simulator_http` | — |
 | AC-F32-24 | Đạt | `backend/tests/test_checkin_simulator.py::test_simulator_refuses_real_channel` | — |
 

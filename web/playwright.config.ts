@@ -36,6 +36,7 @@ export default defineConfig({
         "**/households.spec.ts",
         "**/late-reply.spec.ts",
         "**/field-round-trip.spec.ts",
+        "**/checkin-live.spec.ts",
         "**/dien-tap.spec.ts",
         // Cần bằng chứng, đề xuất điều động, báo cáo và xếp mức thật (F41).
         "**/design-honesty.spec.ts",
