@@ -332,6 +332,7 @@ cửa sổ mới đã đặt **cùng các biến** như cửa sổ 1. Tin hiện
 | Dấu hiệu | Làm gì | Lui về |
 |---|---|---|
 | Backend không lên, báo lỗi `ValidationError` về kho | Thiếu một trong ba biến kho ở mục 4 | Đặt cả ba về `memory`, `memory`, `false`: chạy bằng bộ nhớ, tắt là mất dữ liệu |
+| Lệnh kiểm báo web ở cổng 3000 "là bản khác" | Tắt cửa sổ web rồi `pnpm start -H 127.0.0.1` lại: máy chủ web bật trước lần dựng cuối không có mã mới | Khởi động lại máy |
 | Cổng 8000 hoặc 3000 đang bị dùng | `Get-NetTCPConnection -LocalPort 8000 -State Listen \| Select-Object OwningProcess`, rồi `Stop-Process -Id <số>` | Khởi động lại máy |
 | Thanh trên báo mất luồng quá 5 giây, hoặc backend đứng | Cửa sổ 1: `Ctrl+C`, chạy lại. Sự vụ, tin, phương án chờ duyệt và giờ kịch bản còn nguyên; lượt phát đang dở không tự chạy tiếp | Video |
 | **Bắt đầu phát** báo 409 | Đọc câu báo. "Đang có … sự vụ" hoặc "đồng hồ lùi": làm mới dữ liệu demo | Tắt backend, `uv run --no-sync python -m cuunan.ops.reset --yes` (cùng biến như cửa sổ 1), chạy lại |

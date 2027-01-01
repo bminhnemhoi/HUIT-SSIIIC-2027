@@ -37,6 +37,8 @@ def _run_dir(
     readers=(True, False),
     rules_only_rows=None,
     rows=ROWS,
+    commit: str | None = "a" * 12,
+    errors=(),
     **manifest,
 ) -> Path:
     folder = tmp_path / "2026-12-30-do-mot-lan"
@@ -47,7 +49,13 @@ def _run_dir(
         said = rules_only_rows if rules_only_rows and setup is mo.RULES_ONLY else rows
         body = {
             "dataset_role": role,
-            "run": {"ruleset_version": ruleset, "requested_provider": "none", "second_reader": reader},
+            "run": {
+                "ruleset_version": ruleset,
+                "requested_provider": "none",
+                "second_reader": reader,
+                "git_commit": commit if setup is mo.RULES_ONLY else "a" * 12,
+            },
+            "replay_errors": list(errors),
             "rows": [
                 {
                     "msg_id": f"X-{i}",
@@ -76,9 +84,10 @@ def _run_dir(
     return folder
 
 
-def test_exported_file_reaches_the_console(settings, tmp_path):
+def test_exported_file_reaches_the_console(settings, tmp_path, capsys):
     out = tmp_path / "base.json"
     assert ba.main([str(_run_dir(tmp_path)), "--out", str(out)]) == 0
+    assert "Chung kết: 66,7% (n = 6, đo ngày 2026-12-30)" in capsys.readouterr().out
     body = json.loads(out.read_text(encoding="utf-8"))
     assert [r["second_reader"] for r in body] == [True, False]
     assert body[0]["by_scenario"] == {s: {"right": 2, "n": 3} for s in mo.OFFICIAL.scenarios}
@@ -94,6 +103,11 @@ def test_exported_file_reaches_the_console(settings, tmp_path):
     }
 
 
+def test_a_step_where_git_was_slow_is_still_exported(tmp_path):
+    """Lệnh đo nhận bước đó sau khi hỏi lại bản chép; ở đây từ chối thì lần đo duy nhất không ra được độ chính xác nền."""
+    assert len(ba.export(_run_dir(tmp_path, commit=None))) == 2
+
+
 @pytest.mark.parametrize(
     ("change", "why"),
     [
@@ -104,8 +118,24 @@ def test_exported_file_reaches_the_console(settings, tmp_path):
         ({"rulesets": (RULESET_VERSION, "rules-khac")}, "cùng một cấu hình"),
         ({"rows": [("CHO_NGUOI_DUYET", "P1")]}, "không tự xếp mức"),
         ({"readers": (True, True)}, "không chạy đúng cấu hình chỉ quy tắc"),
+        ({"commit": "c45d97cd3fe3"}, "commit khác"),
+        ({"commit": "a" * 12 + "-dirty"}, "commit khác"),
+        ({"errors": ["X-9: RuntimeError"]}, "1 tin làm hệ thống ném lỗi"),
+        ({"files": {}}, "bị sửa sau khi đo"),
     ],
-    ids=["chay-thu", "tap-phat-trien", "do-dang", "vi-pham", "lech-luat", "khong-mau", "nham-cau-hinh"],
+    ids=[
+        "chay-thu",
+        "tap-phat-trien",
+        "do-dang",
+        "vi-pham",
+        "lech-luat",
+        "khong-mau",
+        "nham-cau-hinh",
+        "commit-khac",
+        "sua-do",
+        "tin-loi",
+        "so-khong-ghi-tep",
+    ],
 )
 def test_export_refuses(tmp_path, capsys, change, why):
     out = tmp_path / "base.json"
