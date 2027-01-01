@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 
 from cuunan.api import main as api
 from cuunan.checkin.service import CheckInError
+from cuunan.domain.enums import Channel
 from cuunan.service import CommandCenter
 from tests.conftest import T0, Clock
 from tests.test_api import TRUC
@@ -51,6 +52,45 @@ def test_simulator_is_deterministic(settings, checkin_template):
     assert all(m.contact_ref and m.contact_ref.startswith("ref-") for m in center.store.messages.values())
     results = {result for _, result in first}
     assert {"on", "da_so_tan"} <= results
+
+
+def test_simulated_replies_carry_the_label_into_the_queue(settings, checkin_template):
+    """AC-F32-23, FR-014: câu của hộ giả vào cổng tiếp nhận vẫn mang nhãn mô phỏng, ở tin và ở dòng hàng đợi, để người
+    trực không gọi lại hay điều đội tới một nhà không có việc gì."""
+    _, center = _run(settings, seed=7)
+    assert center.store.messages
+    assert all(m.simulated for m in center.store.messages.values())
+    rows = [center._view(inc) for inc in center.store.incidents.values()]
+    assert rows
+    assert all(row["simulated"] for row in rows)
+
+
+def test_a_real_message_takes_the_label_off_the_queue_row(settings, checkin_template):
+    """Sự vụ có một tin thật là sự vụ thật: dòng hàng đợi không được ghi "mô phỏng" dù lẫn câu của hộ giả."""
+    _, center = _run(settings, seed=7)
+    inc = next(iter(center.store.incidents.values()))
+    real = center.ingest("Nhà tôi ngập tới ngực, có người già", Channel.WEB)
+    assert center._view(center.incident(str(real.incident_id)))["simulated"] is False
+    inc.report_ids.append(real.msg_id)
+    assert center._view(inc)["simulated"] is False
+
+
+@pytest.mark.parametrize("real", [{"data_synthetic": False}, {"cap_status": "Actual"}])
+def test_simulator_refuses_live_operation(settings, checkin_template, real):
+    """Hệ thống đang trực thật thì hộ giả không được đẩy sự vụ giả vào hàng cứu nạn, kể cả khi chưa có cổng SMS thật
+    (đợt nào cũng là mô phỏng)."""
+    clock = Clock(T0)
+    center = CommandCenter(settings.model_copy(update=real), use_configured_client=False, clock=clock)
+    rid = sent(center, homes(20))
+    assert center.checkin.round(rid).simulated
+    with pytest.raises(CheckInError) as err:
+        center.checkin.start_simulator(rid, TRUC_ACTOR, seed=7)
+    assert err.value.status_code == 409
+    clock.advance(minutes=20)
+    center.tick()
+    assert not center.store.incidents
+    assert not entries(center, "CHECKIN:SIMULATOR")
+    assert center.checkin.detail(rid)["simulator_allowed"] is False
 
 
 def test_simulator_refuses_real_channel(settings, clock, checkin_template):

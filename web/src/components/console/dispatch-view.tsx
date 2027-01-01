@@ -17,7 +17,7 @@ import { useEscalateIncident } from "@/lib/api/gd1-queries";
 import { useDecidePlan, useFloodZones, useIncidents, usePlans, useProposeDispatch, useTeams } from "@/lib/api/queries";
 import type { DispatchPlan, IncidentView, Priority, Team } from "@/lib/api/types";
 import { fmtDateTime, fmtTime } from "@/lib/format";
-import { roleLabel, useIdentity } from "@/lib/identity";
+import { roleHint, roleLabel, useIdentity } from "@/lib/identity";
 import {
   canDecide,
   capacityWarningVi,
@@ -531,7 +531,7 @@ function PlanSheet({
     setConfirm({ snap, copy });
   };
 
-  const roleTip = "Chỉ người chỉ huy được phê duyệt điều động (bất biến I1). Đổi vai trò demo ở thanh trên.";
+  const roleTip = `Chỉ người chỉ huy được phê duyệt điều động (bất biến I1). ${roleHint()}`;
   const toggle = (id: string, on: boolean) => {
     const next = new Set(picked);
     if (on) next.add(id);

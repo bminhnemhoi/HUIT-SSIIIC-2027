@@ -131,6 +131,7 @@ test("ban 113 mo phong: de nghi, ben nhan doc dung goi, tra loi; ban hong thi no
   await expect(card.getByRole("status")).toHaveText("Chờ người chỉ huy duyệt, chưa gửi gì.");
   await expect(card).toContainText("Gọi 113 ngay nếu chưa gọi");
   expect(proposed, "bấm đúp không lập hai thẻ").toBe(1);
+  await expect(card.locator("dt"), "thẻ còn chờ duyệt thì ai mở phiếu cũng đọc được nó sẽ gửi gì").toHaveCount(7);
 
   // Chưa duyệt thì bàn kia chưa nhận gì.
   await card.getByRole("link", { name: "Xem ở bàn 113 mô phỏng" }).click();
@@ -171,6 +172,131 @@ test("ban 113 mo phong: de nghi, ben nhan doc dung goi, tra loi; ban hong thi no
   await page.getByLabel("Nơi nhận", { exact: true }).selectOption("113");
   await expect(card.getByRole("status")).toHaveText("Bàn 113 mô phỏng đã nhận thẻ.");
   await expect(card).toContainText("113 thật chưa biết việc này: gọi 113 nếu chưa gọi");
+});
+
+test("the 113 dang cho duyet ma su vu doi: noi ro va de nghi lai duoc ngay", async ({ page, request }) => {
+  await page.goto("/?id=inc-mock-1");
+  await page.getByRole("button", { name: "Thao tác khác" }).click();
+  await page.getByRole("menuitem", { name: "Chuyển 113, 114, 115" }).click();
+  await page.getByLabel("Nơi nhận", { exact: true }).selectOption("113");
+  const card = page.getByRole("region", { name: "Thẻ điện tử tới bàn 113 mô phỏng" });
+  const propose = async (kind: string) => {
+    await card.getByLabel("Việc gì đang xảy ra").selectOption({ label: kind });
+    await card.getByRole("button", { name: "Đề nghị gửi thẻ mô phỏng" }).click();
+    await expect(card.getByRole("status")).toHaveText("Chờ người chỉ huy duyệt, chưa gửi gì.");
+  };
+  await card.getByText("Gửi kèm thẻ điện tử (mô phỏng)").click();
+  await propose("Trộm cướp");
+
+  // Chọn nhầm loại việc: đổi được khi thẻ còn chờ, và thôi giữa chừng thì thẻ cũ còn nguyên.
+  await card.getByRole("button", { name: "Đổi loại việc" }).click();
+  await card.getByText("Gửi kèm thẻ điện tử (mô phỏng)").click();
+  await expect(card.locator("dd").nth(1)).toHaveText("Trộm cướp");
+  await card.getByRole("button", { name: "Đổi loại việc" }).click();
+  await propose("Gây rối trật tự");
+  await expect(card.locator("dd").nth(1)).toHaveText("Gây rối trật tự");
+
+  // Hỏi lại được số người: thẻ đang chờ không duyệt được nữa, người đề nghị phải biết và có nút để làm.
+  await expect(card.locator("dd").nth(3)).toHaveText("3");
+  await mockEmit(request, "incident.upserted", makeIncident("inc-mock-1", "MOCK01", { people_count: 7 }));
+  await expect(card).toContainText("Thông tin sự vụ đã đổi nên thẻ này không duyệt được nữa.");
+  await card.getByRole("button", { name: "Đề nghị lại" }).click();
+  await propose("Gây rối trật tự");
+  await expect(card.locator("dd").nth(3)).toHaveText("7");
+  await expect(card).not.toContainText("không duyệt được nữa");
+});
+
+test("nguoi chi huy doc duoc the 113 se gui gi ngay o hang cho duyet va trong hop xac nhan", async ({ page }) => {
+  const card = "Mã sự vụ: inc-mock-1\nLoại việc: Trộm cướp\nMức: P1\nVị trí: 13.06000, 109.19000";
+  await page.route("**/api/policy/pending", (route) =>
+    route.fulfill({
+      json: [
+        {
+          action_id: "act-113",
+          action: "GUI_DOI_TAC",
+          incident_id: "inc-mock-1",
+          requested_by: { kind: "human", id: "truc-xa-demo", role: "truc_xa" },
+          requested_at: new Date().toISOString(),
+          expires_at: null,
+          rules: [{ rule_id: "POL-010", verdict: "HOI_NGUOI", reason_vi: "Gửi thông tin ra ngoài phải có người duyệt." }],
+          body_vi: card,
+          status: "CHO",
+          decided_by: null,
+          decided_at: null,
+          note: "",
+        },
+      ],
+    }),
+  );
+  await page.addInitScript(() => localStorage.setItem("ban-truc.demo-identity", JSON.stringify({ role: "chi_huy", actorId: "e2e-chi-huy" })));
+  await page.goto("/dieu-dong");
+  const item = page.getByRole("region", { name: /^Chờ người có thẩm quyền/ }).getByRole("list", { name: "Việc đang chờ quyết" }).getByRole("listitem").first();
+  await expect(item.getByLabel("Nội dung sẽ gửi")).toHaveText(card, { useInnerText: true });
+  await item.getByRole("button", { name: /^Duyệt/ }).click();
+  await expect(page.getByRole("alertdialog")).toContainText("Loại việc: Trộm cướp");
+  await expect(page.getByRole("alertdialog")).toContainText("Vị trí: 13.06000, 109.19000");
+});
+
+test("dong mo phong cua ban 113 khong bi thanh tren che khi thanh cao them", async ({ page, request }) => {
+  const outage = (on: boolean) =>
+    request.post(`${API}/api/mode/simulate-outage`, { headers: { "X-Actor-Id": "e2e-chi-huy", "X-Actor-Role": "chi_huy" }, data: { on } });
+  await page.setViewportSize({ width: 390, height: 480 });
+  expect((await outage(true)).ok()).toBeTruthy();
+  for (const kind of ["trom_cuop", "gay_roi", "danh_nhau"])
+    for (const incident_id of ["inc-mock-1", "inc-mock-2"])
+      await request.post(`${API}/api/interop/handoffs`, { headers: { "X-Actor-Id": "truc-xa-demo", "X-Actor-Role": "truc_xa" }, data: { incident_id, kind } });
+  await page.goto("/ban-113");
+  await expect(page.getByRole("status", { name: "Chế độ vận hành" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Chưa tới bàn này" })).toBeVisible();
+  const banner = page.getByText("Mô phỏng. Không có 113 thật ở đây");
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(80);
+  await expect
+    .poll(() =>
+      banner.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return [r.top + 3, r.bottom - 3].every((y) => document.elementFromPoint(r.left + r.width / 2, y) === el);
+      }),
+    )
+    .toBe(true);
+  await outage(false);
+});
+
+test("sua phan anh roi gui lai sau khi rot mang: xa nhan duoc ban sua", async ({ page, request }) => {
+  await page.goto("/gui-yeu-cau");
+  await page.getByRole("tab", { name: "Tra mã phiếu" }).click();
+  await page.getByText("Phản ánh về dữ liệu của tôi").click();
+  // Máy chủ đã lưu nhưng câu trả lời không về tới máy người dân.
+  let drop = true;
+  const keys: (string | undefined)[] = [];
+  await page.route("**/api/messages", async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    keys.push(route.request().headers()["idempotency-key"]);
+    if (!drop) return route.continue();
+    await route.fetch();
+    await route.abort("connectionreset");
+  });
+  const send = page.getByRole("button", { name: "Gửi phản ánh" });
+  await page.getByLabel("Bạn muốn gì").fill("tôi muốn xem dữ liệu của mình");
+  await send.click();
+  await expect(page.getByText("Chưa gửi được. Nội dung của bạn vẫn còn")).toBeVisible();
+  await send.click(); // gửi lại y nguyên: vẫn là phản ánh đó
+  await expect.poll(() => keys.length).toBe(2);
+  await expect(page.getByText("Chưa gửi được. Nội dung của bạn vẫn còn")).toBeVisible();
+  expect(keys[1]).toBe(keys[0]);
+
+  drop = false;
+  await page.getByLabel("Bạn muốn gì").fill("tôi muốn xóa dữ liệu của mình");
+  await page.getByLabel(/Số để cán bộ trả lời/).fill("0900000001");
+  await send.click();
+  await expect(page.getByRole("status")).toContainText("Đã nhận phản ánh về dữ liệu cá nhân");
+  const saved = (await (
+    await request.get(`${API}/api/data-requests`, { headers: { "X-Actor-Id": "e2e-chi-huy", "X-Actor-Role": "chi_huy" } })
+  ).json()) as { text: string; has_contact: boolean }[];
+  expect(saved.map((r) => [r.text, r.has_contact])).toEqual([
+    ["Phản ánh: tôi muốn xóa dữ liệu của mình", true],
+    ["Phản ánh: tôi muốn xem dữ liệu của mình", false],
+  ]);
 });
 
 test("phan anh ve du lieu ca nhan: nguoi dan gui, chi huy tra loi roi dong", async ({ page, request }) => {

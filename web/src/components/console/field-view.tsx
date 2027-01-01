@@ -8,7 +8,7 @@ import { SimulatedLabel } from "@/components/design/labels";
 import { useFloodZones, useHealth, useIncidents, useTeams } from "@/lib/api/queries";
 import { useTeamCards } from "@/lib/api/queries-orders";
 import { fmtTime } from "@/lib/format";
-import { roleLabel, useIdentity } from "@/lib/identity";
+import { roleHint, roleLabel, useIdentity } from "@/lib/identity";
 import { withdrawnCards } from "@/lib/task-card";
 import { useMedia } from "@/lib/use-media";
 import { DOCK_LEFT, DOCK_LEFT_WIDE, DOCK_RIGHT, DOCK_RIGHT_WIDE, DOCK_SHEET, NARROW_QUERY, StatusCluster } from "@/components/shell/console-shell";
@@ -202,7 +202,7 @@ export function FieldView() {
 
           {team && !canAct && (
             <p className="px-5 pb-4 text-xs text-ink-soft">
-              Bạn đang là {roleLabel(identity.role)}: chỉ đội trưởng hoặc chỉ huy báo được trạng thái. Đổi vai trò demo ở góc trên.
+              Bạn đang là {roleLabel(identity.role)}: chỉ đội trưởng hoặc chỉ huy báo được trạng thái. {roleHint()}
             </p>
           )}
         </div>

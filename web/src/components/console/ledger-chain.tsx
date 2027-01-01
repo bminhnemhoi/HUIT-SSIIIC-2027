@@ -17,6 +17,7 @@ import {
   type LedgerExport,
 } from "@/lib/api/ledger-export";
 import type { LedgerVerify } from "@/lib/api/types";
+import { useAuth } from "@/lib/auth";
 import { useIdentity } from "@/lib/identity";
 import { ErrorNotice } from "./error-notice";
 
@@ -28,11 +29,17 @@ type Exported = Omit<LedgerExport, "text"> & { anchor: AnchorCheck | null };
  */
 export function LedgerChain({ verify }: { verify: UseMutationResult<LedgerVerify, Error, void, unknown> }) {
   const identity = useIdentity();
+  const { phase, session } = useAuth();
   const qc = useQueryClient();
+  const mayExport = LEDGER_EXPORT_ROLES.includes(identity.role);
+  // Có đăng nhập thì máy chủ chỉ cho hai vai này kiểm chuỗi, và ghi mỗi lần vai khác gọi là một lần vượt quyền vào chính
+  // sổ này. Nên không tự gọi khi chưa biết chế độ, và không để nút cho vai không dùng được. Demo thì ai cũng xem được.
+  const mayVerify = session === null || mayExport;
   // Đọc một lần khi mở màn để đầu chuỗi có sẵn mà không phải bấm. Bấm "Kiểm tra chuỗi" thì dùng kết quả mới.
   const opened = useQuery({
     queryKey: qk.ledgerHead,
     queryFn: ({ signal }) => api<LedgerVerify>("/api/ledger/verify", { signal }),
+    enabled: phase === "demo" || (session !== null && mayExport),
     retry: false,
   });
   const [busy, setBusy] = useState(false);
@@ -40,7 +47,6 @@ export function LedgerChain({ verify }: { verify: UseMutationResult<LedgerVerify
   const [done, setDone] = useState<Exported | null>(null);
   const v = verify.data;
   const head = (v ?? opened.data)?.valid ? (v ?? opened.data) : null;
-  const mayExport = LEDGER_EXPORT_ROLES.includes(identity.role);
 
   const run = async () => {
     if (busy) return;
@@ -79,12 +85,15 @@ export function LedgerChain({ verify }: { verify: UseMutationResult<LedgerVerify
           ) : (
             "Chỉ ghi thêm. Mỗi dòng chứa băm của dòng trước; sửa một dòng là đứt chuỗi."
           )}
+          {!mayVerify && " Người chỉ huy và quản trị kiểm tra được chuỗi."}
         </p>
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" className="h-10" onClick={() => verify.mutate()} disabled={verify.isPending}>
-            {verify.isPending && <Loader2Icon className="animate-spin" aria-hidden />}
-            Kiểm tra chuỗi
-          </Button>
+          {mayVerify && (
+            <Button variant="outline" className="h-10" onClick={() => verify.mutate()} disabled={verify.isPending}>
+              {verify.isPending && <Loader2Icon className="animate-spin" aria-hidden />}
+              Kiểm tra chuỗi
+            </Button>
+          )}
           {mayExport && (
             <Button variant="outline" className="h-10" onClick={() => void run()} disabled={busy} aria-busy={busy}>
               {busy ? <Loader2Icon className="animate-spin" aria-hidden /> : <DownloadIcon aria-hidden />}

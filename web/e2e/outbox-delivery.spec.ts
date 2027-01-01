@@ -80,4 +80,11 @@ test("khong doc duoc trang thai gui thi noi ro, khong hien tin la da gui", async
   await expect(page.getByRole("tabpanel").or(page.locator("main")).getByRole("alert").first()).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText("Đã gửi", { exact: true })).toHaveCount(0);
   await expect(page.getByText("Hiện ở trang tra mã")).toHaveCount(0);
+
+  // Không biết thì không ghi 0, và không khẳng định "không có tin nào".
+  const filter = page.getByRole("button", { name: /^Chưa gửi được/ });
+  await expect(filter).toHaveText("Chưa gửi được");
+  await filter.click();
+  await expect(page.getByText("Chưa đọc được trạng thái gửi, nên chưa biết tin nào chưa tới người dân.")).toBeVisible();
+  await expect(page.getByText("Không có tin nào chưa gửi được.")).toHaveCount(0);
 });

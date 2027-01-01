@@ -45,7 +45,7 @@ export function Desk113View() {
 
   return (
     <div className="mx-auto w-full max-w-2xl px-5 pt-4 pb-16">
-      <p className="sticky top-12 z-10 rounded-control border border-dashed border-rule-strong bg-panel px-4 py-2 text-ui-sm font-semibold max-[860px]:top-13">
+      <p className="sticky top-[calc(var(--bar-h,44px)+4px)] z-10 rounded-control border border-dashed border-rule-strong bg-panel px-4 py-2 text-ui-sm font-semibold">
         Mô phỏng. Không có 113 thật ở đây, không gói nào rời khỏi máy này.
       </p>
       <h1 className="mt-6 font-display text-ui-2xl leading-tight">

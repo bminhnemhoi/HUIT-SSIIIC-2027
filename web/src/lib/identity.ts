@@ -70,6 +70,11 @@ export function useIdentity(): Identity {
   return useSyncExternalStore(subscribe, read, () => DEFAULT);
 }
 
+/** Vai hiện tại không làm được thì đi đâu: demo đổi vai ngay trên màn; có đăng nhập thì vai theo tài khoản, phải nhờ người. */
+export function roleHint(): string {
+  return authState().session ? "Nhờ người có vai đó thao tác." : "Đổi vai trò demo ở thanh trên.";
+}
+
 export function roleLabel(role: Role | string): string {
   return DEMO_ROLES.find((r) => r.role === role)?.label ?? role;
 }

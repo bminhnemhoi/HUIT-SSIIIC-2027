@@ -64,6 +64,29 @@ test("dang nhap roi ve dung man dang mo", async ({ page, request }) => {
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
 });
 
+test("mo so nhat ky khong tu goi viec vai do khong duoc lam", async ({ page }) => {
+  await blockExternal(page);
+  const verified: string[] = [];
+  page.on("request", (r) => r.url().endsWith("/api/ledger/verify") && verified.push(r.method()));
+  // Máy chủ ghi mỗi lần gọi trái vai vào chính sổ nhật ký, nên chỉ mở màn thôi thì không được gọi.
+  await page.goto("/dang-nhap?tiep=/bao-cao?muc=nhat-ky");
+  await signIn(page, "truc-xa-a");
+  await expect(page.getByText("Người chỉ huy và quản trị kiểm tra được chuỗi.")).toBeVisible();
+  await expect(status(page)).toContainText("Luồng trực tiếp đang mở");
+  await expect(page.getByRole("button", { name: "Kiểm tra chuỗi" })).toHaveCount(0);
+  expect(verified).toEqual([]);
+  // Cũng không bảo đổi "vai trò demo" khi ô đó không còn trên màn.
+  await page.goto("/dien-tap");
+  await expect(page.getByText("Nhờ người có vai đó thao tác.")).toBeVisible();
+
+  await page.getByRole("button", { name: /^Tài khoản Trực xã A/ }).click();
+  await page.getByRole("button", { name: "Đăng xuất" }).click();
+  await signIn(page, "chi-huy-a");
+  await page.goto("/bao-cao?muc=nhat-ky");
+  await expect(page.getByRole("button", { name: "Kiểm tra chuỗi" })).toBeVisible();
+  await expect.poll(() => verified.length, "người chỉ huy vẫn thấy đầu chuỗi mà không phải bấm").toBeGreaterThan(0);
+});
+
 test("tai khoan nhieu vai phai chon vai", async ({ page }) => {
   await blockExternal(page);
   await page.goto("/dang-nhap");

@@ -3,6 +3,7 @@
 import { cn } from "@/lib/utils";
 import { memo, useId, useState } from "react";
 import { BatteryLowIcon, BotIcon, BoxIcon, CogIcon, CrosshairIcon, MapPinOffIcon, MapPinXIcon, MicIcon, PhoneIcon, TriangleAlertIcon, UserRoundCheckIcon, XIcon } from "lucide-react";
+import { SimulatedLabel } from "@/components/design/labels";
 import { estimatedFromCommune, isOutOfArea, precisionVi } from "@/components/map/geo";
 import { sandboxTargetOf } from "@/components/map3d/link";
 import { uncertaintyMetres } from "@/lib/api/guards";
@@ -195,6 +196,7 @@ function DetailBody({
             <PriorityBadge priority={d.priority} />
           )}
           <span className="truncate">{STATE_VI[d.state]}</span>
+          {d.simulated && <SimulatedLabel className="shrink-0" />}
           {sources.length > 0 && <SourceLabels sources={sources} />}
           <span className={cn("ml-auto shrink-0 tabular", !closed && !blindPending && d.priority === "P1" && "text-p1-ink")}>
             {closed ? "đã đóng" : `chờ ${fmtDuration(wait)}`}
@@ -620,7 +622,7 @@ function EvidenceTab({ d, noLoc, outOfArea, blindPending }: { d: Detail; noLoc: 
                 <span className="text-ink-soft">{SENDER_VI[r.sender_kind] ?? r.sender_kind}</span>
                 <SourceLabel source={r.source} />
                 {r.simulated && (
-                  <Chip tone="warn" title="Tin từ máy chủ bot hoặc cổng SMS giả lập, không phải người dân thật">
+                  <Chip tone="warn" title="Tin từ hộ giả, máy chủ bot hoặc cổng SMS giả lập, không phải người dân thật">
                     mô phỏng
                   </Chip>
                 )}

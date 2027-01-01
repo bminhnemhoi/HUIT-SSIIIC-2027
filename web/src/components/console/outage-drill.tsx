@@ -6,7 +6,7 @@ import { SimulatedLabel } from "@/components/design/labels";
 import { Button } from "@/components/ui/button";
 import { ApiError, describeError } from "@/lib/api/client";
 import { useMode } from "@/lib/api/gd1-queries";
-import { MODE_VI } from "@/lib/api/mode";
+import { MODE_VI, outageDrillVi } from "@/lib/api/mode";
 import { useSimulateOutage } from "@/lib/api/queries-replay";
 import { useIdentity } from "@/lib/identity";
 import { ConfirmDialog } from "./confirm-dialog";
@@ -30,13 +30,6 @@ export function OutageDrill() {
   const on = state.simulated_outage === true;
   const allowed = state.allowed.nang.includes(identity.role);
   const already = state.mode === "OFFLINE" && !on;
-  const said = on
-    ? state.mode === "OFFLINE"
-      ? "Máy đang chạy Offline. Kết thúc mô phỏng thì máy đề nghị nâng lại khi mạng ổn định, người có quyền bấm mới nâng."
-      : `Máy đang dò mạng và chưa thấy phản hồi. Sau vài lần dò lỗi liên tiếp, máy tự hạ từ ${MODE_VI[state.mode]} xuống Offline.`
-    : already
-      ? "Hệ thống đang ở Offline sẵn nên bật lên cũng không thấy máy tự hạ. Muốn diễn tập cảnh này thì nâng chế độ trước."
-      : "Máy coi như mất mạng rồi tự hạ xuống Offline, như khi rút cáp. Mạng thật không bị ngắt.";
 
   return (
     <section aria-labelledby="outage-drill" className="space-y-3 border-t border-rule pt-5">
@@ -46,7 +39,7 @@ export function OutageDrill() {
           {on && <SimulatedLabel className="border-review text-review-ink">đang mô phỏng</SimulatedLabel>}
         </h2>
         <p role="status" className="mt-0.5 max-w-[72ch] text-ui-sm text-ink-soft">
-          {said}
+          {outageDrillVi(state)}
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">

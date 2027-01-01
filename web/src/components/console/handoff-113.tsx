@@ -36,6 +36,9 @@ export function Handoff113({ incidentId }: { incidentId: string }) {
   const last = cards.data?.at(-1);
   // Thẻ bị từ chối, hết hạn hay gửi hỏng thì đề nghị lại được; thẻ đang đi hay đã tới thì chỉ theo dõi.
   const stopped = last && ["tu_choi_duyet", "het_han", "that_bai"].includes(last.state);
+  // Còn chờ duyệt: lập thẻ mới là thay thẻ này, nên chọn nhầm loại việc hay dữ liệu đã đổi đều sửa được ngay.
+  const waiting = last?.state === "cho_duyet";
+  const drifted = last !== undefined && last.data_drift.length > 0;
   return (
     <section aria-label="Thẻ điện tử tới bàn 113 mô phỏng" className="border-t border-rule pt-3">
       {last && !again ? (
@@ -44,20 +47,27 @@ export function Handoff113({ incidentId }: { incidentId: string }) {
           <p role="status">{last.state_vi}.</p>
           {last.call_hint_vi !== last.state_vi && <p>{last.call_hint_vi}.</p>}
           {last.statuses.length > 0 && <p className="text-ink-soft">Bàn kia báo: {last.statuses.at(-1)!.status_vi.toLowerCase()} lúc {fmtTime(last.statuses.at(-1)!.at)}.</p>}
-          {last.data_drift.length > 0 && last.state !== "cho_duyet" && <p>Thông tin sự vụ đã đổi từ lúc lập thẻ. Báo lại cho 113 qua điện thoại.</p>}
+          {drifted && (
+            <p>
+              {waiting
+                ? "Thông tin sự vụ đã đổi nên thẻ này không duyệt được nữa. Đề nghị lại để gửi thông tin mới."
+                : "Thông tin sự vụ đã đổi từ lúc lập thẻ. Báo lại cho 113 qua điện thoại."}
+            </p>
+          )}
+          {waiting && <HandoffFields fields={last.fields} />}
           <div className="flex flex-wrap gap-4">
             <Link href="/ban-113" className="font-medium text-primary underline underline-offset-2">
               Xem ở bàn 113 mô phỏng
             </Link>
-            {stopped && (
+            {(stopped || waiting) && (
               <button type="button" onClick={() => setAgain(true)} className="font-medium text-primary underline underline-offset-2">
-                Đề nghị lại
+                {waiting && !drifted ? "Đổi loại việc" : "Đề nghị lại"}
               </button>
             )}
           </div>
         </div>
       ) : (
-        <details open={again} className="text-ui-sm">
+        <details open={again} onToggle={(e) => !e.currentTarget.open && setAgain(false)} className="text-ui-sm">
           <summary className="min-h-8 cursor-pointer font-semibold">Gửi kèm thẻ điện tử (mô phỏng)</summary>
           <ProposeForm incidentId={incidentId} onSent={() => setAgain(false)} />
         </details>

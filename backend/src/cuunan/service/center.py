@@ -938,7 +938,7 @@ class CommandCenter:
         # nằm trong kho (bản SQLite giữ qua lần khởi động); lời hỏi và lựa chọn đang chờ chỉ sống trong phiên.
         self._bot_reply_results: dict[tuple[Channel, str, str, str], RouteResult] = {}
         # F28 T073: biên nhận phản ánh theo (kênh, khóa gửi lặp), chỉ sống trong phiên
-        self._data_request_receipts: dict[tuple[Channel, str], DataRequestReceipt] = {}
+        self._data_request_receipts: dict[tuple[Channel, str, str], DataRequestReceipt] = {}
         self.reply_router = ReplyRouter(
             state_for=self._state_for_reply,
             apply_reply=self._apply_bot_reply,
@@ -1235,6 +1235,9 @@ class CommandCenter:
         shown |= {f"water_trend:{inc.water_trend}", "contact_lost:true"}
         view["model_only"] = sorted({c for cs in self._unsupported(inc).values() for c in cs} & shown)
         view["needs_review"] = self.needs_review.mark(inc)  # F03: tin mô hình đọc hỏng, cần người xem tin gốc
+        # Mọi tin của sự vụ đều từ kênh giả lập hay hộ giả thì hàng đợi ghi "mô phỏng"; lẫn một tin thật là sự vụ thật
+        msgs = [self.store.messages.get(report_id) for report_id in inc.report_ids]
+        view["simulated"] = bool(msgs) and all(m is not None and m.simulated for m in msgs)
         for row in view.get("requests", []):
             claims = {c.partition(":")[0] for c in self._model_only.get(row["report_id"], ())}
             row["provenance"] = [
@@ -1527,6 +1530,7 @@ class CommandCenter:
         idempotency_key: str | None = None,
         address: str | None = None,
         contact_ref: str | None = None,
+        simulated: bool = False,
         on_stored: Callable[[RawMessage], None] | None = None,
     ) -> IngestResult:
         """Nhận tin và xử lý ngay (trình phát lại, bộ nối kênh, kiểm thử): cấp biên nhận, rồi qua đồ thị tiếp nhận
@@ -1568,6 +1572,7 @@ class CommandCenter:
             idempotency_key=idempotency_key,
             address=address,
             contact_ref=contact_ref,
+            simulated=simulated,
             on_stored=on_stored,
             wait_for_first=True,
         )
@@ -1746,7 +1751,9 @@ class CommandCenter:
             or life_danger(clean)
         ):
             return None
-        key = (channel, idempotency_key) if idempotency_key else None
+        # Như ``_accept``: chỉ là lần gửi lặp khi CÙNG nội dung. Người dân sửa lại rồi gửi thì là phản ánh mới.
+        body_sha = hashlib.sha256(f"{clean}\x1f{phone or ''}\x1f{contact_ref or ''}".encode()).hexdigest()
+        key = (channel, idempotency_key, body_sha) if idempotency_key else None
         if key is not None and key in self._data_request_receipts:
             return self._data_request_receipts[key]
         redacted, refs = redact_phones(clean, self.vault)
