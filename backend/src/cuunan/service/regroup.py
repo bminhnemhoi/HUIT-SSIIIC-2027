@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 
 from cuunan.domain.enums import EvidenceType, Hazard, Priority, Vulnerable
 from cuunan.domain.models import EvidenceItem, Incident
-from cuunan.fusion.evidence import count_sources
+from cuunan.fusion.evidence import STILL_IN_DANGER_VI, count_sources
 from cuunan.fusion.sources import DIRECT_OBSERVER_TYPES
 
 if TYPE_CHECKING:
@@ -22,9 +22,15 @@ _SPOKEN = DIRECT_OBSERVER_TYPES | {EvidenceType.GOI_LAI, EvidenceType.MAU_THUAN}
 
 
 def _spoken(inc: Incident) -> list[EvidenceItem]:
-    """Kết quả gọi lại, xác nhận tại chỗ và lời báo an toàn của sự vụ, trừ bằng chứng sinh từ một tin (đi theo tin)."""
+    """Kết quả gọi lại, xác nhận tại chỗ, lời báo an toàn hay còn nguy hiểm của sự vụ, trừ bằng chứng sinh từ một tin (đi
+    theo tin)."""
     from_reports = tuple(f"Tin {r} " for r in inc.report_ids)
-    return [e for e in inc.evidence if e.type in _SPOKEN and not e.detail.startswith(from_reports)]
+    return [
+        e
+        for e in inc.evidence
+        if (e.type in _SPOKEN and not e.detail.startswith(from_reports))
+        or e.detail.startswith(STILL_IN_DANGER_VI)
+    ]
 
 
 def restore_edits(c: CommandCenter, inc: Incident) -> None:

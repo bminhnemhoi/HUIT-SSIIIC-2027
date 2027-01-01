@@ -162,8 +162,19 @@ class CheckInLink(Strict):
     incident_id: str | None = None
 
 
+class CheckInArea(Strict):
+    """Một thôn của sổ hộ, để người soạn chọn vùng điểm danh. Chỉ tên đơn vị và số hộ."""
+
+    commune_code: str
+    commune_name: str
+    thon: str
+    households: int = Field(ge=1)
+
+
 class CheckInPreview(Strict):
     in_area: int = Field(ge=0)
+    # Hộ nằm trong vùng vẽ nhưng thuộc xã khác: đợt này không hỏi tới, phải nói ra kẻo người soạn tưởng đã đủ
+    other_commune: int = Field(default=0, ge=0)
     recipients: list[str]
     shared_contact: list[str]
     no_contact: list[str]

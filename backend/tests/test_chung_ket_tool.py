@@ -44,21 +44,26 @@ def test_the_settings_are_the_ones_agreed_for_the_final(monkeypatch):
     s = Settings(_env_file=None)
     assert (s.mode.value, s.llm_provider.value) == ("OFFLINE", "none")
     assert s.second_reader is True  # Vai A quyết 25/12/2026
+    assert (
+        s.router == "none"
+    )  # bật "local" là việc Vai A quyết (ADR-0010): xe đi đường thật nhưng mỗi đội xe chỉ nhận một điểm
     assert (s.store_backend, s.checkpoint_backend, s.persist_ledger) == ("sqlite", "sqlite", True)
 
 
 def test_leftover_variables_do_not_change_the_final_settings(monkeypatch, capsys):
     monkeypatch.setenv("CUUNAN_SECOND_READER", "false")
     monkeypatch.setenv("CUUNAN_LLM_PROVIDER", "ollama")
+    monkeypatch.setenv("CUUNAN_ROUTER", "local")
     monkeypatch.setenv("CUUNAN_TRIAGE_THETA1", "90")
     seen = {}
     monkeypatch.setattr(api, "run", lambda: seen.update(os.environ))
     assert chung_ket.main([]) == 0
     assert {k: v for k, v in seen.items() if k.startswith("CUUNAN_")} == chung_ket.final_env()
+    assert (seen["CUUNAN_SECOND_READER"], seen["CUUNAN_ROUTER"]) == ("true", "none")
     out = capsys.readouterr().out
     assert "Người đọc thứ hai: BẬT (bộ phân loại thống kê" in out
     dropped = next(ln for ln in out.splitlines() if "Đã bỏ biến" in ln)
-    assert dropped.endswith("CUUNAN_LLM_PROVIDER, CUUNAN_SECOND_READER, CUUNAN_TRIAGE_THETA1")
+    assert dropped.endswith("CUUNAN_LLM_PROVIDER, CUUNAN_ROUTER, CUUNAN_SECOND_READER, CUUNAN_TRIAGE_THETA1")
     assert "90" not in dropped  # chỉ nêu tên, không in giá trị
 
 
@@ -109,6 +114,21 @@ def test_a_missing_map_warns_but_does_not_stop_the_server(monkeypatch, capsys):
     assert chung_ket.main([]) == 0
     assert started
     assert "[CHƯA] Nền và nhãn bản đồ" in capsys.readouterr().out
+
+
+def test_road_files_are_checked_only_when_routing_is_on(tmp_path):
+    """Bật tìm đường mà một tệp cụt thì cả vùng đó về ước lượng, dù tệp còn lại vẫn tốt."""
+    env = chung_ket.final_env()
+    assert chung_ket.check_roads(env, tmp_path) == []
+    local = env | {"CUUNAN_ROUTER": "local"}
+    [(ok, text)] = chung_ket.check_roads(local, tmp_path)
+    assert (ok, "thiếu tệp" in text) == (False, True)
+    good = ROOT / "data/reference/road_graph/mien-trung.npz"
+    (tmp_path / good.name).write_bytes(good.read_bytes())
+    assert chung_ket.check_roads(local, tmp_path) == [(True, "Mạng đường: đọc được cả 1 tệp")]
+    (tmp_path / "dak-lak.npz").write_bytes(b"")
+    [(ok, text)] = chung_ket.check_roads(local, tmp_path)
+    assert (ok, "dak-lak.npz" in text) == (False, True)
 
 
 @pytest.mark.parametrize(

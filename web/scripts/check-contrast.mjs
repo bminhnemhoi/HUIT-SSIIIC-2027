@@ -2,9 +2,10 @@
 // F41 · Đo tương phản WCAG 2.x và khác biệt màu CIEDE2000 từ tệp token.
 // Hợp đồng: specs/041-design-system/contracts/design-checks.md mục 2 và data-model.md mục 3.1, 3.3.
 //
-// node scripts/check-contrast.mjs [--tokens <tệp>] [--pairs <tệp>] [--write-design-md <tệp DESIGN.md>]
+// node scripts/check-contrast.mjs [--tokens <tệp>] [--pairs <tệp>] [--baseline <tệp>] [--write-design-md <tệp DESIGN.md>]
 //
-// Mã thoát: 0 khi mọi phép đạt; 1 khi có phép trượt hoặc có lỗi.
+// Mã thoát: 0 khi mọi phép đạt; 1 khi có phép trượt hoặc có lỗi. Với `--baseline` thì 0 khi các phép trượt đúng bằng danh
+// sách đã ghi nhận.
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -28,6 +29,12 @@ export const DELTA_THRESHOLDS = { p1p2: 10, default: 15 };
 const SURFACES = ['background', 'panel', 'chrome'];
 const PRIORITIES = ['p1', 'review', 'p2', 'p3'];
 const RISKS = ['risk-1', 'risk-2', 'risk-3', 'risk-4', 'risk-5'];
+// Hộ chưa rõ và hộ mất liên lạc không được trông giống hộ an toàn (AC-F41-12).
+const HOUSEHOLD_UNKNOWN = ['household-chua-ro', 'household-mat-lien-lac'];
+const HOUSEHOLD_SAFE = ['household-o-lai-an-toan', 'household-da-so-tan'];
+export const HUE_THRESHOLD = 60;
+/** Dưới độ bão hòa này màu coi như không có sắc. */
+const ACHROMATIC = 0.03;
 
 const SIMULATIONS = [
   { key: 'normal', label: 'mắt thường', apply: (c) => c },
@@ -52,6 +59,15 @@ const contrast = (a, b) => wcagContrast(asSrgb(a), asSrgb(b));
 const hexOf = (c) => formatHex(asSrgb(c)).toLowerCase();
 
 const chroma = (c) => toOklch(asSrgb(c)).c;
+
+/** Chênh sắc OKLCH, 0–180°. Một màu xám với một màu có sắc là khác họ (180°); hai màu xám là cùng họ (0°). */
+function hueGap(a, b) {
+  const [x, y] = [a, b].map((c) => toOklch(asSrgb(c)));
+  const grey = [x, y].filter((c) => c.c < ACHROMATIC).length;
+  if (grey > 0) return grey === 1 ? 180 : 0;
+  const gap = Math.abs(x.h - y.h) % 360;
+  return Math.min(gap, 360 - gap);
+}
 
 function assertColorSyntax(rep, name) {
   if (rep.startsWith('#') || /^oklch\(/i.test(rep)) return;
@@ -164,6 +180,8 @@ export function measure(tokens, pairs = []) {
   for (let i = 0; i < RISKS.length - 1; i++) {
     deltaChecks.push({ a: RISKS[i], b: RISKS[i + 1], threshold: DELTA_THRESHOLDS.default });
   }
+  const householdChecks = HOUSEHOLD_UNKNOWN.flatMap((a) => HOUSEHOLD_SAFE.map((b) => ({ a, b })));
+  for (const pair of householdChecks) deltaChecks.push({ ...pair, threshold: DELTA_THRESHOLDS.default });
 
   for (const theme of themes) {
     const map = colors.get(theme);
@@ -200,6 +218,25 @@ export function measure(tokens, pairs = []) {
           ok: measured >= check.threshold,
         });
       }
+    }
+  }
+
+  // Hộ chưa rõ và hộ an toàn còn phải khác họ sắc; đo ở mắt thường, vì mô phỏng mù màu chỉ còn hai họ sắc.
+  for (const theme of themes) {
+    const map = colors.get(theme);
+    for (const { a, b } of householdChecks) {
+      const base = {
+        kind: 'hue', a, b, check: `${a} ↔ ${b}: chênh sắc`, theme, sim: '—',
+        threshold: HUE_THRESHOLD, thresholdDisplay: `${HUE_THRESHOLD}°`,
+      };
+      const missing = [a, b].filter((name) => !map.has(name));
+      if (missing.length) {
+        missingToken(results, base, missing);
+        continue;
+      }
+      let measured = Infinity;
+      for (const ra of map.get(a).reps) for (const rb of map.get(b).reps) measured = Math.min(measured, hueGap(ra, rb));
+      results.push({ ...base, measured, display: `${measured.toFixed(0)}°`, ok: measured >= HUE_THRESHOLD });
     }
   }
 
@@ -257,6 +294,31 @@ export function renderTable(results) {
   return lines.join('\n');
 }
 
+/**
+ * So các phép trượt với danh sách đã ghi nhận (`contrast` trong design-baseline.json). Trả mảng câu báo lệch, rỗng là khớp.
+ * Chỉ phép khác biệt màu được ghi nhận, kèm mã mục H-NN của DESIGN.md; cặp chữ–nền trượt thì luôn đỏ. Số đo phải trùng
+ * số đã ghi, và phép đã đạt phải được bỏ khỏi danh sách.
+ */
+export function compareKnown(results, known) {
+  const problems = [];
+  const keyOf = (row) => `${row.check} [${row.theme}, ${row.sim}]`;
+  const recorded = new Map(known.map((row) => [keyOf(row), row]));
+  for (const row of known) {
+    if (!/^H-\d{2}$/.test(row.decision ?? '')) problems.push(`${keyOf(row)}: thiếu mã mục H-NN của DESIGN.md`);
+  }
+  for (const result of results) {
+    if (result.ok !== false) continue;
+    const key = keyOf(result);
+    const row = recorded.get(key);
+    recorded.delete(key);
+    if (result.kind !== 'deltaE') problems.push(`${key}: ${result.display}, ngưỡng ${result.thresholdDisplay}; phép này không được ghi nhận, phải sửa màu`);
+    else if (!row) problems.push(`${key}: ${result.display}, ngưỡng ${result.thresholdDisplay}; chưa ghi nhận`);
+    else if (row.measured !== result.display) problems.push(`${key}: ghi ${row.measured}, nay ${result.display}; cập nhật số ghi và mục ${row.decision}`);
+  }
+  for (const key of recorded.keys()) problems.push(`${key}: đã đạt hoặc không còn đo, bỏ khỏi danh sách ghi nhận`);
+  return problems;
+}
+
 export function renderNotes(results) {
   const seen = new Set();
   const notes = [];
@@ -288,20 +350,22 @@ export function writeDesignMdSection(file, table) {
   writeFileSync(file, replaceSection(text, table), 'utf8');
 }
 
-const USAGE = `Dùng: node scripts/check-contrast.mjs [--tokens <tệp>] [--pairs <tệp>] [--write-design-md <tệp DESIGN.md>]
-Mặc định: src/design/tokens.json, src/design/contrast-pairs.json`;
+const USAGE = `Dùng: node scripts/check-contrast.mjs [--tokens <tệp>] [--pairs <tệp>] [--baseline <tệp>] [--write-design-md <tệp DESIGN.md>]
+Mặc định: src/design/tokens.json, src/design/contrast-pairs.json
+--baseline: chỉ đỏ khi các phép trượt khác danh sách đã ghi nhận (scripts/design-baseline.json).`;
 
 function parseArgs(argv) {
-  const options = { tokens: DEFAULT_TOKENS, pairs: DEFAULT_PAIRS, writeDesignMd: null, help: false };
+  const options = { tokens: DEFAULT_TOKENS, pairs: DEFAULT_PAIRS, baseline: null, writeDesignMd: null, help: false };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === '--help' || arg === '-h') {
       options.help = true;
-    } else if (arg === '--tokens' || arg === '--pairs' || arg === '--write-design-md') {
+    } else if (['--tokens', '--pairs', '--baseline', '--write-design-md'].includes(arg)) {
       const value = argv[++i];
       if (!value) throw new Error(`${arg} cần một đường dẫn`);
       if (arg === '--tokens') options.tokens = resolve(value);
       else if (arg === '--pairs') options.pairs = resolve(value);
+      else if (arg === '--baseline') options.baseline = resolve(value);
       else options.writeDesignMd = resolve(value);
     } else {
       throw new Error(`tham số không nhận ra: ${arg}`);
@@ -337,9 +401,16 @@ function main(argv) {
   if (failed.length) {
     const names = failed.map((result) => `${result.check} [${result.theme}${result.sim === '—' ? '' : `, ${result.sim}`}]`);
     console.log(`Trượt: ${names.join('; ')}`);
-    return 1;
   }
-  return 0;
+  if (options.baseline) {
+    const { contrast: known } = JSON.parse(readFileSync(options.baseline, 'utf8'));
+    if (!Array.isArray(known)) throw new Error('tệp ghi nhận thiếu phần "contrast"');
+    const problems = compareKnown(results, known);
+    for (const problem of problems) console.log(`Lệch: ${problem}`);
+    if (!problems.length) console.log(`${known.length} phép trượt đã ghi nhận, không có phép mới.`);
+    return problems.length ? 1 : 0;
+  }
+  return failed.length ? 1 : 0;
 }
 
 const invokedPath = process.argv[1] ? resolve(process.argv[1]) : '';

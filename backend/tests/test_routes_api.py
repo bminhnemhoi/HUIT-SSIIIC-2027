@@ -65,6 +65,19 @@ def test_ledger_has_route_ref_not_coordinates(center, commander):
         assert f"{lon:.4f}"[:-1] not in raw
 
 
+def test_support_team_routes_are_shown_too(center, commander):
+    """Sự vụ đông người tách cho nhiều đội (F14 T027): người chỉ huy phải thấy tuyến của cả đội hỗ trợ (AC-F23-12)."""
+    center.router = GridRouter()
+    center.ingest(
+        MSG_A.replace("có bà 85 tuổi", "60 người kẹt, có bà 85 tuổi"), Channel.ZALO, phone="0900000123"
+    )
+    plan = center.propose_dispatch(commander)
+    orders = [*plan["assignments"], *plan["support_assignments"]]
+    assert plan["support_assignments"], "tin 60 người phải cần thêm đội"
+    shown = {f["properties"]["route_ref"] for f in center.plan_routes(plan["plan_id"], commander)["features"]}
+    assert shown == {a["route_ref"] for a in orders}
+
+
 def test_routes_endpoint_needs_desk_role(center, commander, team_lead):
     _, plan = _proposed(center, commander)
     with pytest.raises(RoleDeniedError):

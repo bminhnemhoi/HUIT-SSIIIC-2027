@@ -58,7 +58,7 @@ async function openTicket(page: Page, code: string): Promise<Locator> {
   await box.fill(code);
   await page
     .getByRole("listbox", { name: "Danh sách sự vụ" })
-    .getByRole("button", { name: new RegExp(code) })
+    .getByRole("option", { name: new RegExp(code) })
     .click();
   const panel = page.getByRole("complementary", { name: `Phiếu sự vụ ${code}` });
   await expect(panel).toBeVisible();

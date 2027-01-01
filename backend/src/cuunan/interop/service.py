@@ -17,6 +17,7 @@ from collections.abc import Callable
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any, Literal
 
+from cuunan.auth.permissions import is_allowed
 from cuunan.domain.enums import ActorKind, Verdict
 from cuunan.domain.models import Incident, PendingPolicyAction, ProposedAction
 from cuunan.domain.state_machine import Actor
@@ -421,6 +422,15 @@ class InteropService:
                 raise NotFoundError(handoff_id)
             self._c.check_scope(PROPOSE_OP, actor, card.incident_id)
             return self._view(card, actor)
+
+    def text_of(self, handoff_id: str, viewer: Actor) -> str | None:
+        """Các dòng của thẻ cho hàng chờ duyệt: người duyệt phải đọc đúng thứ sẽ rời bàn trực. Vai không xem được thẻ thì
+        không có gì; thẻ đã xóa theo hạn lưu cũng vậy."""
+        with self._c.store.lock:
+            card = self._cards.get(handoff_id)
+            if card is None or not is_allowed(PROPOSE_OP, viewer):
+                return None
+            return "\n".join(f"{f.label_vi}: {f.value_vi}" for f in self._view(card, viewer).fields)
 
     def forget(self, incident_id: str) -> None:
         """(Dưới khóa kho) Sự vụ quá hạn lưu: bỏ các thẻ có vị trí của nó. Nhật ký vẫn giữ ai duyệt và mã tiếp nhận."""

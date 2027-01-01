@@ -33,6 +33,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from shapely.geometry import Point, shape
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "atlas"
@@ -275,6 +276,33 @@ def test_refuses_unlisted_licence(tmp_path: Path) -> None:
     with pytest.raises((SystemExit, RuntimeError, ValueError)):
         build(FIXTURES / "sources_nc.toml", out_dir)
     assert not (out_dir / "vn34.json").exists(), "giấy phép ngoài danh sách thì không được ghi tệp atlas"
+
+
+# T070: danh sách đảo ven bờ phải khớp hình tỉnh đang có trong kho, để ca T067 đối chiếu được với vn34.json.
+
+
+def test_islands_checklist_matches_committed_geometry() -> None:
+    islands = json.loads(ISLANDS_CHECKLIST.read_text(encoding="utf-8"))
+    assert len(islands) >= 10, "danh sách đảo ven bờ phải có tối thiểu 10 đảo"
+    assert len({island["name"] for island in islands}) == len(islands), "tên đảo phải không trùng"
+
+    parts = {
+        str(feature["properties"]["code"]): list(getattr(geometry, "geoms", [geometry]))
+        for feature in _read_json(COMMITTED_PROVINCE_GEOJSON)["features"]
+        if not feature["properties"].get("isArchipelago")
+        for geometry in [shape(feature["geometry"])]
+    }
+    seen: set[tuple[str, int]] = set()
+    for island in islands:
+        code = island["province_code"]
+        polygons = parts[code]
+        mainland = max(range(len(polygons)), key=lambda i: polygons[i].area)
+        point = Point(island["lon"], island["lat"])
+        hit = next((i for i, polygon in enumerate(polygons) if polygon.contains(point)), None)
+        assert hit is not None, f"{island['name']}: điểm nằm ngoài hình tỉnh {code}"
+        assert hit != mainland, f"{island['name']}: điểm rơi vào đất liền của tỉnh {code}"
+        assert (code, hit) not in seen, f"{island['name']}: trùng mảnh với một đảo khác"
+        seen.add((code, hit))
 
 
 # T067: kiểm thử tệp atlas và tệp cấp độ rủi ro đã commit.

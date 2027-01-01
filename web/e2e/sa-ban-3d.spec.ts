@@ -60,9 +60,10 @@ const isInert = (page: Page) =>
 const selectedTicket = (page: Page) =>
   page.locator("aside[aria-label^='Phiếu sự vụ']").first().getAttribute("aria-label");
 
-/** Chờ camera đạt góc nhìn mong muốn (chuyến bay 600 ms) thay vì ngủ cố định. */
+/** Chờ camera đạt góc nhìn mong muốn (chuyến bay 600 ms) thay vì ngủ cố định, và dừng hẳn: đủ nghiêng rồi vẫn còn phóng. */
 async function expectTilted(page: Page) {
   await expect.poll(async () => (await camera(page)).pitch, { timeout: 8000 }).toBeGreaterThan(SANDBOX_PITCH - 3);
+  await page.waitForFunction((key) => !(window as unknown as Record<string, { isMoving(): boolean }>)[key].isMoving(), E2E_MAP_KEY);
   const c = await camera(page);
   expect(c.pitch).toBeLessThan(SANDBOX_PITCH + 3);
   expect(c.bearing).toBeCloseTo(SANDBOX_BEARING, -1);

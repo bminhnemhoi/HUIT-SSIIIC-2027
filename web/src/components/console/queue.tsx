@@ -2,16 +2,21 @@
 
 import { cn } from "@/lib/utils";
 import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual";
-import { BellRingIcon, SearchIcon, XIcon } from "lucide-react";
+import { BellRingIcon, CopyIcon, SearchIcon, XIcon } from "lucide-react";
 import { memo, useEffect, useMemo, useRef } from "react";
+import { SimulatedLabel } from "@/components/design/labels";
 import { isOutOfArea } from "@/components/map/geo";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { communeKey } from "@/lib/address";
 import type { IncidentView, Priority } from "@/lib/api/types";
+import { verificationMark } from "@/lib/callback";
 import { fmtDurationLong, minutesBetween } from "@/lib/format";
+import { queueFlag } from "@/lib/queue-flag";
 import { withPinned } from "@/lib/queue-range";
 import { CLOSED_STATES, HAZARD_VI, PRIORITY_VI, STATE_GROUPS, STATE_VI, VULNERABLE_VI } from "@/lib/vocab";
 import { CommuneFilter } from "./commune-filter";
 import { PriorityGlyph, SourceLabels } from "./marks";
+import { VerificationText } from "./verification-mark";
 
 export type PriorityFilter = Priority | "none";
 
@@ -150,21 +155,17 @@ function summary(i: IncidentView): string {
   return [who, what, vul].filter(Boolean).join(", ");
 }
 
-/** Một cờ quan trọng nhất của dòng (không xếp chồng nhiều nhãn). */
-function flag(
-  r: IncidentView,
-  o: { pending: boolean; overdue: boolean; outOfArea: boolean; noLoc: boolean },
-): { text: string; tone: "danger" | "warn" | "info" } | null {
-  if (o.overdue) return { text: "Quá hạn", tone: "danger" };
-  if (o.outOfArea) return { text: "Ngoài địa bàn", tone: "warn" };
-  if (o.noLoc) return { text: "Thiếu vị trí", tone: "warn" };
-  if (o.pending) return { text: "Chờ duyệt", tone: "warn" };
-  if (r.reports > 1) return { text: `${r.reports} tin`, tone: "info" };
-  return null;
+/** Cờ "có thể trùng" kèm mã phiếu của sự vụ kia (F09 T018, AC-F09-14); nhiều cờ thì nêu cờ điểm cao nhất và số còn lại. */
+function duplicateText(r: IncidentView): string | null {
+  const flags = r.possible_duplicates ?? [];
+  if (flags.length === 0) return null;
+  const top = flags.reduce((a, b) => (b.score > a.score ? b : a));
+  const more = flags.length > 1 ? ` và ${flags.length - 1} sự vụ khác` : "";
+  return `Có thể trùng ${top.ticket_code ?? top.incident_id}${more}`;
 }
 
 /** Thời gian chờ: số to, đơn vị nhỏ ("phút" dưới một giờ, "giờ" từ một giờ). */
-function WaitText({ min, late }: { min: number | null; late: boolean }) {
+export function WaitText({ min, late }: { min: number | null; late: boolean }) {
   if (min == null) return <span className="text-ink-soft">—</span>;
   const [v, u] = min < 60 ? [min, "phút"] : [Math.floor(min / 60), "giờ"];
   return (
@@ -214,14 +215,18 @@ const QueueRow = memo(function QueueRow({
   // F13 T039: sự vụ chưa có mức mà quy tắc vẫn thấy dấu hiệu tính mạng (khi tự động hóa đang dừng): hiện nhãn, không
   // được để nó chìm như một dòng chờ duyệt bình thường. Nhóm chờ đánh giá độc lập không lộ luật của máy.
   const lifeSign = !blind && !closed && isUnleveled(r) && hasLifeSign(r);
+  const duplicate = closed ? null : duplicateText(r);
+  const verified = verificationMark({ verification: r.verification, priority: r.priority, closed });
   const f = closed
     ? null
-    : flag(r, {
+    : queueFlag(r, {
         // Nhãn "Có dấu hiệu tính mạng" đã là cờ quan trọng nhất của dòng: không xếp chồng thêm "Chờ duyệt".
         pending: !lifeSign && pending.has(r.incident_id),
         overdue: overdue.has(r.incident_id),
         outOfArea,
         noLoc,
+        // Hai nhãn dài không đứng chung một dòng được: khi đó cờ trùng rút thành biểu tượng có gợi ý.
+        duplicate: lifeSign || blind ? null : duplicate,
       });
   const late = wait != null && wait >= 60 && r.priority === "P1";
   // Nhãn nguồn chỉ hiện khi kết quả là lưu sẵn hoặc trực tiếp (bất biến 7); "rules" đã nằm ở tab Lý do.
@@ -236,6 +241,9 @@ const QueueRow = memo(function QueueRow({
       aria-setsize={count}
       aria-posinset={index + 1}
       data-id={r.incident_id}
+      onClick={() => onSelect(r.incident_id)}
+      onMouseEnter={() => onHover(r.incident_id)}
+      onMouseLeave={() => onHover(null)}
       style={{
         position: "absolute",
         top: 0,
@@ -244,24 +252,26 @@ const QueueRow = memo(function QueueRow({
         transform: `translateY(${start}px)`,
       }}
     >
-      <button
-        type="button"
-        onClick={() => onSelect(r.incident_id)}
-        onMouseEnter={() => onHover(r.incident_id)}
-        onMouseLeave={() => onHover(null)}
+      {/* F12 T056: dòng là một lựa chọn của listbox, không lồng nút. Bàn phím đứng ở danh sách, ↑ ↓ hoặc J K đổi dòng. */}
+      <div
         className={cn(
-          "grid w-full grid-cols-[12px_minmax(0,1fr)_auto] items-center gap-x-3 rounded-control px-3 py-2.5 text-left outline-offset-[-2px] transition-colors",
+          "grid w-full cursor-pointer grid-cols-[12px_minmax(0,1fr)_auto] items-center gap-x-3 rounded-control px-3 py-2.5 text-left transition-colors",
           selected ? "bg-select" : hovered ? "bg-secondary" : "hover:bg-secondary",
           closed && "opacity-60",
         )}
       >
         {blind ? <span aria-hidden /> : <PriorityGlyph priority={r.priority} size={11} />}
         <span className="min-w-0">
-          <span className="block truncate text-ui-md font-semibold">
-            {r.location.commune ?? "Chưa rõ xã"}
-            <span className="sr-only">, mã {r.ticket_code ?? r.incident_id}</span>
+          <span className="flex min-w-0 items-center gap-2">
+            <span className="truncate text-ui-md font-semibold">
+              {!blind && <span className="sr-only">{r.priority ? `Mức ${PRIORITY_VI[r.priority]}` : "Chưa xếp mức"}, </span>}
+              {r.location.commune ?? "Chưa rõ xã"}
+              <span className="sr-only">, mã {r.ticket_code ?? r.incident_id}</span>
+            </span>
+            {verified && <VerificationText mark={verified} />}
           </span>
           <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-ui-sm text-ink-soft">
+            {r.simulated && <SimulatedLabel className="shrink-0" />}
             {blind && (
               <span className="shrink-0 rounded-full bg-review-soft px-1.5 text-xs font-medium text-review-ink">
                 Chờ bạn đánh giá
@@ -286,6 +296,17 @@ const QueueRow = memo(function QueueRow({
                 {f.text}
               </span>
             )}
+            {duplicate && f?.text !== duplicate && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className="shrink-0 text-review-ink">
+                    <CopyIcon className="size-3.5" aria-hidden />
+                    <span className="sr-only">{duplicate}</span>
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent side="bottom">{duplicate}</TooltipContent>
+              </Tooltip>
+            )}
             <span className="truncate">{closed ? STATE_VI[r.state] : summary(r)}</span>
             {sources.length > 0 && <SourceLabels sources={sources} focusable={false} />}
           </span>
@@ -296,13 +317,13 @@ const QueueRow = memo(function QueueRow({
             <span className="sr-only">Chờ {fmtDurationLong(wait)}</span>
           </span>
         )}
-      </button>
+      </div>
     </li>
   );
 });
 
 const CHIP =
-  "inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-ui-sm transition-colors hover:bg-secondary aria-pressed:bg-select";
+  "inline-flex h-7 shrink-0 items-center gap-1 rounded-full px-2 text-ui-sm transition-colors hover:bg-secondary aria-pressed:bg-select";
 const ICON_BUTTON =
   "grid size-8 shrink-0 place-items-center rounded-control text-ink-soft transition-colors hover:bg-secondary hover:text-ink";
 
@@ -325,6 +346,8 @@ interface QueueProps {
   onSearchOpen: (open: boolean) => void;
   /** Đội đang làm nhiệm vụ / tổng số đội. */
   teams: { busy: number; total: number };
+  /** Sự vụ vừa đóng phiếu: con trỏ bàn phím còn đứng ở đó, Enter mở lại, ↑ ↓ đi tiếp từ đó. */
+  lastId: string | null;
 }
 
 /**
@@ -349,12 +372,14 @@ export const Queue = memo(function Queue({
   searchOpen,
   onSearchOpen,
   teams,
+  lastId,
 }: QueueProps) {
   const listRef = useRef<HTMLUListElement>(null);
   // Phép đếm trên toàn danh sách chỉ chạy khi dữ liệu/bộ lọc đổi: bấm J/K chỉ đổi `selectedId`, không đếm lại 2 000 dòng.
-  const selectedIndex = useMemo(
-    () => (selectedId ? rows.findIndex((r) => r.incident_id === selectedId) : -1),
-    [rows, selectedId],
+  const activeId = selectedId ?? lastId;
+  const activeIndex = useMemo(
+    () => (activeId ? rows.findIndex((r) => r.incident_id === activeId) : -1),
+    [rows, activeId],
   );
 
   // Danh sách ảo (F12 T065): 2 000 dòng vẫn chỉ vẽ phần đang thấy. Dòng đang chọn luôn nằm trong dải vẽ để
@@ -368,14 +393,14 @@ export const Queue = memo(function Queue({
     // `<ul>` có p-2 (8px trên + 8px dưới) nằm trong chiều cao cuộn mà `getSize()` đo được. Trừ 16px ở mép cuối để
     // `scrollToIndex` đặt dòng sát mép vào trong vùng nội dung thật, không bị phần đệm dưới che mất mấy pixel.
     scrollPaddingEnd: 16,
-    rangeExtractor: (range) => withPinned(defaultRangeExtractor(range), [0, selectedIndex], rows.length),
+    rangeExtractor: (range) => withPinned(defaultRangeExtractor(range), [0, activeIndex], rows.length),
   });
-  const selectedIndexRef = useRef(selectedIndex);
-  selectedIndexRef.current = selectedIndex;
+  const activeIndexRef = useRef(activeIndex);
+  activeIndexRef.current = activeIndex;
 
   useEffect(() => {
     if (!selectedId) return;
-    const index = selectedIndexRef.current;
+    const index = activeIndexRef.current;
     if (index < 0) return;
     // Dải đang thấy (range), KHÔNG gồm overscan và không gồm dòng đang chọn do rangeExtractor luôn thêm vào:
     // dòng nằm giữa dải thì không cuộn; dòng ngoài dải (hoặc ở sát mép, chưa trọn trong khung) thì cuộn tới.
@@ -467,7 +492,8 @@ export const Queue = memo(function Queue({
           ) : (
             <>
               <div
-                className="flex min-w-0 items-center gap-0.5 overflow-hidden"
+                // Cột hẹp hay số hai chữ số thì cuộn ngang: mức P3 không được mất khỏi hàng lọc.
+                className="flex min-w-0 items-center gap-0.5 overflow-x-auto [scrollbar-width:none]"
                 role="group"
                 aria-label="Lọc theo mức ưu tiên"
               >
@@ -478,13 +504,13 @@ export const Queue = memo(function Queue({
                       key={p}
                       type="button"
                       aria-pressed={filters.priorities.includes(p)}
-                      aria-label={`${p === "none" ? "Chưa xếp" : PRIORITY_VI[p]}: ${n}`}
                       onClick={() => toggle(p)}
                       className={CHIP}
                     >
                       <PriorityGlyph priority={p === "none" ? null : p} size={10} />
                       <span className="font-semibold">{CHIP_TEXT[p]}</span>
                       <span className="text-ink-soft tabular">{n}</span>
+                      <span className="sr-only">sự vụ</span>
                     </button>
                   ))}
               </div>
@@ -549,13 +575,43 @@ export const Queue = memo(function Queue({
         </p>
       )}
 
+      {/* Câu báo đứng ngoài listbox: listbox chỉ được chứa lựa chọn. */}
+      {!loading && (error || rows.length === 0) && (
+        <div className="px-5 pt-4 pb-2 text-ui-sm text-ink-soft">
+          {error ? (
+            <p role="status">Không tải được hàng đợi. Kiểm tra kết nối tới máy chủ của xã rồi tải lại trang.</p>
+          ) : all.length === 0 ? (
+            <div className="space-y-1">
+              <p className="font-medium text-ink">Chưa có tin kêu cứu nào.</p>
+              <p>Tin đến từ cổng người dân, bot hoặc trình phát lại. Mở Diễn tập để phát kịch bản S1.</p>
+            </div>
+          ) : (
+            <p>
+              {filters.text
+                ? "Không thấy sự vụ nào khớp."
+                : showingSafe
+                  ? "Chưa có nơi nào đã an toàn."
+                  : filters.communes.length > 0
+                    ? "Không có sự vụ nào ở các xã đang lọc."
+                    : "Không có sự vụ nào ở mục này."}
+            </p>
+          )}
+        </div>
+      )}
+
       <ul
         ref={listRef}
         role="listbox"
+        tabIndex={rows.length > 0 ? 0 : -1}
         aria-label="Danh sách sự vụ"
-        aria-activedescendant={selectedId ? `q-${selectedId}` : undefined}
+        aria-activedescendant={activeIndex >= 0 ? `q-${activeId}` : undefined}
+        onKeyDown={(e) => {
+          if ((e.key !== "Enter" && e.key !== " ") || !activeId || activeIndex < 0) return;
+          e.preventDefault();
+          onSelect(activeId);
+        }}
         aria-busy={loading}
-        className="min-h-0 flex-auto overflow-y-auto overscroll-contain p-2"
+        className="min-h-0 flex-auto overflow-y-auto overscroll-contain p-2 outline-offset-[-3px]"
       >
         {loading &&
           Array.from({ length: 3 }).map((_, i) => (
@@ -568,28 +624,6 @@ export const Queue = memo(function Queue({
               <div className="h-6 w-10 animate-pulse rounded-full bg-secondary motion-reduce:animate-none" />
             </li>
           ))}
-        {!loading && error && (
-          <li className="px-3 py-3 text-ui-sm text-ink-soft" role="status">
-            Không tải được hàng đợi. Kiểm tra kết nối tới máy chủ của xã rồi tải lại trang.
-          </li>
-        )}
-        {!loading && !error && all.length === 0 && (
-          <li className="space-y-1 px-3 py-3 text-ui-sm text-ink-soft">
-            <p className="font-medium text-ink">Chưa có tin kêu cứu nào.</p>
-            <p>Tin đến từ cổng người dân, bot hoặc trình phát lại. Mở Diễn tập để phát kịch bản S1.</p>
-          </li>
-        )}
-        {!loading && !error && all.length > 0 && rows.length === 0 && (
-          <li className="px-3 py-3 text-ui-sm text-ink-soft">
-            {filters.text
-              ? "Không thấy sự vụ nào khớp."
-              : showingSafe
-                ? "Chưa có nơi nào đã an toàn."
-                : filters.communes.length > 0
-                  ? "Không có sự vụ nào ở các xã đang lọc."
-                  : "Không có sự vụ nào ở mục này."}
-          </li>
-        )}
         {rows.length > 0 && (
           <div role="presentation" style={{ height: virtualizer.getTotalSize(), position: "relative" }}>
             {virtualizer.getVirtualItems().map((item) => {
@@ -602,7 +636,7 @@ export const Queue = memo(function Queue({
                   start={item.start}
                   count={rows.length}
                   selected={r.incident_id === selectedId}
-                  hovered={r.incident_id === hoverId}
+                  hovered={r.incident_id === hoverId || (selectedId == null && r.incident_id === activeId)}
                   now={now}
                   pending={pending}
                   overdue={overdue}

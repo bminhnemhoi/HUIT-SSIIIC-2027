@@ -329,6 +329,15 @@ ngẫu nhiên; bản gọn của phép tính đó nay là `backend/tests/test_di
 - *Bộ 60 kịch bản không chạy lại.* Số ở `BAO-CAO-GIO-TOI.md` là của mã ở commit bf707681, không phải của mã hiện tại. Trên 53 kịch bản
   phát triển, bước sửa mới đổi phương án ở 1 kịch bản (R05): tổng phút của P1 không đổi, của P2 giảm 22,3 phút.
 
+**31/12/2026, phương án không còn theo mã ngẫu nhiên:**
+
+- *Hai lần phát lại cho hai phương án khác nhau.* Sự vụ được xếp theo mã, mà mã sinh ngẫu nhiên mỗi lần phát lại. Trên S1 (bộ quy
+  tắc, `CUUNAN_ROUTER=none`), đổi mã 12 lần ra bốn phương án: cùng 18 lệnh, tổng giờ tới từ 2.486 tới 2.900 phút, lệnh chậm nhất từ
+  347,8 tới 526,6 phút. Nay xếp theo giờ báo, rồi tọa độ, mã chỉ phá hòa cuối: 12 lần ra một phương án, 2.305 phút, chậm nhất
+  296,9 phút. Một kịch bản không chứng minh thứ tự mới tốt hơn nói chung; điều được sửa là tính lặp lại.
+- *Dừng sớm một, hai bước khi quá tải.* Ở cảnh 60 sự vụ, 15 đội, 3 tới 4 trên 40 hạt giống còn bước chuyển đơn làm phương án tốt hơn,
+  với cả thứ tự cũ lẫn mới. Nay có bước cuối (`polish`) với phần việc riêng bằng một phần mười; cả bốn hạt giống đó đều hết.
+
 ## Câu hỏi mở (chỉ đội quyết được; mỗi câu có giả định mặc định)
 
 1. Ai làm lệnh trả sự vụ từ `ESCALATED` về hàng chờ xã. Đã chốt khi tích hợp ngày 10/12: F01 làm thao tác và điểm

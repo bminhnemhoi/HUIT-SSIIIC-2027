@@ -295,3 +295,9 @@ export function floodSourceVi(source: unknown): string {
   if (/emsr|copernicus/i.test(s)) return "Copernicus EMSR848";
   return "nguồn khác";
 }
+
+/** Các nguồn khác nhau của những vùng ngập đang vẽ, theo thứ tự gặp (F12 T058). Không có vùng nào thì `null`. */
+export function floodSourcesVi(flood: { features: readonly { properties: unknown }[] } | null | undefined): string | null {
+  const names = new Set((flood?.features ?? []).map((f) => floodSourceVi((f.properties as { source?: unknown } | null)?.source)));
+  return names.size === 0 ? null : [...names].join(" và ");
+}

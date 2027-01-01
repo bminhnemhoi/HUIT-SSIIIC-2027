@@ -292,6 +292,7 @@ test.describe("Gọi lại, sửa thông tin, trả về hàng chờ xã", () =>
       await expect(back).toBeDisabled();
       await his.getByLabel("Lý do (bắt buộc)").fill("Đội xã đã về, xã tự xử lý");
       await back.click();
+      await expect(chief.getByText("Đã trả về hàng chờ xã")).toBeVisible();
       await expect.poll(async () => (await read()).state, { timeout: 15_000 }).toBe("TRIAGED");
       expect((await trail("STATE:ESCALATED->TRIAGED")).map((e) => e.actor_id)).toEqual(["chi-huy-demo"]);
     });

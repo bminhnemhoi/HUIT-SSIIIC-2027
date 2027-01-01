@@ -25,7 +25,7 @@ class Needs:
     cut_off: bool = False  # có người ở đó và nước, sạt lở đã cắt đường ra
 
 
-_ACCENTED_WORD = re.compile(r"\w*[^\W\x00-\x7f]\w*")
+_ACCENTED_WORD = re.compile(r"(?<!\w)[0-9A-Za-z_]*[^\W\x00-\x7f]\w*")
 _SENTENCE = re.compile(r"[.;!?…]+(?=\s|$)|\n+")
 # Từ có dấu mà dạng gấp trùng với từ cần dò
 _NOT_MEDICINE = re.compile(
@@ -48,6 +48,10 @@ _WHO_NEEDS = re.compile(r"\b(ai|nha nao|ba con( nao)?|nguoi nao)( \w+){0,2} (can
 # Lời cảm ơn, báo xong việc mà không xin gì thêm
 _THANKS = re.compile(
     r"\b(khong can (gui|cap|them)( them)?|cam on|doi on|yen tam|do lo|khoi (cu|lo|can|tim)|gach ten|bao tin vui|khong can( \w+)? (don|xe|ai|nua))\b"
+)
+# "Không cần thêm nước, bà đang ốm phải đi khám": lời cảm ơn nói về gạo nước, người ốm vẫn cần khám
+_STILL_ILL = re.compile(
+    r"\b(sot|om|benh|dau|tieu chay|non)( \w+){0,3} (\d+|may|hai|ba|bon|nam) (ngay|hom|bua)\b(?! truoc)(?!( \w+){0,4} (do|khoi|khoe|het)\b)|\b(chua|khong)( \w+){0,2} (di )?kham( duoc)?\b|\bphai (di )?kham\b|\bdang (sot|om|benh|dau)\b"
 )
 # "Hồi sáng tôi nhắn xin insulin cho má": lời xin đã qua
 _ASKED_BEFORE = re.compile(r"\b(hoi|hom|luc)( \w+){1,4} (nhan|bao|dang|goi)( \w+){0,2} (xin|can|nho|hoi)\b")
@@ -75,7 +79,8 @@ _MEDICINE_NAME = re.compile(
 _MEDICAL_STAFF = r"(nguoi )?(y te|bac si|y ta|dieu duong|y si)"
 _WANTS_CARE = re.compile(
     # tiêm phòng sau khi bị thương, bị cắn: cần trong ngày
-    r"\b(can|cho hoi|hoi|tim|kiem|xin|nho|phai|muon|o dau|cho nao)( \w+){0,5} (tiem|chich)( \w+){0,3} (uon van|dai|ngua|phong)\b"
+    r"\b(phai|can|chac)( \w+){0,2} khau( \w+){0,3} mui\b|\bvet( \w+)? ho (mieng|hoac)\b"
+    r"|\b(can|cho hoi|hoi|tim|kiem|xin|nho|phai|muon|o dau|cho nao)( \w+){0,5} (tiem|chich)( \w+){0,3} (uon van|dai|ngua|phong)\b"
     r"|\bchua (tiem|chich) (uon van|ngua|dai)\b|\b(cho nao|o dau)( \w+){0,2} (tiem|chich)( \w+)? duoc\b"
     # vết thương nhẹ, trật khớp, đau răng cần người xem
     r"|\b(chua|can|khong)( \w+){0,2} thay bang\b|\b(ai|nguoi|nho)( \w+){0,4} (bang bo|bang lai|bang giup|kham (rang|giup|gium))\b|"
@@ -93,6 +98,7 @@ _NOT_ILL = re.compile(
 _ILL = re.compile(
     r"\b(bi|dang|con|van|nong|ho|phat|len con|chau|be|con em|ba|me|ma|ong|cu|noi|ngoai|em) sot\b(?! (lai|ten|so))"
     r"|\bsot (cao|nong|ret|li bi|xuat huyet|ca dem|suot|may|\d+|hai|ba|tu|hoai|mai|qua)\b"
+    r"|\b(di ngoai|di cau|di long)( \w+)? \d+( \d+)? lan\b"
     r"|\b(tieu chay|ia chay|non oi|oi mua|kiet suc|met la|chong mat|nhiem trung|lo loet|phat ban|ngo doc nhe|vet thuong"
     r"|tro benh|benh tro|benh nang (len|them)|dau bung|dau rang|ho sot|ho ra)\b"
 )
@@ -195,7 +201,8 @@ def read_needs(orig: str, vulnerable: Collection[Vulnerable]) -> Needs:
         if not raw.strip():
             continue
         medical = normalize_for_match(_NOT_FEVER.sub(" qqq ", _NOT_MEDICINE.sub(" qqq ", raw)))
-        care = care or (not (offering or thanking) and _care(medical, raw, not_urgent))
+        polite = (offering or thanking) and not _STILL_ILL.search(medical)
+        care = care or (not polite and _care(medical, raw, not_urgent))
         s = _with_moves(raw)
         if water and not moving:
             asked = _MOVED_ALREADY.sub(" ", _THINGS.sub(" ", s))

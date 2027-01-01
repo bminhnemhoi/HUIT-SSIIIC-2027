@@ -15,7 +15,7 @@ LONG_TERM = (
     r"metformin|glucophage|diamicron|gliclazid\w*|amlodipin\w*|amlor|losartan|coversyl|perindopril|lipitor|crestor|risperdal|olanzapin\w*"
     r"|zoloft|levothyrox\w*|madopar|arv|mestinon|hydrocortison\w*|prednisolon\w*|medrol|tenofovir"
 )
-COMMON = r"panadol|efferalgan|paracetamol|hapacol|decolgen|tiffy|colchicin\w*|si ?ro|morphin\w*|telfast|nexium|gaviscon|augmentin|seduxen"
+COMMON = r"oresol|povidine?|betadine?|panadol|efferalgan|paracetamol|hapacol|decolgen|tiffy|colchicin\w*|si ?ro|morphin\w*|telfast|nexium|gaviscon|augmentin|seduxen"
 VITAL_NAMES = f"{INSULIN}|{EPILEPSY}|{HEART}|{ASTHMA}|{REJECTION}"
 OTHER_NAMES = f"{HEART_OR_PRESSURE}|{LONG_TERM}|{COMMON}"
 

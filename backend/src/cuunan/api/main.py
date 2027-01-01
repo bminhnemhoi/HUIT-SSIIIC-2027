@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import ipaddress
 import json
 import logging
@@ -32,6 +33,8 @@ from cuunan.api.deps import (
     session_ended,
 )
 from cuunan.api.ratelimit import LIMIT_MESSAGE_VI, SlidingWindowLimiter
+from cuunan.api.routes_attachments import router as attachments_router
+from cuunan.api.routes_attachments import staged_uploads
 from cuunan.api.routes_auth import router as auth_router
 from cuunan.api.routes_blind import router as blind_router
 from cuunan.api.routes_cards import router as cards_router
@@ -45,9 +48,12 @@ from cuunan.api.routes_human_override import router as human_override_router
 from cuunan.api.routes_interop import handoff_refused
 from cuunan.api.routes_interop import router as interop_router
 from cuunan.api.routes_needs_review import router as needs_review_router
+from cuunan.api.routes_replay_catalog import router as replay_catalog_router
 from cuunan.api.routes_retention import router as retention_router
 from cuunan.api.routes_search_area import router as search_area_router
 from cuunan.api.routes_voice import router as voice_router
+from cuunan.api.sandbox import router as sandbox_router
+from cuunan.api.sandbox import sandbox_unavailable
 from cuunan.api.schemas import (
     CallbackIn,
     CallIn,
@@ -62,6 +68,7 @@ from cuunan.api.schemas import (
     LocationIn,
     MergeIncidentsIn,
     MessageIn,
+    MessageReceiptOut,
     OnSiteIn,
     PendingDecisionIn,
     PriorityIn,
@@ -107,6 +114,7 @@ from cuunan.replay.frozen import is_held_out, playable_scenarios
 from cuunan.replay.runner import ReplayConflictError, ReplayRunner
 from cuunan.replay.scenario import list_scenarios, load_scenario, settings_at_startup
 from cuunan.reports import Anchor, anchor_message_vi, check_anchor, ledger_anchor, sitrep_numbers, sitrep_text
+from cuunan.sandbox.dataset import SandboxDataError
 from cuunan.service.center import (
     CommandCenter,
     DemoResetFailedError,
@@ -118,7 +126,7 @@ from cuunan.service.center import (
     TeamActionError,
     desk_only,
 )
-from cuunan.service.images import FlagClosedError, ImageUpload, flag_view
+from cuunan.service.images import FlagClosedError, ImagesExpiredError, ImageUpload, flag_view
 from cuunan.store.media import VN_TZ
 from cuunan.triage import CRITERIA_VI, TRIAGE_MODEL_VERSION, WEIGHTS
 
@@ -144,6 +152,7 @@ async def _probe_forever(center: CommandCenter, interval_s: float) -> None:
     """F19 US4: một nhịp dò kết nối mỗi ``interval_s`` giây, ở luồng riêng vì lời dò chờ mạng tới hết giờ."""
     while True:
         await asyncio.sleep(interval_s)
+        center.images.staged.drop_expired()  # F05 T038: nhịp này luôn chạy, kể cả khi chưa có bộ dò kết nối
         monitor = center.monitor
         if monitor is None:
             continue
@@ -252,6 +261,7 @@ PUBLIC_ROUTES: frozenset[tuple[str, str]] = frozenset(
         ("GET", "/api/reference/flood-zones"),
         ("POST", "/api/messages"),
         ("POST", "/api/messages/audio"),  # F20: tin thoại, như tin chữ
+        ("POST", "/api/attachments"),  # F05 T038: ảnh của form người dân, tải lên trước khi gửi tin
         ("GET", "/api/tickets/{code}"),
         ("POST", "/api/auth/login"),
         ("GET", "/docs"),
@@ -287,14 +297,18 @@ app.include_router(human_override_router)
 app.include_router(cards_router)  # F15 T007, T018: thẻ của đội và số liên lạc
 app.include_router(data_requests_router)  # F28 T073: hàng phản ánh về dữ liệu cá nhân
 app.include_router(voice_router)  # F20: nghe lại và xóa tin thoại
+app.include_router(attachments_router)  # F05 T038: ảnh tải lên trước khi gửi tin
 app.include_router(retention_router)  # F28: xóa dữ liệu theo hạn lưu
 app.include_router(communes_router)  # F12 T041
 app.include_router(search_area_router)  # F08 US8: nên tìm ở đâu trước
 app.include_router(households_router)  # F12 T047
+app.include_router(sandbox_router)  # F40
+app.add_exception_handler(SandboxDataError, sandbox_unavailable)
 app.include_router(checkins_router)  # F32
 app.include_router(interop_router)  # F36: bàn 113 mô phỏng
 app.include_router(drill_report_router)  # F35: báo cáo sau diễn tập, chỉ đọc
 app.include_router(hazards_router)  # lớp thiên tai của bản đồ, chỉ để xem
+app.include_router(replay_catalog_router)  # F04 T049: vai trò tập và kênh gốc mô phỏng của từng kịch bản
 
 
 @app.exception_handler(NotFoundError)
@@ -476,6 +490,7 @@ def health(center: CenterDep) -> dict[str, Any]:
             "calls_today": geo.calls_today,
             "cache_entries": geo.cache_entries,
         },
+        "routing": center.router_health(),  # F23: đang tránh vùng ngập bằng gì, và vì sao nếu chưa
         # F25 T022 (contracts/health-tracing.md): không có địa chỉ đích hay khóa của dịch vụ truy vết.
         "tracing": center.tracing.health(),
         "asr": center.asr.status(),  # F20: chưa bật thì có câu cho bàn trực; không có đường dẫn trên máy chủ
@@ -536,6 +551,7 @@ def meta(center: CenterDep) -> dict[str, Any]:
         "hazards": [h.value for h in enums.Hazard],
         "vulnerable": [v.value for v in enums.Vulnerable],
         "roles": [r.value for r in enums.Role],
+        "auth_mode": s.auth_mode,  # F26 T024: giao diện hỏi trước để biết có phải đăng nhập và gửi cookie phiên không
         "callback_results": [c.value for c in enums.CallbackResult],
         "urgency_weights": WEIGHTS,
         "credibility_weights": CREDIBILITY_WEIGHTS,  # F10 T048: công thức C công khai
@@ -586,7 +602,9 @@ def commune_risk(center: CenterDep) -> Response:
 
 
 # ------------------------------------------------------------------ tiếp nhận (người dân)
-@app.post("/api/messages", response_model=TicketReceiptOut, status_code=201)
+@app.post(
+    "/api/messages", response_model=MessageReceiptOut, response_model_exclude_none=True, status_code=201
+)
 def post_message(
     body: MessageIn,
     center: CenterDep,
@@ -599,24 +617,40 @@ def post_message(
             description="Tùy chọn (F05 T012): gửi lặp cùng khóa trả lại đúng kết quả của lần đầu, không tạo tin mới",
         ),
     ] = None,
-) -> TicketReceiptOut:
-    receipt = center.accept(
-        body.text,
-        enums.Channel.WEB,
-        sender_kind=body.sender_kind,
-        phone=body.phone,
-        images=[ImageUpload(i.mime, i.data_b64) for i in body.images],
-        reported_location=body.location.to_reported() if body.location else None,  # nút "Gửi vị trí" (T037)
-        # Vùng tên riêng: khóa người ngoài chọn không trùng được update_id mà bộ nối kênh đưa vào cổng.
-        idempotency_key=f"http:{idempotency_key}" if idempotency_key else None,
-        address=body.address,
-    )
+) -> MessageReceiptOut:
+    images = [ImageUpload(i.mime, i.data_b64) for i in body.images]
+    image_ids = [hashlib.sha256(i.data_b64.encode()).hexdigest() for i in images]
+    image_ids += dict.fromkeys(body.attachment_ids)
+    images += staged_uploads(center.images.staged, body.attachment_ids)
+    try:
+        receipt = center.accept(
+            body.text,
+            enums.Channel.WEB,
+            sender_kind=body.sender_kind,
+            phone=body.phone,
+            images=images,
+            image_ids=image_ids,
+            reported_location=body.location.to_reported()
+            if body.location
+            else None,  # nút "Gửi vị trí" (T037)
+            # Vùng tên riêng: khóa người ngoài chọn không trùng được update_id mà bộ nối kênh đưa vào cổng.
+            idempotency_key=f"http:{idempotency_key}" if idempotency_key else None,
+            address=body.address,
+        )
+    except ImagesExpiredError as e:
+        raise HTTPException(422, "Ảnh đã hết hạn giữ tạm. Hãy chọn lại ảnh hoặc nhắn vài chữ") from e
     if isinstance(receipt, RouteResult):
         raise RuntimeError("cổng web không định tuyến câu trả lời bot")
     if isinstance(receipt, DataRequestReceipt):  # F28 T073: tin phản ánh, câu xác nhận đã qua cổng POL-002
-        return TicketReceiptOut(ticket_code=receipt.ticket_code, ack_vi=receipt.ack_vi or "")
+        return MessageReceiptOut(ticket_code=receipt.ticket_code, ack_vi=receipt.ack_vi or "")
     ack = render("TIEP_NHAN", ticket=receipt.ticket_code, channel=enums.Channel.WEB, contact_ref=None)
-    return TicketReceiptOut(ticket_code=receipt.ticket_code, ack_vi=ack.body_vi)
+    # Đếm ở tin đã lưu, không ở lần gọi này: lần gửi lặp phải nói đúng số ảnh của lần đầu dù ảnh tạm đã hết hạn.
+    msg = center.store.messages.get(receipt.msg_id)
+    return MessageReceiptOut(
+        ticket_code=receipt.ticket_code,
+        ack_vi=ack.body_vi,
+        images_received=(len(msg.attachments) if msg else len(images)) if image_ids else None,
+    )
 
 
 @app.post("/api/intake/calls", response_model=TicketReceiptOut, status_code=201)
@@ -876,7 +910,13 @@ def location_candidates(
 
 
 # Hàng "Chờ người có thẩm quyền" (F18 T043, contracts/policy-api.md mục 3).
-def _pending_view(p: PendingPolicyAction) -> dict[str, Any]:
+def _pending_view(p: PendingPolicyAction, center: CommandCenter, viewer: Actor) -> dict[str, Any]:
+    payload = p.action.payload
+    # Người chỉ huy phải đọc đúng thứ sẽ gửi trước khi duyệt (F18 T045): nguyên văn tin gửi người dân, từng dòng của thẻ 113
+    # (thẻ nằm ở ``interop``, không chép vào hành động)
+    body = payload.get("body_vi")
+    if p.action.action == "GUI_DOI_TAC":
+        body = center.interop.text_of(str(payload.get("handoff_id")), viewer)
     return {
         "action_id": p.action_id,
         "action": p.action.action,
@@ -885,6 +925,7 @@ def _pending_view(p: PendingPolicyAction) -> dict[str, Any]:
         "requested_at": p.requested_at.isoformat(),
         "expires_at": p.expires_at.isoformat() if p.expires_at else None,  # F18 T056
         "rules": [r.model_dump(mode="json") for r in p.rules],
+        "body_vi": body,
         "status": p.status,
         "decided_by": p.decided_by,
         "decided_at": p.decided_at.isoformat() if p.decided_at else None,
@@ -898,7 +939,9 @@ def policy_pending(center: CenterDep, actor: ActorDep) -> list[dict[str, Any]]:
     """Hành động cổng trả HOI_NGUOI, cũ trước mới sau. Mọi vai có danh tính xem được; chỉ người chỉ huy quyết."""
     with center.store.lock:  # F26 T022, T010: hành động gắn sự vụ ngoài phạm vi thì không hiện
         return [
-            _pending_view(p) for p in center.pending_actions() if center.sees(actor, p.action.incident_id)
+            _pending_view(p, center, actor)
+            for p in center.pending_actions()
+            if center.sees(actor, p.action.incident_id)
         ]
 
 
@@ -912,7 +955,7 @@ def policy_decide(
     """Duyệt (hành động chạy đúng một lần) hoặc từ chối (hủy). Vai khác: 403; mục đã quyết: 409; mã lạ: 404."""
     item = center.decide_pending(action_id, body.approve, body.note, actor)
     center.interop.pump()  # F36: thẻ vừa duyệt đi ngay, không đợi tick (30 giây)
-    return _pending_view(item)
+    return _pending_view(item, center, actor)
 
 
 @app.get("/api/policy/pending/{action_id}/result", dependencies=[Depends(require("report.view", read=True))])
@@ -1161,6 +1204,7 @@ def ledger(
     limit: int = Query(200, ge=1, le=5000),
 ) -> list[dict[str, Any]]:
     entries = center.ledger.for_incident(incident_id) if incident_id else list(center.ledger)
+    entries = [e for e in entries if center.sees_entry(viewer, e)]  # F26 FR-012
     entries = center.blind.visible_ledger(entries, viewer.actor_id)  # đánh giá độc lập: che đề xuất của máy
     if not _is_desk(viewer):  # F10 research.md R-09
         entries = [e for e in entries if not desk_only(e)]
@@ -1344,7 +1388,13 @@ def export_report(
 # ------------------------------------------------------------------ trình phát lại
 @app.get("/api/replay", dependencies=[Depends(require("replay.read", read=True))])
 def replay_status(runner: RunnerDep, center: CenterDep) -> dict[str, Any]:
-    return {**runner.status.__dict__, "available": playable_scenarios(center.settings.data_dir)}
+    st = runner.status
+    return {
+        **st.__dict__,
+        "available": playable_scenarios(center.settings.data_dir),
+        # F04 T049: giờ kịch bản đang chạy; ``scenario_time`` chỉ là giờ của tin vừa tiêm nên đứng yên giữa hai tin
+        "clock_now": center.now().isoformat() if st.scenario_id else None,
+    }
 
 
 @app.post("/api/replay/start")

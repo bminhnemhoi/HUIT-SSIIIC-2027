@@ -5,8 +5,8 @@
     uv run --no-sync python -X utf8 ../tools/chung_ket.py           # kiểm, in cấu hình, rồi chạy ở cổng 8000
     uv run --no-sync python -X utf8 ../tools/chung_ket.py --kiem    # chỉ kiểm; mã thoát 1 khi còn mục chưa đạt
 
-Chế độ, mô hình và người đọc thứ hai lấy từ ``infra/offline/demo.env``, cùng tệp với gói Docker, nên hai cách chạy không lệch
-nhau. Mọi biến ``CUUNAN_*`` khác còn sót trong cửa sổ lệnh bị bỏ và được nêu tên: sót một ngưỡng của lần thử trước thì máy chủ vẫn
+Chế độ, mô hình, người đọc thứ hai và bộ tìm đường lấy từ ``infra/offline/demo.env``, cùng tệp với gói Docker, nên hai cách chạy
+không lệch nhau. Mọi biến ``CUUNAN_*`` khác còn sót trong cửa sổ lệnh bị bỏ và được nêu tên: sót một ngưỡng của lần thử trước thì máy chủ vẫn
 lên bình thường và không ai thấy. Chỉ giữ các biến nói máy chủ nghe ở đâu và ghi vào đâu (``KEPT``). Lệnh không mở, không in tệp
 ``.env``, chỉ báo khi có.
 
@@ -30,7 +30,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend" / "src"))  # venv có thể cài trỏ về một cây khác
 DEMO_ENV = ROOT / "infra" / "offline" / "demo.env"
 # Bộ nhớ đệm và địa chỉ Ollama trong demo.env là của vùng chứa Docker, không dùng khi chạy thẳng
-FROM_DEMO = ("CUUNAN_MODE", "CUUNAN_LLM_PROVIDER", "CUUNAN_SECOND_READER")
+FROM_DEMO = ("CUUNAN_MODE", "CUUNAN_LLM_PROVIDER", "CUUNAN_SECOND_READER", "CUUNAN_ROUTER")
 # Ba biến kho đi cùng nhau: thiếu một biến là máy chủ từ chối khởi động (docker-compose.yml đặt cùng giá trị)
 DURABLE = {
     "CUUNAN_STORE_BACKEND": "sqlite",
@@ -169,6 +169,17 @@ def check_env_file(folder: Path | None = None) -> list[Check]:
     )
 
 
+def check_roads(env: dict[str, str], folder: Path = ROOT / "data/reference/road_graph") -> list[Check]:
+    """Bật tìm đường mà một tệp mạng đường cụt hay trống thì cả vùng của tệp đó âm thầm về ước lượng."""
+    if env["CUUNAN_ROUTER"] != "local":
+        return []
+    from cuunan.geo.road_router import LocalRoadRouter
+
+    router = LocalRoadRouter(folder)
+    missing = router.missing()
+    return [(missing is None, f"Mạng đường: {missing or f'đọc được cả {len(router.regions)} tệp'}")]
+
+
 def check_commit() -> Check:
     try:
         head, dirty = git("rev-parse", "--short", "HEAD"), git("status", "--porcelain")
@@ -183,6 +194,12 @@ def describe(env: dict[str, str]) -> list[str]:
         f"Chế độ {env['CUUNAN_MODE']}; mô hình ngôn ngữ: {env['CUUNAN_LLM_PROVIDER']}",
         "Người đọc thứ hai: "
         + ("BẬT (bộ phân loại thống kê, chỉ chuyển tin P3 sang người trực)" if reader else "tắt"),
+        "Đường đi của xe: "
+        + (
+            "tìm trên mạng đường, tránh vùng ngập"
+            if env["CUUNAN_ROUTER"] == "local"
+            else "chưa tránh vùng ngập"
+        ),
         "Dữ liệu ghi xuống đĩa, tắt máy vẫn còn",
     ]
 
@@ -207,6 +224,7 @@ def main(argv: list[str] | None = None) -> int:
         *check_disks(),
         *check_files(),
         *check_env_file(),
+        *check_roads(env),
         check_commit(),
     ]
     print("Cấu hình Chung kết")

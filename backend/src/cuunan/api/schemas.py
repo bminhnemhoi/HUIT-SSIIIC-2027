@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, SecretStr, field_validator, model_validator
 
@@ -69,6 +69,11 @@ class MessageIn(BaseModel):
     phone: str | None = Field(default=None, max_length=20, description="Chỉ lưu trong kho PII; AI không thấy")
     # Nhận tối đa 10 ảnh; 3 ảnh đầu được mô tả [Mục tiêu]
     images: list[ImageIn] = Field(default_factory=list, max_length=10)
+    attachment_ids: list[Annotated[str, Field(max_length=100)]] = Field(
+        default_factory=list,
+        max_length=10,
+        description="Mã ảnh do POST /api/attachments trả; mã lạ hoặc hết hạn bị bỏ qua, tin vẫn được nhận",
+    )
     address: str | None = Field(
         default=None,
         max_length=200,
@@ -90,7 +95,9 @@ class MessageIn(BaseModel):
 
     @model_validator(mode="after")
     def _has_content(self) -> MessageIn:
-        if self.images and not strip_invisible(self.text).strip():
+        if len(self.images) + len(self.attachment_ids) > 10:
+            raise ValueError("mỗi tin nhận tối đa 10 ảnh")
+        if (self.images or self.attachment_ids) and not strip_invisible(self.text).strip():
             return self
         if len(strip_invisible(self.text).strip()) < 3:
             raise ValueError(
@@ -151,10 +158,26 @@ class ReasonIn(BaseModel):
     reason: str = Field(min_length=1, max_length=500)
 
 
+class AttachmentOut(Strict):
+    """Biên nhận của một ảnh tải lên trước (F05 T038): mã là băm nội dung ảnh."""
+
+    attachment_id: str
+
+
 class TicketReceiptOut(Strict):
     ticket_code: str
     ack_vi: str
     automated: Literal[True] = True
+
+
+class MessageReceiptOut(TicketReceiptOut):
+    """Biên nhận của ``POST /api/messages``. Tin không kèm ảnh vẫn nhận đúng ba trường như cũ (F05 T038)."""
+
+    images_received: int | None = Field(
+        default=None,
+        ge=0,
+        description="Chỉ có khi tin kèm ảnh: số ảnh máy chủ đã nhận, để người gửi biết ảnh tới chưa",
+    )
 
 
 class VoiceTicketOut(TicketReceiptOut):

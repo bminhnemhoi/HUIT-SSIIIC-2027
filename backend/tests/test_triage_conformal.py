@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import json
+import sys
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 import pytest
 
@@ -28,6 +30,9 @@ from cuunan.triage.conformal import (
     split_by_incident,
 )
 from cuunan.triage.scoring import TRIAGE_THETA1_DEFAULT, TRIAGE_THETA2_DEFAULT, triage
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from eval import conformal_report
 
 VN_TZ = timezone(timedelta(hours=7))
 T0 = datetime(2025, 11, 19, 22, 0, tzinfo=VN_TZ)
@@ -211,3 +216,43 @@ def test_unusable_thresholds_keep_theta(settings, tmp_path, content):
     assert decision.category in {Priority.P2, Priority.P3}
     assert center.conformal_version is None
     assert "conformal_version" not in _last_triage(center)
+
+
+# ---- lệnh báo cáo eval/conformal_report.py (T027): đo trên S3, không bật ----
+
+
+def test_the_report_uses_only_incidents_whose_level_comes_from_the_score(monkeypatch):
+    """Ca có luật tính mạng hay luật chờ người không vào hiệu chuẩn: conformal không bao giờ được hỏi tới chúng."""
+    rows, labelled = conformal_report.scored_incidents("S1-dong-dak-lak-2025-11", limit=40)
+    assert 0 < len(rows) < labelled
+    assert {r["level"] for r in rows} <= {"P2", "P3"}
+    assert all((r["u"] >= TRIAGE_THETA2_DEFAULT) == (r["level"] == "P2") for r in rows)
+    # đúng điểm đã ghi lúc hệ thống xếp mức, không chấm lại ở giờ cuối kịch bản (phần thời gian chờ khi đó đã kịch trần)
+    _, _, center = conformal_report.play("S1-dong-dak-lak-2025-11", 40)
+    said = {(i.triage.urgency, i.triage.category.value) for i in center.store.incidents.values() if i.triage}
+    assert {(r["u"], r["level"]) for r in rows} <= said
+    few = [
+        {"incident_id": f"x{i}", "u": 30.0 + i, "gold": g, "level": "P3"}
+        for i, g in enumerate(["P2", "P3", "P3", "P2", "P1"])
+    ]
+    monkeypatch.setattr(conformal_report, "scored_incidents", lambda *_: (few, 9))
+    out = conformal_report.report("bất kỳ")
+    assert out["enabled"] is False
+    assert out["gold_p1_among_scored"] == ["x4"]
+    assert out["calibration_n"] + out["conformal"]["n"] == 4
+    assert out["calibration_n_needed"] == 19
+
+
+@pytest.mark.parametrize("why", ["tập giữ riêng", "ghi vào data/", "quá ít sự vụ"])
+def test_the_report_refuses(why, monkeypatch, tmp_path):
+    target = tmp_path / "bao-cao.json"
+    if why == "tập giữ riêng":
+        monkeypatch.setattr(conformal_report, "is_held_out", lambda *_: True)
+    if why == "ghi vào data/":
+        target = conformal_report.ROOT / "data" / "reference" / "conformal_thresholds.json"
+    if why == "quá ít sự vụ":
+        monkeypatch.setattr(conformal_report, "scored_incidents", lambda *_: ([], 3))
+    else:
+        monkeypatch.setattr(conformal_report, "scored_incidents", lambda *_: pytest.fail("không được phát"))
+    assert conformal_report.main(["--out", str(target)]) == 2
+    assert not target.exists()

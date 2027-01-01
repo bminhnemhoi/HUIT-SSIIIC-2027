@@ -247,7 +247,7 @@ type IconData = { width: number; height: number; data: Uint8ClampedArray };
 const ICON_SCALE = 2;
 const ICON_FONT = '"Be Vietnam Pro", system-ui, sans-serif';
 
-function drawIcon(width: number, height: number, draw: (ctx: CanvasRenderingContext2D) => void): IconData {
+export function drawIcon(width: number, height: number, draw: (ctx: CanvasRenderingContext2D) => void): IconData {
   const c = document.createElement("canvas");
   c.width = Math.ceil(width * ICON_SCALE);
   c.height = Math.ceil(height * ICON_SCALE);

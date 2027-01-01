@@ -44,6 +44,9 @@
 5. Khi có người thứ hai rà và Vai A phân xử xong: chạy lại đúng commit đã đo. Bộ quy tắc tất định nên đầu ra từng tin phải
    trùng bản đã lưu; lệch thì dừng. Chỉ khi đó mới tính số ở chế độ `ket-qua`, và báo cả hai bản.
 6. Sau lần đo không sửa luật rồi đo lại trên cùng tập (mục 6, điều 4).
+7. Lần đo hỏng giữa chừng thì dừng ngay, không mở thêm tập nào. Phần dở dang được giữ lại, tên thư mục và lý do ghi ở
+   `eval/results/NHAT-KY-DO.md` và commit trước khi chạy lại. Bản công bố của lần chạy lại phải nêu lần hỏng và không ghi là đo
+   lần đầu. Không sửa luật trích xuất, gộp hay xếp mức giữa hai lần.
 
 ---
 
@@ -139,3 +142,4 @@ Mọi thay đổi về định nghĩa chỉ số, ngưỡng hoặc cách lọc m
 | 24/12/2026 | — | Thêm mục 2.1: cho phép đo một lần khi nhãn chưa có người thứ hai rà. Không đổi định nghĩa chỉ số, ngưỡng hay cách lọc mẫu | Không |
 | 30/12/2026 | Mọi chỉ số, thêm một cột | Vai A bật người đọc thứ hai ở Chung kết (25/12/2026), nên lần đo chạy hai cấu hình thay vì một: Chung kết và chỉ quy tắc. Sửa trước khi đo, chưa ai xem kết quả nào trên `giu-rieng-01`, `giu-rieng-02`. Không đổi định nghĩa chỉ số, ngưỡng hay cách lọc mẫu | Không |
 | 31/12/2026 | Không chỉ số nào | Vai A quyết giữ nguyên S2 và S4 dù thiếu hai điều so với đặc tả F04: nhãn không có mã hộ và tin sai không ghi thuộc loại nào. Phải nói hai giới hạn này cạnh mọi con số đo trên hai tập. Đồng thời chốt θ1 = 65, θ2 = 40 và trọng số hiện nay; không bật ngưỡng hiệu chuẩn conformal | Không |
+| 02/01/2027 | Không chỉ số nào | Thêm điều 7 mục 2.1 (lần đo hỏng giữa chừng). Bảng tệp ca có thêm cột đếm ca chuyển người ở mọi mức, như `eval/cases/datasheet.md` đã hứa. Không đổi định nghĩa chỉ số, ngưỡng hay cách lọc mẫu. Sửa trước khi đo | Không |
