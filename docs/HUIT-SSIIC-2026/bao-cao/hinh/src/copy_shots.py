@@ -31,9 +31,9 @@ FIGURES: dict[str, tuple[float, list[tuple[str, Box | None]]]] = {
         [("phieu-bang-chung", (0, 1448, 599, 2071)), ("phieu-bang-chung", (0, 2071, 599, 2772))],
     ),
     "h4-5-tin-ngoai-dia-ban.png": (8.0, [("phieu-ngoai-dia-ban", None)]),
-    "h4-6-phuong-an-dieu-dong.png": (14.0, [("phuong-an", (860, 72, 2049, 1066))]),
-    "h4-7-pol-004-chan.png": (9.0, [("pol-004", (1452, 628, 2049, 1066))]),
-    "h4-8-kiem-tra-chuoi-bam.png": (13.0, [("nhat-ky", (998, 68, 2049, 872))]),
+    "h4-6-phuong-an-dieu-dong.png": (14.0, [("phuong-an", (860, 72, 2049, 954))]),
+    "h4-7-pol-004-chan.png": (9.0, [("pol-004", (1452, 706, 2049, 1066))]),
+    "h4-8-kiem-tra-chuoi-bam.png": (13.0, [("nhat-ky", (998, 68, 2049, 713))]),
     "h4-9-the-nhiem-vu-doi.png": (13.0, [("doi", (84, 272, 605, 1318)), ("doi", (84, 1318, 605, 1958))]),
 }
 
