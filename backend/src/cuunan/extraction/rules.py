@@ -765,7 +765,7 @@ _MEDICAL_ACCENTED = re.compile(
 _LABOUR_ACCENTED = re.compile(r"\b(?:sắp|rặn)\s+đẻ\b|\bđẻ\s+rơi\b|\bv[ởỡ]\s+ối\b|\bb[ểễ]\s+ối\b")
 # "xỉu" còn là lời nói quá: "cười xỉu", "ngon xỉu", "muốn xỉu luôn", "em xỉu". Phải là té, bị, sắp xỉu, hoặc nói ai xỉu
 _FAINTED = re.compile(
-    r"\b(?:bị|té|ngã|ngất|sắp|vừa|mới|đã|nằm|lăn\s+ra)\s+xỉu\b|\bxỉu\s+(?:tại|giữa|mất|hồi|từ|lúc)\b|(?<!cười )(?<!ngon )(?<!đẹp )\bxỉu\s+rồi\b"
+    r"\b(?:bị|té|ngã|ngất|sắp|vừa|mới|đã|nằm|lăn\s+ra)\s+xỉu\b|\bxỉu\s+(?:tại|giữa|mất|hồi|từ|lúc)\b|\b(?<!cười )(?<!ngon )(?<!đẹp )xỉu\s+rồi\b"
     r"|\b(?:ông|bà|ba|má|mẹ|bố|cha|vợ|chồng|cụ|nội|ngoại|cháu|bé)(?:\s+(?:em|tôi|tui|mình|nội|ngoại|cháu|con))?\s+xỉu\b"
 )
 _FAINTED_PLAIN = re.compile(r"\b(bi|sap|vua|ngat|te|nga) xiu\b")
@@ -1095,7 +1095,7 @@ def _nfc_lower(text: str) -> str:
 # Có người lên cao hay ở gần cột điện mà không phải vì nước: lời dặn ("đừng bám vào cột điện"; "không bám được" thì không
 # phải lời dặn), người đang sửa mái, thợ điện, vật nuôi. Đọc trên bản còn dấu: "đừng" cùng dạng gấp với "đứng".
 _NOT_TAKING_REFUGE = re.compile(
-    r"(?<!đang )(?<!dang )\b(?:không|khong|đừng|dung|cấm|tránh|chớ)(?:\s+(?:nên|nen|được|duoc|có|co|lại|lai|ai))*"
+    r"\b(?<!đang )(?<!dang )(?:không|khong|đừng|dung|cấm|tránh|chớ)(?:\s+(?:nên|nen|được|duoc|có|co|lại|lai|ai))*"
     r"\s+(?:chạm|cham|bám|bam|ôm|om|đu|dựa|dua|sờ|so|leo|đứng|đến|den|tới|toi|đụng)"
     r"(?:\s+(?:tay|gần|gan|vào|vao|lên|len|lấy|lay|trên|tren|sát|sat|các|cac|mấy|may))*"
     r"\s+(?:cột|cot|trụ|tru|cọc|coc|cây|cay|dây|day|tủ|tu)\b(?!(?:\s+\w+){0,2}\s+(?:được|duoc|nổi|noi|nữa|nua|kịp|kip)\b)"

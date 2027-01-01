@@ -80,9 +80,9 @@ _OTHER_FORMS = (
 )
 
 
-def folded_words(words: list[str]) -> list[str]:
-    """Dạng gấp của từng từ, chữ tắt của "không", "được" viết đủ; số từ giữ nguyên để chỉ ngược về từ gốc."""
-    return [_SAME.get(w, w) for w in map(fold, words)]
+def folded_line(words: list[str]) -> str:
+    """Dạng gấp của một vế, chữ tắt của "không", "được" viết đủ; số từ giữ nguyên để chỉ ngược về từ gốc."""
+    return " ".join([_SAME.get(w, w) for w in map(fold, words)])
 
 
 def about_a_thing(before: str) -> bool:
@@ -91,9 +91,8 @@ def about_a_thing(before: str) -> bool:
     return bool(ends) and not _A_PERSON.search(before, ends[-1])
 
 
-def spans(rx: re.Pattern[str], words: list[str]) -> Iterator[tuple[int, int, str, re.Match[str]]]:
-    """(từ đầu, từ cuối, phần đứng trước, chỗ khớp) của mỗi chỗ ``rx`` khớp trên dạng gấp của một vế."""
-    line = " ".join(folded_words(words))
+def spans(rx: re.Pattern[str], line: str) -> Iterator[tuple[int, int, str, re.Match[str]]]:
+    """(từ đầu, từ cuối, phần đứng trước, chỗ khớp) của mỗi chỗ ``rx`` khớp trên ``folded_line`` của một vế."""
     for m in rx.finditer(line):
         yield line.count(" ", 0, m.start()), line.count(" ", 0, m.end()), line[: m.start()], m
 
@@ -102,8 +101,13 @@ def _in_usual_order(clause: str) -> str:
     words = clause.split()
     if len(words) < 2:
         return clause
+    # gấp dấu là phần tốn thời gian nhất, nên chỉ gấp lại khi vế vừa đổi; mẫu nào cũng cần một trong ba chữ này
+    line = folded_line(words)
+    if not ("khong" in line or "chua" in line or "het" in line):
+        return clause
     for rx in (_VERB_FIRST, *_OTHER_FORMS):
-        for first, last, before, m in reversed(list(spans(rx, words))):
+        found = list(spans(rx, line))
+        for first, last, before, m in reversed(found):
             part = m.groupdict()
             if OTHER_WORDS & {w.lower() for w in words[first : last + 1]} or about_a_thing(before):
                 continue
@@ -115,6 +119,8 @@ def _in_usual_order(clause: str) -> str:
                 *words[start : start + part["verb"].count(" ") + 1],
                 "kịp" if part.get("kip") else "được",
             ]
+        if found:
+            line = folded_line(words)
     if words == clause.split():
         return clause
     lead, tail = clause[: len(clause) - len(clause.lstrip())], clause[len(clause.rstrip()) :]

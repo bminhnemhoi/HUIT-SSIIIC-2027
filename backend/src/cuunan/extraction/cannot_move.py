@@ -16,6 +16,7 @@ from cuunan.extraction.word_order import (
     NOT_SPEECH,
     OTHER_WORDS,
     about_a_thing,
+    folded_line,
     spans,
 )
 from cuunan.nlp.normalize import has_diacritics
@@ -36,7 +37,7 @@ def cannot_move(said: str, said_folded: str) -> bool:
         return False
     for clause in CLAUSE_END.split(said)[::2]:
         words = clause.split()
-        for first, last, before, _ in spans(_CANNOT, words):
+        for first, last, before, _ in spans(_CANNOT, folded_line(words)):
             typed = set(words[first : last + 1])
             if typed & OTHER_WORDS or ("treo" in typed and has_diacritics(clause)):
                 continue

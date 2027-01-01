@@ -149,7 +149,7 @@ _FIGURE = re.compile(
     r"|\bco giat (?:tay(?! chan)|do|ao|quan ao|chan men)\b(?=[^.!?\n]*\b(?:phoi|may giat)\b)(?![^.!?\n]*\b(?:dien|cham|cuu)\b)|"
     r"\bnhư thể (?:tui|tôi|mình|em|anh|chị|trời|ai|cả nhà)\b(?: \w+){1,9}"
     r"|\b(?:xem|coi) lại (?:clip|video|phim)\b(?=[^.!?\n]*\b(?:năm (?:ngoái|kia|trước|xưa|\d+)|(?:hồi|đợt|trận|lũ|bão) (?:trước|xưa|năm)|rớt nước mắt)\b)[^.!?\n]*"
-    r"|(?<!không phải )(?<!không )\b(?:gửi|nhắn|bấm) bậy (?:câu|tin|chữ|lung tung|mấy|cái)\b[^,.;!?\n]*|"
+    r"|\b(?<!không phải )(?<!không )(?:gửi|nhắn|bấm) bậy (?:câu|tin|chữ|lung tung|mấy|cái)\b[^,.;!?\n]*|"
     r"\b(?:muốn|muon) (?:ngất |ngat )?(?:xỉu|xiu|ngất|ngat)(?: (?:luôn|ngang|ngửa|luon|ngua|trời|troi|quá trời|đây))+\b"
     r"|\b(?:nóng|buồn|chán|thơm|ngon|cười|mắc cười|rét|cắn|ngứa|buồn ngủ|nong|buon|chan|cuoi|ret|ngua) (?:muốn |muon )?(?:chết|chet)(?: (?:đi|được|mất|luôn|di|duoc|mat|luon))*\b"
     r"|\b(?:lúa|lua|rau|vườn|vuon|cây|tôm|tom)(?: \w+){0,2} (?:ngộp|ngop|ngạt|ngat)\b|\b(?:đói|xót|buồn cười|thèm|nóng|doi|them|nong) (?:muốn )?(?:xỉu|xiu)\b"

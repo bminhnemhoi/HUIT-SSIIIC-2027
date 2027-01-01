@@ -234,6 +234,7 @@ So trên cùng 3.669 tin phát triển, tính cả lần bổ sung trước: hai
 - `backend/src/cuunan/extraction/chat_layout.py` đưa dấu ngắt kiểu nhắn tin về dấu câu thường, đọc "chẳng" như "không", và xét "gõ có dấu hay không" theo từng vế thay vì cả tin. 39 tin còn rơi ở dòng địa chỉ có dấu là những tin đã rơi khi gõ không dấu.
 - Tin dài không có dấu câu nào được đọc thêm một lượt với dấu ngắt đoán. Lượt này không tự xếp P1, chỉ chuyển người trực: thử cho nó tự xếp thì 1.062 tin thường có thêm 8 tin lên P1 sai.
 - Còn yếu: 54 trên 1.755 tin P1 (3,1%) rơi khi viết liền không dấu câu, phần lớn là tin hết thuốc; 39 trên 1.918 (2,0%) rơi khi gõ không dấu.
+- Thời gian đọc: bản đầu chậm hơn 23% (chuỗi 4.000 ký tự từ 34 lên 42 ms) và làm đỏ ca 50 ms mỗi tin (AC-F06-03) trên CI. Đã sửa bằng cách gấp dấu một lần cho mỗi vế và kiểm đầu từ trước các điều kiện lùi: còn 34,5 ms, kết quả đọc giống hệt ở 9.707 lượt so sánh. Hạn 50 ms giữ nguyên.
 - Đây là tập phát triển và các phép viết lại do máy làm, nên số này chỉ để tìm lỗi, không phải kết quả đánh giá. Kiểm thử: `backend/tests/test_same_meaning.py`, `backend/tests/test_robustness.py`.
 
 ## R-10. Ca cấp cứu kể bằng lời thường ngày và người đọc thứ hai (25/12/2026, Claude, Minh chưa rà)
