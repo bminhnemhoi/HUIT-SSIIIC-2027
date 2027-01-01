@@ -282,6 +282,22 @@ S1-dong-dak-lak-2025-11 (tập phát triển): 59 sự vụ, gồm 22 P1, 12 P2,
 - Đổi một trọng số ±10% hay ±20% làm đổi mức nhiều nhất 1 trong 107 sự vụ của S3, luôn là sang chờ người, và nhiều nhất 3 trong 59 sự vụ của S1 (R +20%).
 - Phương án ban đêm đổi 8 sự vụ trên S3: 6 từ P3 lên P2, 2 sang chờ người. Theo quyết định ngày 31/12/2026 (T033), phương án này không đưa vào công thức.
 
+**Trước và sau khi S1 dùng lớp ngập vệ tinh thật (T032)**, đo 02/01/2027, commit `06e1274b`, `rules-2027.01.02.2`, người đọc thứ hai
+bật ở bảng đầu; cùng một mã nguồn, chỉ đổi tệp lớp ngập và tệp mưa (Claude đo, Minh chưa rà):
+
+| | Trước: lớp minh họa | Sau: ảnh EMSR848 và mưa |
+|---|---|---|
+| Mức (P1, P2, P3, chờ người duyệt) | 22, 12, 11, 14 | 21, 12, 11, 15 |
+| Sự vụ nhãn P1 được xếp P1 | tất cả | tất cả |
+| Precision P1 theo sự vụ | 0,727 | 0,762 |
+| `R_TINH_MANG_MAT_LIEN_LAC_VUNG_NGAP` | 8 | 7 |
+| Sáu luật tính mạng khác kích hoạt (nước lên 12, người già 6, cấp cứu 5, sạt lở 4, không tự đi được 3, trẻ sơ sinh 2) | 32 | 32 |
+| P1 chỉ đứng nhờ căn cứ ngập yếu | 3, mã `R_VUNG_NGAP_MINH_HOA` | 2, mã `R_VUNG_NGAP_GAN_DUNG` |
+
+- Sự vụ duy nhất đổi mức là S1-0024 (nhãn P2): từ P1 sang chờ người duyệt, vì nơi đó không có ảnh.
+- Độ nhạy trọng số (`eval/weight_sensitivity.py`, 26 cấu hình): số ca đổi mức của từng cấu hình giống hệt nhau ở hai lớp, nhiều nhất 3 sự
+  vụ (R +20%). Không cấu hình nào làm mất P1 ở lớp nào. Đổi lớp ngập không làm kết luận của R-10 thay đổi.
+
 ## R-11. Chấm lại theo thời gian chờ (GĐ1)
 
 - **Quyết định**: vòng kiểm tra định kỳ (`tick()`) chấm lại sự vụ `TRIAGED` có quyết định của hệ thống; chỉ nhận mức mới
