@@ -55,6 +55,18 @@ def ram_used_mb() -> int | None:
     return (status[3] - status[4]) // 2**20  # total_page - avail_page
 
 
+def wait_for_free_gpu(url: str, limit_s: float = 60) -> None:
+    """Chờ card đồ họa trả hết bộ nhớ của mô hình vừa gỡ. Nạp sớm hơn thì Ollama tưởng card đầy và để phần đọc ảnh chạy bằng CPU,
+    chậm khoảng bốn lần (nhật ký Ollama: "disabling multimodal projector offload")."""
+    end, last = time.monotonic() + limit_s, None
+    while time.monotonic() < end:
+        now = None if httpx.get(f"{url}/api/ps", timeout=5).json()["models"] else gpu_mb() or 0
+        if now is not None and last is not None and abs(now - last) < 20:
+            return
+        last = now
+        time.sleep(5)
+
+
 class Peak(threading.Thread):
     """Đỉnh bộ nhớ card đồ họa và RAM của cả máy, lấy mẫu mỗi nửa giây.
 
@@ -73,7 +85,7 @@ def measure(labels: Path, model: str, count: int, text_model: str | None) -> dic
     url = get_settings().vision_endpoint()
     for row in httpx.get(f"{url}/api/ps", timeout=5).json()["models"]:  # bắt đầu từ bộ nhớ trống
         httpx.post(f"{url}/api/generate", json={"model": row["name"], "keep_alive": 0}, timeout=60)
-    time.sleep(2)
+    wait_for_free_gpu(url)
     rows = [json.loads(x) for x in labels.read_text(encoding="utf-8").splitlines() if x.strip()]
     rows = [r for r in rows if r["fields"] is not None and r["duplicate_of"] is None]
     rows = rows[:: max(1, len(rows) // count)][:count]  # trải đều các mực nước

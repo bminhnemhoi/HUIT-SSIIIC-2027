@@ -4,7 +4,7 @@
 
 Mọi kết luận ở đây dựa trên việc đọc mã, kiểm thử và tài liệu trong repo. Máy soạn bản nháp thiếu bộ nhớ, nên không
 chạy bộ kiểm thử và không chạy mô hình đọc ảnh. Mọi con số về thời gian và bộ nhớ là `[Mục tiêu]` hoặc lấy từ báo cáo
-dự án; chưa có số đo của đội.
+dự án; chưa có số đo của đội. Riêng R-01 có số đo từ 02/01/2027.
 
 ## R-01. Mô hình đọc ảnh cục bộ
 
@@ -30,10 +30,76 @@ dự án; chưa có số đo của đội.
 - **Việc đo (T003)**: trên laptop demo, đo bộ nhớ đỉnh, thời gian mô tả 10 ảnh của bộ phát triển, tỷ lệ JSON hợp lệ ngay
   lần đầu, và độ ổn định khi chạy song song với mô hình văn bản. Kết quả ghi vào bảng dưới, kèm commit.
 
+- **Kết quả đo (T003, 02/01/2027)**, `eval/image_timing.py` và `eval/image_eval.py` ở commit `91ef2f5e`, câu lệnh
+  `vision-2027.01.02.1`, mỗi cấu hình đo một lượt.
+  - Máy đo là laptop của Hiếu Ngô, **không phải laptop demo**: i5-12450HX, 27,8 GB RAM, RTX 3050 Laptop 6 GB, Windows 11, Ollama
+    0.40.26, cắm điện. Laptop demo phải đo lại trước khi bật.
+  - Ảnh là bộ phát triển `data/media/dev/`: ảnh dựng 3D, đã dùng để chỉnh câu lệnh. Số dưới đây **không phải** kết quả của tập giữ
+    riêng và không nói độ chính xác ngoài hiện trường.
+
 | Mô hình | Bộ nhớ đỉnh | Thời gian trung vị mỗi ảnh | JSON hợp lệ lần đầu | Ghi chú |
 |---|---|---|---|---|
-| `gemma4:e4b` | chưa đo | chưa đo | chưa đo | T003 |
-| `gemma4:e2b` | chưa đo | chưa đo | chưa đo | T003 |
+| `gemma4:e4b` | card 4,5 GB thêm vào; RAM cam kết thêm 9,6 GB | 4,8 giây, lâu nhất 5,1; ảnh đầu 16,8 giây vì nạp mô hình | 10/10 | Chọn |
+| `gemma4:e4b`, xen mỗi ảnh một lượt `qwen3:1.7b` | như trên | 19,3 giây, lâu nhất 19,5; mỗi lượt văn bản 10,8 giây | 10/10 | Card 6 GB không giữ được cả hai, Ollama gỡ và nạp lại ở mỗi lượt |
+| `gemma4:e4b`, phần đọc ảnh chạy bằng CPU | không đo | khoảng 22 giây (6 ảnh, đọc từ nhật ký Ollama) | 6/6 | Xảy ra khi card chưa kịp trả bộ nhớ của mô hình trước: nhật ký ghi `disabling multimodal projector offload` |
+| `gemma4:e2b` | card 3,0 GB; RAM cam kết thêm 6,9 GB | 3,6 giây, lâu nhất 4,0; ảnh đầu 18,5 giây | 10/10 | Dự phòng khi máy thiếu bộ nhớ |
+
+| Đúng trên 40 ảnh (khoảng Wilson 95%) | `gemma4:e4b`, câu lệnh cũ | `gemma4:e4b` | `gemma4:e2b` |
+|---|---|---|---|
+| Mức nước (6 bậc) | 9 | 23 · 57,5% (42,2–71,5) | 16 · 40,0% (26,3–55,4) |
+| Số người thấy được, đúng chính xác | 19 | 34 · 85,0% (70,9–92,9) | 24 · 60,0% (44,6–73,7) |
+| Có người trên mái | 31 | 38 · 95,0% (83,5–98,6) | 39 · 97,5% (87,1–99,6) |
+| Có thuyền | 33 | 38 · 95,0% (83,5–98,6) | 6 · 15,0% (7,1–29,1) |
+| Hư hại công trình | 3 | 36 · 90,0% (76,9–96,0) | 3 · 7,5% (2,6–19,9) |
+| Dấu hiệu đăng lại, đúng cả tập | 19 | 36 · 90,0% (76,9–96,0) | 34 · 85,0% (70,9–92,9) |
+| Cờ `IMG-L1`: độ nhạy | 11/16 | 9/16 · 56,2% (33,2–76,9) | 14/16 · 87,5% (64,0–96,5) |
+| Cờ `IMG-L1`: độ chính xác | 11/19 | 9/9 · 100,0% (70,1–100,0) | 14/21 · 66,7% (45,4–82,8) |
+
+- **SC-001 trên bộ phát triển**: 40/40 ảnh có bản quan sát hợp lệ ngay lần đầu, mỗi ảnh khoảng 5 giây. Ở hai tình huống chậm trong bảng,
+  một ảnh vẫn dưới 23 giây. Lần nạp đầu lúc máy đang bận việc khác từng mất hơn 90 giây, nên phải nạp sẵn mô hình trước giờ trình bày.
+- **Chọn `gemma4:e4b`**, dự phòng `gemma4:e2b` khi máy thiếu bộ nhớ. `gemma4:e2b` đáp "không rõ" về thuyền và hư hại ở gần như mọi ảnh
+  (34 và 37 ca sai đều là "không rõ"), đếm người kém hơn, nhưng vẫn nhận ra người trên mái. Cờ tính mạng của nó sót ít hơn vì nó hay
+  đọc nước thành ngang ngực, nên cũng báo thừa nhiều hơn.
+- **Hệ quả cho buổi Chung kết**: trên card 6 GB chỉ bật một trong hai mô hình. Bật mô hình ảnh thì để `CUUNAN_LLM_PROVIDER=none` (mặc
+  định), nếu không mỗi tin chữ chờ thêm khoảng 10 giây.
+- **Năm điều học được khi đo**, mỗi điều đổi một chỗ trong cách gọi mô hình:
+  1. *Nhãn không dấu làm mô hình mù.* Với mã `co`, `khong`, `khong_ro`, mô hình chọn `khong_ro` cho gần hết các ảnh: mức nước 9/40,
+     hư hại 3/40. Đổi sang "có", "không", "không rõ" thì hư hại lên 20/20 ở lượt thử. Số người thiếu còn bị điền rỗng lặng lẽ, trái
+     hợp đồng; nay thiếu trường là lỗi.
+  2. *Hỏi "có … không" thì mô hình dễ đáp "có".* Với nhãn tiếng Anh, 7/20 câu trả lời nói có người trên mái trong khi đếm được 0
+     người. Đây là thói quen đã được đo ở mô hình ngôn ngữ thị giác (Li và cộng sự 2023). Hỏi bằng **số người** trên mái thì hết.
+  3. *Ảnh bị thu quá nhỏ.* Ollama ép mỗi ảnh còn khoảng 280 ô nhìn và không có tham số để tăng. Gửi thêm bốn phần phóng to: trên 20
+     ảnh thử, số người từ 16 lên 18, thuyền từ 9 lên 17, hư hại từ 11 lên 16.
+  4. *Mô hình không chọn được bậc mức nước.* Trên 32 cảnh gốc: hỏi số mét đúng 8, hỏi phần trăm cửa bị ngập đúng 7. Trên 20 ảnh thử,
+     hỏi thẳng bậc đúng 3–6. Hỏi có/không về vật mốc trong một lượt riêng rồi để mã suy ra bậc: 23/40; hỏi gộp các câu đó với người và
+     thuyền chỉ được 13/40. So với vật mốc có cỡ biết trước là cách của các nghiên cứu ước lượng
+     độ sâu từ ảnh (Chaudhary 2019, Akinboyewa 2024).
+  5. *Lần nạp đầu làm hỏng cả ba lần thử.* Ollama hủy việc nạp khi bên gọi bỏ giữa chừng. Lúc máy bận, nạp mất hơn 60 giây, nên ảnh
+     đầu tiên luôn hỏng. Nay nạp trước, tính giờ sau.
+- **Giới hạn còn lại**:
+  - Mức nước chỉ tin được ở ba tình trạng: đất khô, nước chạm tường, chỉ còn mái. Tính theo ba tình trạng đó thì đúng 34/40; 5 ca lệch
+    là mô hình để "không rõ", 1 ca nói sai. Mô hình không phân biệt được gối, hông và ngực: hỏi cách nào nó cũng đáp bệ cửa sổ còn
+    trên mặt nước.
+  - Ảnh đông người hay bị đếm dư (7 thay vì 4 ở `th-06`), vì mô hình thấy họ cả ở toàn cảnh lẫn phần phóng to.
+  - Kết quả dao động nhẹ giữa hai lần nạp mô hình dù `temperature` bằng 0: `th-03` lúc được lúc không.
+  - Cách hỏi được chọn vì tốt nhất trên chính 40 ảnh này, nên số trong bảng cao hơn số sẽ gặp trên ảnh mới.
+  - Một kiểu mái tôn dựng hình bị nhận nhầm là sàn gỗ. Chưa biết ảnh chụp thật có bị như vậy không.
+- **Cờ tính mạng bỏ sót 7/16, cần chủ spec quyết.** Năm ca sót là nước ngang ngực mà mô hình đọc thành ngang hông; hai ca là mái tôn
+  bị nhận nhầm. Tính lại trên cùng bản đo, nếu đổi điều kiện mức nước của `IMG-L1` (R-07) và giữ nguyên phần còn lại:
+
+  | Mức nước làm `IMG-L1` báo khi thấy ít nhất một người | Độ nhạy | Độ chính xác |
+  |---|---|---|
+  | ngang ngực trở lên, ngập tới mái (luật hiện tại) | 9/16 | 9/9 |
+  | thêm ngang hông | 14/16 | 14/20 |
+  | thêm ngang hông và không rõ | 16/16 | 16/24 |
+
+  R-07 đã nêu nguyên tắc báo nhầm rẻ hơn bỏ sót, và cờ chỉ nhắc người xem ảnh chứ không đổi mức. Luật **chưa đổi** ở đây vì thuộc
+  quyền chủ spec; số này lấy từ bộ phát triển nên phải kiểm lại trên tập giữ riêng.
+- **Nguồn**: Li và cộng sự 2023, *Evaluating Object Hallucination in Large Vision-Language Models*,
+  <https://doi.org/10.18653/v1/2023.emnlp-main.20>. Chaudhary và cộng sự 2019, ước lượng mực nước từ ảnh bằng vật mốc,
+  <https://doi.org/10.5194/isprs-annals-iv-2-w5-5-2019>. Akinboyewa và cộng sự 2024, ước lượng độ sâu ngập bằng mô hình ngôn ngữ thị
+  giác, <https://doi.org/10.1007/s43762-024-00123-3>. Liu và cộng sự 2025, tổng quan,
+  <https://doi.org/10.1007/s13753-025-00639-0>.
 
 - **Nếu không chạy nổi**: F21 vẫn chạy phần tất định: nhận ảnh, xóa EXIF, dấu vân tay, ảnh trùng, thời điểm chụp. Mọi
   ảnh vào "Cần người xem" với lý do "chưa mô tả được ảnh". Ở buổi Chung kết, khi đó không được nói là có mô tả ảnh (AG8).
@@ -76,6 +142,10 @@ dự án; chưa có số đo của đội.
   ảnh lật ở GĐ2+.
 - **Tra cứu**: quét tuyến tính mọi dấu vân tay đã thấy. Với 10.000 ảnh, khoảng 10.000 phép XOR và đếm bit, đủ nhanh.
   Cây BK để GĐ2+.
+- **Ảnh nằm trong ảnh chụp màn hình** (02/01/2027): ảnh chụp màn hình điện thoại có thêm dải chữ và nền một màu quanh ảnh gốc, nên
+  dấu vân tay của cả khung lệch 26 bit so với ảnh gốc. `fingerprints` cắt phần nền một màu quanh ảnh rồi lấy thêm một dấu vân tay
+  của phần còn lại (`_photo_area`). Trên 8 bản đăng lại của bộ phát triển: nhận ra 8/8, trước đó 6/8. Hai cặp báo nhầm là hai cảnh
+  dựng cùng một căn nhà.
 - **Hai loại "trùng"**:
   - trùng sha256 là cùng một tệp, chỉ giữ một bản ghi;
   - trùng dấu vân tay là cùng một ảnh đã qua biến đổi, sinh cờ hoặc liên kết theo AC-F21-02, AC-F21-09.
