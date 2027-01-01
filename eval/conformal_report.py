@@ -1,10 +1,16 @@
-"""Hiệu chuẩn conformal trên S3 để báo cáo, không để bật (F11 T027, research.md R-09).
+"""Hiệu chuẩn conformal trên S3 để báo cáo, không để bật (F11 T027, research.md R-09), và áp ngưỡng đã lưu lên kết quả
+của lần đo một lần (F11 T029).
 
     backend/.venv/Scripts/python.exe eval/conformal_report.py --out eval/results/<ngày>-conformal-s3.json
+    backend/.venv/Scripts/python.exe eval/conformal_report.py --thresholds eval/results/2027-01-02-conformal-s3.json \
+      --rows eval/results/<ngày>-do-mot-lan/chung-ket/S2-yagi-bac-bo-2024-09/tung-tin.json <tệp S4> --out eval/results/<ngày>-conformal-giu-rieng.json
 
-Phát lại kịch bản ở OFFLINE, chỉ quy tắc. Lấy các sự vụ mà mức do điểm U quyết (qua hết luật tính mạng, sàn và luật chờ
-người), tách làm hai nửa theo sự vụ: một nửa tính ngưỡng, nửa kia đo tỷ lệ chuyển cho người và tỷ lệ sai trong phần tự
-chấp nhận, đặt cạnh cách đang chạy (chỉ θ2). Nhãn của sự vụ là mức cao nhất trong các tin của nó.
+Lệnh đầu phát lại kịch bản ở OFFLINE, chỉ quy tắc. Lấy các sự vụ mà mức do điểm U quyết (qua hết luật tính mạng, sàn và
+luật chờ người), tách làm hai nửa theo sự vụ: một nửa tính ngưỡng, nửa kia đo tỷ lệ chuyển cho người và tỷ lệ sai trong
+phần tự chấp nhận, đặt cạnh cách đang chạy (chỉ θ2). Nhãn của sự vụ là mức cao nhất trong các tin của nó.
+
+Lệnh sau chỉ đọc tệp ``--rows`` mà trình phát lại đã ghi: không phát lại, không mở kịch bản. Tỷ lệ sai của chính hệ thống
+đang chạy trong phần tự xếp mức nằm ở ``eval/metrics.py`` (``accepted_error_rate``).
 
 Điểm U và mức lấy đúng bản ghi lúc hệ thống xếp mức (``Incident.triage``). Chấm lại ở giờ cuối kịch bản thì phần thời gian
 chờ đã kịch trần, U cao hơn bản ghi khoảng 15 điểm và tỷ lệ chuyển người không còn là của hệ thống đang chạy. Một lần tách
@@ -13,7 +19,8 @@ mười sự vụ cũng chưa nói được gì, nên báo cáo kèm khoảng da
 Vai A quyết ngày 31/12/2026: không bật ở Chung kết. Lõi điều phối tự nạp ``data/reference/conformal_thresholds.json`` nếu
 tệp có mặt, nên lệnh này không ghi vào ``data/``.
 
-Mã thoát: 0 khi đo xong, 2 khi kịch bản thuộc tập giữ riêng, nơi ghi nằm trong ``data/``, hoặc không đủ sự vụ để tách.
+Mã thoát: 0 khi đo xong, 2 khi kịch bản thuộc tập giữ riêng, nơi ghi nằm trong ``data/``, không đủ sự vụ để tách, hoặc tệp
+``--rows`` do bản cũ ghi nên không có điểm U.
 """
 
 from __future__ import annotations
@@ -23,6 +30,7 @@ import json
 import math
 import statistics
 import sys
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -32,15 +40,15 @@ for entry in (str(ROOT), str(ROOT / "backend" / "src")):
         sys.path.insert(0, entry)
 
 from cuunan import RULESET_VERSION  # noqa: E402
-from cuunan.domain.enums import Priority  # noqa: E402
 from cuunan.replay.cli import _commit  # noqa: E402
+from cuunan.replay.evaluate import message_rows  # noqa: E402
 from cuunan.replay.frozen import is_held_out  # noqa: E402
 from cuunan.triage.conformal import (  # noqa: E402
+    ConformalThresholds,
     calibrate_split_conformal,
     evaluate_conformal,
     split_by_incident,
 )
-from cuunan.triage.scoring import triage  # noqa: E402
 
 from eval.weight_sensitivity import play  # noqa: E402
 
@@ -49,40 +57,31 @@ SPLITS = 500
 ORDER = ("P1", "P2", "P3")
 
 
-def scored_incidents(scenario_id: str, limit: int | None = None) -> tuple[list[dict[str, Any]], int]:
-    """(sự vụ mà mức do điểm U quyết, tổng số sự vụ có nhãn)."""
-    scenario, settings, center = play(scenario_id, limit)
-    now = max(map(scenario.at, scenario.messages))
-    source = {m.msg_id: m.source_ref for m in center.store.messages.values()}
-    rows, labelled = [], 0
-    for inc in center.store.incidents.values():
-        refs = [source.get(r.report_id) for r in inc.requests]
-        golds = [scenario.labels[ref]["urgency"] for ref in refs if ref in scenario.labels]
-        if not golds or inc.triage is None:
+def by_incident(rows: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """Gom ``message_rows`` theo sự vụ hệ thống: mức cuối, nhãn cao nhất, và điểm U (``None`` khi luật đã quyết mức)."""
+    out: dict[str, dict[str, Any]] = {}
+    for r in rows:
+        if (first := r.get("system_cluster")) is None or r["gold_urgency"] not in ORDER:
             continue
-        labelled += 1
-        # θ2 thấp nhất cho P2, cao nhất cho P3: mức đổi theo θ2 nghĩa là không luật hay sàn nào đã quyết trước
-        level = {
-            theta2: triage(
-                inc,
-                now,
-                abstain_below_confidence=settings.abstain_below_extraction_confidence,
-                theta1=settings.triage_theta1,
-                theta2=theta2,
-            )
-            for theta2 in (0.0, 64.999)
-        }
-        if (level[0.0].category, level[64.999].category) != (Priority.P2, Priority.P3):
-            continue
-        rows.append(
-            {
-                "incident_id": min(ref for ref in refs if ref),
-                "u": inc.triage.urgency,
-                "gold": min(golds, key=ORDER.index),
-                "level": inc.triage.category.value,
-            }
+        inc = out.setdefault(
+            first, {"incident_id": first, "u": r["score_u"], "gold": "P3", "level": r["final_level"]}
         )
-    return sorted(rows, key=lambda r: r["incident_id"]), labelled
+        inc["gold"] = min(inc["gold"], r["gold_urgency"], key=ORDER.index)
+    return sorted(out.values(), key=lambda i: i["incident_id"])
+
+
+def replayed(scenario_id: str, limit: int | None = None) -> list[dict[str, Any]]:
+    scenario, _, center = play(scenario_id, limit)
+    return by_incident(message_rows(center, scenario))
+
+
+def scored(incidents: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [i for i in incidents if i["u"] is not None]
+
+
+def theta_only(rows: Sequence[Mapping[str, Any]]) -> dict[str, int]:
+    judged = [r for r in rows if r["gold"] != "P1"]
+    return {"n": len(judged), "errors": sum(r["level"] != r["gold"] for r in judged)}
 
 
 def over_splits(rows: list[dict[str, Any]], splits: int = SPLITS) -> dict[str, Any]:
@@ -102,18 +101,18 @@ def over_splits(rows: list[dict[str, Any]], splits: int = SPLITS) -> dict[str, A
 
 
 def report(scenario_id: str, limit: int | None = None) -> dict[str, Any]:
-    rows, labelled = scored_incidents(scenario_id, limit)
+    incidents = replayed(scenario_id, limit)
+    rows = scored(incidents)
     if len({r["incident_id"] for r in rows if r["gold"] != "P1"}) < 4:
         raise ValueError(f"chỉ có {len(rows)} sự vụ do điểm U quyết, không đủ để tách")
     cal, test = split_by_incident(rows, seed=SEED)
     thresholds = calibrate_split_conformal(cal, calibration_set=f"{scenario_id}, một nửa, hạt giống {SEED}")
-    judged = [r for r in test if r["gold"] != "P1"]
     return {
         "scenario": scenario_id,
         "ruleset_version": RULESET_VERSION,
         "commit": _commit(ROOT),
         "enabled": False,
-        "incidents_labelled": labelled,
+        "incidents_labelled": len(incidents),
         "incidents_scored": len(rows),
         "gold_p1_among_scored": [r["incident_id"] for r in rows if r["gold"] == "P1"],
         "calibration_n": sum(r["gold"] != "P1" for r in cal),
@@ -122,7 +121,44 @@ def report(scenario_id: str, limit: int | None = None) -> dict[str, Any]:
         "thresholds": thresholds.model_dump(),
         "conformal": evaluate_conformal(test, thresholds),
         "over_splits": over_splits(rows),
-        "theta_only": {"n": len(judged), "errors": sum(r["level"] != r["gold"] for r in judged)},
+        "theta_only": theta_only(test),
+    }
+
+
+def applied(row_files: Sequence[Path], thresholds_file: Path) -> dict[str, Any]:
+    """Ngưỡng đã lưu áp lên các tệp ``--rows``: từng kịch bản, rồi gộp lại."""
+    saved = json.loads(thresholds_file.read_text(encoding="utf-8"))
+    thresholds = ConformalThresholds.model_validate(saved.get("thresholds", saved))
+    sets: dict[str, list[dict[str, Any]]] = {}
+    runs = []
+    for path in row_files:
+        body = json.loads(path.read_text(encoding="utf-8"))
+        # Tin làm hệ thống ném lỗi được bộ đo thêm lại mà không có sự vụ; chúng nằm ngoài phần này và được đếm riêng
+        sets[body["scenario"]] = by_incident(body["rows"])
+        runs.append(
+            {
+                "scenario": body["scenario"],
+                **{
+                    k: body["run"][k]
+                    for k in ("git_commit", "ruleset_version", "started_at", "second_reader")
+                },
+                "messages_lost": sum(r.get("system_cluster") is None for r in body["rows"]),
+            }
+        )
+    sets["gop"] = [i for incidents in sets.values() for i in incidents]
+    return {
+        "enabled": False,
+        "thresholds": thresholds.model_dump(),
+        "runs": runs,
+        "sets": {
+            name: {
+                "incidents_labelled": len(incidents),
+                "conformal": evaluate_conformal(scored(incidents), thresholds),
+                "theta_only": theta_only(scored(incidents)),
+                "gold_p1_among_scored": sum(i["gold"] == "P1" for i in scored(incidents)),
+            }
+            for name, incidents in sets.items()
+        },
     }
 
 
@@ -130,19 +166,29 @@ def main(argv: list[str] | None = None) -> int:
     sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
     ap = argparse.ArgumentParser(description="Hiệu chuẩn conformal để báo cáo, không bật")
     ap.add_argument("--scenario", default="S3-lu-mien-trung-2025-10")
+    ap.add_argument(
+        "--rows", type=Path, nargs="+", help="kết quả đã lưu của trình phát lại; cần --thresholds"
+    )
+    ap.add_argument("--thresholds", type=Path, help="tệp kết quả của lệnh hiệu chuẩn")
     ap.add_argument("--out", type=Path)
     args = ap.parse_args(argv)
-    if is_held_out(ROOT / "data", args.scenario):
+    if (args.rows is None) != (args.thresholds is None):
+        ap.error("--rows đi cùng --thresholds")
+    if args.rows is None and is_held_out(ROOT / "data", args.scenario):
         print(f"{args.scenario} thuộc tập giữ riêng, không hiệu chuẩn ở đây.", file=sys.stderr)
         return 2
     if args.out and args.out.resolve().is_relative_to(ROOT / "data"):
         print("Không ghi vào data/: lõi điều phối có thể tự nạp ngưỡng.", file=sys.stderr)
         return 2
     try:
-        text = json.dumps(report(args.scenario), ensure_ascii=False, indent=2)
+        body = applied(args.rows, args.thresholds) if args.rows else report(args.scenario)
+    except KeyError as exc:
+        print(f"Tệp --rows thiếu trường {exc}: phát lại bằng bản mã hiện tại.", file=sys.stderr)
+        return 2
     except ValueError as exc:
         print(exc, file=sys.stderr)
         return 2
+    text = json.dumps(body, ensure_ascii=False, indent=2)
     if args.out:
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(text + "\n", encoding="utf-8", newline="\n")
