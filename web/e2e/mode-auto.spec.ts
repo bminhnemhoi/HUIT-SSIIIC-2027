@@ -35,7 +35,7 @@ test("mo phong mat mang: may tu ha, noi che do, gio doi, ly do, roi de nghi nang
   await page.addInitScript(() =>
     localStorage.setItem("ban-truc.demo-identity", JSON.stringify({ role: "chi_huy", actorId: "e2e-chi-huy" })),
   );
-  const clerk = await (await browser.newContext({ baseURL: "http://127.0.0.1:3000" })).newPage();
+  const clerk = await (await browser.newContext()).newPage();
   const clerkExternal = await blockExternal(clerk);
   await clerk.goto("/bao-cao");
   await page.goto("/dien-tap");
