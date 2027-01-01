@@ -45,6 +45,9 @@ Chung kết ngày 08/01/2027, 07:30–11:30. Mỗi đội 10–15 phút: 7–10 
 | Khả thi, giá trị, hướng phát triển | Các đường ngắn ở mục 6: thu hồi lệnh, bàn 113 mô phỏng, tổng quan tỉnh, chạy 72 giờ |
 | Trình bày, demo, vấn đáp | Nói giới hạn trước khi bị hỏi (mục 9), phiếu `10-hoi-dap-van-dap.md` |
 
+**Slide:** `trinh-bay/SlideChungKet_DT38.pptx`, lời nói từng trang ở `trinh-bay/kich-ban-noi-chung-ket.md`. Bốn trang phụ lục ở cuối chỉ mở khi được
+hỏi.
+
 **Phân vai.** *Người thao tác* chỉ bấm và gõ. *Người trình bày* nói, mời giám khảo đọc tin. *Người trực máy* nhìn cửa sổ lệnh,
 bấm giờ, đếm 30 giây khi có sự cố và mở video dự phòng trên laptop thứ hai. Tên từng người ghi tay: `________ / ________ / ________`.
 

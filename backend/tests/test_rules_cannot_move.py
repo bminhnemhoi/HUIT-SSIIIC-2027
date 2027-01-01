@@ -24,6 +24,12 @@ from tests.test_priority_meaning import decide
         "nước lên mà bước không nổi nữa, nhà có mình tui",
         "Nước ngập nhà, dì Sáu đứng dậy không nổi",
         "nước lên, ba trèo lên mái hông nổi",
+        "nước lên, má tui dậy không nổi",
+        "nước lên, má tui đi đứng không được",
+        "nước lên, ngoại nhấc chân không nổi",
+        "nước lên, má tui không tự đi được",
+        "nước lên, bà đi không vững",
+        "nước lên, nội phải có người cõng",
     ],
 )
 def test_someone_who_cannot_climb_or_walk_in_rising_water_is_p1(text):
@@ -42,6 +48,8 @@ def test_someone_who_cannot_climb_or_walk_in_rising_water_is_p1(text):
         "Nước lên ngoài sông, cả nhà leo lên gác, không được tin gì từ xã",
         "Nước lên ngoài đường, đi chợ không được",
         "Nước lên ngoài sông, xã cấm, không được leo lên đê",
+        "Nước lên ngoài sông, xe đẩy không được",
+        "nước lên ngoài sông, trường nghỉ, cô dạy không được",
     ],
 )
 def test_vehicles_animals_and_other_meanings_are_not_a_person_who_cannot_move(text):

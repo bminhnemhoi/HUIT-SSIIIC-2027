@@ -233,7 +233,8 @@ Việc chuyển từ GĐ0 sang GĐ1 và lý do:
 - User Story 3 (đổi đội trước khi duyệt, AC-F14-03, AC-F14-13): luồng demo 12/12 chỉ cần nút duyệt từng lệnh, đã có;
   đổi đội là bước 5 của luồng demo Chung kết. Giờ của Vai B và Vai D trước đóng băng dành cho lỗi an toàn.
 - Kiểm thử giao diện màn điều động (T019): cần chạy máy chủ và trình duyệt; GĐ0 kiểm tay theo quickstart.
-- Bảng thời gian theo đường (T028, T029): chưa có dữ liệu đường đã dựng cho khu vực; GĐ0 chỉ sửa nhãn cho đúng.
+- Bảng thời gian theo đường (T028, T029): lúc chuyển chưa có dữ liệu đường đã dựng cho khu vực; GĐ0 chỉ sửa nhãn cho đúng.
+  Cả hai việc đã xong ở GĐ1 (`data/reference/travel_time/README.md`).
 - Đo 200 sự vụ và 50 đội (T043): mục tiêu của ADR-0004 dành cho Chung kết.
 
 - T018 · Vai E · ~1.5h · kiểm thử đổi đội, đội bận, giữ chỗ đội

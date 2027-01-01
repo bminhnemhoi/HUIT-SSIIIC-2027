@@ -3,6 +3,10 @@
     python eval/robustness.py                                        # S1 và S3
     python eval/robustness.py --scenario S1-dong-dak-lak-2025-11
     python eval/robustness.py --cases eval/cases/chiu-loi-go.yaml [--list]
+    python eval/robustness.py --habits [--cases <tệp>] [--list]      # mọi tệp ca phát triển, thêm các thói quen nhắn tin
+
+``--habits`` viết lại từng tin theo các thói quen không đổi nghĩa (gạch ngang, xuống dòng, biểu tượng, lời chào, lời cảm ơn…) rồi
+đếm hai chiều: tin đang P1 bị rơi, và tin đang không P1 bị đẩy lên P1. So với mức của chính tin đó như viết, không so với nhãn.
 
 Chạy ở gốc repo bằng Python của ``backend/.venv``, OFFLINE, chỉ quy tắc. Mỗi kịch bản được đọc theo hai cách:
 
@@ -21,6 +25,7 @@ from __future__ import annotations
 import argparse
 import io
 import json
+import re
 import sys
 import tempfile
 from collections import Counter
@@ -41,6 +46,7 @@ from cuunan.config import EPHEMERAL_STATE, LlmProvider, OperatingMode, Settings 
 from cuunan.domain.enums import Channel  # noqa: E402
 from cuunan.domain.models import ExtractedRequest, RawMessage, ReportedLocation  # noqa: E402
 from cuunan.fusion.dedup import new_incident  # noqa: E402
+from cuunan.nlp.normalize import fold  # noqa: E402
 from cuunan.replay.cli import _commit  # noqa: E402
 from cuunan.replay.evaluate import message_rows  # noqa: E402
 from cuunan.replay.field_f1 import compare_variants  # noqa: E402
@@ -310,20 +316,105 @@ def render_cases(cases: Sequence[Mapping[str, Any]], got: Mapping[str, Mapping[s
     return "\n".join(lines)
 
 
+# ------------------------------------------------------------------ thói quen nhắn tin
+
+_PLACE = "Thôn Phú Lễ, xã Hòa Thành"
+HABITS: dict[str, Callable[[str], str]] = {
+    "Bỏ dấu câu, chữ thường": lambda t: " ".join(re.sub(r"[.,;:!?…]+", " ", t.lower()).split()),
+    "Xuống dòng thay dấu câu": lambda t: re.sub(r"[.,;!?]\s*", "\n", t),
+    "Gạch ngang thay dấu câu": lambda t: re.sub(r"[,.] ", " - ", t),
+    "Chữ in hoa": str.upper,
+    "Thêm biểu tượng": lambda t: f"🆘🆘 {t} 😭😭🙏",
+    "Thêm lời chào": lambda t: f"Dạ em chào anh chị, cho em báo tin với ạ. {t}",
+    "Thêm lời cảm ơn viết liền": lambda t: f"{t} Em cảm ơn anh chị nhiều ạ.",
+    "Thêm số điện thoại viết liền": lambda t: f"{t} 0900000123",
+    "Chẳng thay không": lambda t: re.sub(r"\b([Kk])hông\b", lambda m: "Chẳng" if m[1] == "K" else "chẳng", t),
+    "Địa chỉ có dấu, lời không dấu": lambda t: f"{_PLACE}. {fold(t)}",
+    "Lời không dấu, địa chỉ có dấu": lambda t: f"{fold(t).rstrip(' .')}. {_PLACE}",
+}
+
+
+def development_cases() -> list[Path]:
+    """Tệp ca có vai trò phát triển trong bảng khai. Tập kiểm đã chấm một lần ("…-kiem") không dùng để tìm lỗi luật."""
+    roles = {r["file"]: r.get("role") for r in yaml.safe_load(MANIFEST.read_text(encoding="utf-8"))}
+    return [
+        MANIFEST.parent / name
+        for name, role in sorted(roles.items())
+        if role == "phat-trien" and "-kiem" not in name and (MANIFEST.parent / name).suffix == ".yaml"
+    ]
+
+
+def texts_in(path: Path) -> list[str]:
+    cases = yaml.safe_load(path.read_text(encoding="utf-8"))
+    texts = (
+        [(c.get("vars") or {}).get("text") for c in cases if isinstance(c, dict)]
+        if isinstance(cases, list)
+        else []
+    )
+    return [t for t in texts if isinstance(t, str) and t.strip()]
+
+
+def measure_habits(texts: Iterable[str], level: Callable[[str], str]) -> dict[str, dict[str, Any]]:
+    """Thói quen → số tin đổi chữ và các tin lệch mức, mỗi tin so với chính nó lúc chưa viết lại."""
+    before = {t: level(t) for t in dict.fromkeys(texts)}
+    out: dict[str, dict[str, Any]] = {}
+    for name, retype in HABITS.items():
+        typed = {t: new for t in before if (new := retype(t)) != t}
+        after = {t: level(new) for t, new in typed.items()}
+        out[name] = {
+            "p1": sum(before[t] == "P1" for t in typed),
+            "khac": sum(before[t] != "P1" for t in typed),
+            "roi": [(t, after[t]) for t in typed if before[t] == "P1" and after[t] in {"P2", "P3"}],
+            "cho_nguoi": [(t, after[t]) for t in typed if before[t] == "P1" and after[t] == WAITING],
+            "len_p1": [(t, before[t]) for t in typed if before[t] != "P1" and after[t] == "P1"],
+        }
+    return out
+
+
+def render_habits(got: Mapping[str, Mapping[str, Any]], *, listed: bool = False) -> str:
+    lines = [
+        "| Thói quen | P1 rơi xuống P2, P3 | P1 sang chờ người | Không phải P1 lên P1 |",
+        "|---|---|---|---|",
+    ]
+    for name, r in got.items():
+        lines.append(
+            f"| {name} | {len(r['roi'])}/{r['p1']} | {len(r['cho_nguoi'])}/{r['p1']} | {len(r['len_p1'])}/{r['khac']} |"
+        )
+    for name, r in got.items() if listed else ():
+        lines += [f"{name} · {key} {lv}: {t}" for key in ("roi", "cho_nguoi", "len_p1") for t, lv in r[key]]
+    return "\n".join(lines)
+
+
 def main(argv: list[str] | None = None) -> int:
     if isinstance(sys.stdout, io.TextIOWrapper):
         sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser(description="Mức có đổi khi cùng một tin gõ không dấu hay teencode không")
     ap.add_argument("--scenario", action="append", help=f"mặc định: {', '.join(SCENARIOS)}")
     ap.add_argument("--cases", type=Path, help="tệp ca ngắn (text, expect_priority) thay cho kịch bản")
-    ap.add_argument("--list", action="store_true", help="với --cases: in các tin lệch mức")
+    ap.add_argument(
+        "--habits", action="store_true", help="viết lại theo thói quen nhắn tin, đếm mức lệch hai chiều"
+    )
+    ap.add_argument("--list", action="store_true", help="với --cases, --habits: in các tin lệch mức")
     ap.add_argument("--json", type=Path, help="ghi bảng dạng JSON (chỉ mã và số)")
     args = ap.parse_args(argv)
     print(f"{RULESET_VERSION} · {TRIAGE_MODEL_VERSION} · commit {_commit(ROOT)} · OFFLINE, chỉ quy tắc")
 
     with tempfile.TemporaryDirectory() as tmp:
         try:
-            if args.cases:
+            if args.habits:
+                files = [args.cases] if args.cases else development_cases()
+                for path in files:
+                    refuse_held_out_cases(path)
+                texts = [t for path in files for t in texts_in(path)]
+                habits = measure_habits(texts, reader(Path(tmp)))
+                print(f"{len(files)} tệp ca phát triển, {len(set(texts))} tin khác nhau, đọc riêng từng tin")
+                print(render_habits(habits, listed=args.list))
+                payload: Any = {
+                    k: {n: v if isinstance(v, int) else len(v) for n, v in r.items()}
+                    for k, r in habits.items()
+                }
+                lost: list[Any] = [x for r in habits.values() for x in r["roi"]]
+            elif args.cases:
                 refuse_held_out_cases(args.cases)
                 cases = yaml.safe_load(args.cases.read_text(encoding="utf-8"))
                 got = measure_cases(cases, reader(Path(tmp)))
@@ -342,7 +433,7 @@ def main(argv: list[str] | None = None) -> int:
                         levels = [got[name][mid] for name in got]
                         if any(x != want for x in levels):
                             print(f"{mid} {want} -> {' '.join(levels)}: {c['vars']['text']}")
-                payload: Any = got
+                payload = got
                 lost = [m for found in moves.values() for m in found if m.lost]
             else:
                 names = args.scenario or list(SCENARIOS)

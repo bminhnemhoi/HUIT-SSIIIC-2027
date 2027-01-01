@@ -39,6 +39,7 @@ Mọi lần đổi trạng thái đi qua `backend/src/cuunan/domain/state_machin
 | Thêm cách nói của một tình huống nguy hiểm | `backend/src/cuunan/extraction/rules.py` và các tệp dấu hiệu cạnh nó (`medical.py`, `medicine.py` cho chuyện hết thuốc, `scenes.py`, `in_danger.py`, `landslide_signs.py`) | `backend/tests/test_eval_cases.py`, rồi `eval/emergency_reading.py` |
 | Đổi trọng số hay ngưỡng xếp mức | `backend/src/cuunan/triage/scoring.py`, `backend/src/cuunan/config.py` | `backend/tests/test_triage.py`, `backend/tests/test_replay.py` |
 | Thêm từ viết tắt, teencode | `backend/src/cuunan/nlp/normalize.py`, `backend/src/cuunan/extraction/casual_typing.py` | `backend/tests/test_normalize.py`, `eval/robustness.py` |
+| Thêm thói quen nhắn tin không đổi nghĩa (dấu ngắt, lời chào, trật tự từ) | `backend/src/cuunan/extraction/chat_layout.py`, `backend/src/cuunan/extraction/word_order.py` | `backend/tests/test_same_meaning.py`, `backend/tests/test_word_order.py`, `eval/robustness.py --habits` |
 | Sửa cách gộp trùng | `backend/src/cuunan/fusion/dedup.py` | `backend/tests/test_dedup.py`, `eval/household_pairs.py` |
 | Thêm tên thôn, tên xã cũ | `data/reference/thon.csv`, `data/reference/admin_aliases.csv` | `backend/tests/test_geo.py` |
 | Sửa câu gửi người dân | `data/reference/mau-tin-nguoi-dan.toml` (cần trưởng nhóm duyệt) | `backend/tests/test_templates.py` |

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import re
 
+from cuunan.extraction.chat_layout import typed_runs
 from cuunan.extraction.retold import retell
 from cuunan.nlp.normalize import fold, once_per_message
 
@@ -91,7 +92,7 @@ def _owner(m: re.Match[str]) -> bool:
 def _called(m: re.Match[str], accented: str, plain: str) -> str:
     """Tên gọi mới: "hai mẹ em" không mẫu nào nhận, "hai người" thì có."""
     counted = _COUNTED.search(m.string, max(0, m.start() - 8), m.start())
-    if m.string.isascii():  # xét cả tin: "anh", "ba" gõ có dấu cũng không có dấu
+    if m.string.isascii():  # xét cả đoạn cùng kiểu gõ: "anh", "ba" gõ có dấu cũng không có dấu
         return "nguoi" if counted else plain
     return "người" if counted else accented
 
@@ -133,6 +134,10 @@ def common_people(text: str) -> str:
 
 
 def _rewrite(text: str) -> str:
+    return "".join(map(_rewrite_run, typed_runs(text)))
+
+
+def _rewrite_run(text: str) -> str:
     text = _CHILD.sub(lambda m: m.group() if _owner(m) else "chau be" if text.isascii() else "cháu bé", text)
     text = _ADULT.sub(lambda m: m.group() if _owner(m) else _called(m, "mẹ em", "me em"), text)
     return retell(_TWICE.sub(r"\1", _titled(text)))
