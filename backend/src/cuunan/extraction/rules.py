@@ -544,8 +544,10 @@ _HEAD = (
     r"|sông|suối|kênh|mương|cống|đập|đê|bờ|hàng|ruộng|vườn|bãi|khu|tổ|xã|lối|ngách|cổng|bên|kia|này|đó))"
 )
 _DIACRITIC_DEEP = re.compile(
-    r"\b(?:nước|ngập)(?:\s+(?:đã|đang|lên|dâng|ngập|vô|vào|rồi|cao|sâu))*\s+(?:tới|đến|ngang|quá|qua|lên)\s+"
-    rf"(?:{_NECK}|{_HEAD})\b|\bngập\s+(?:{_NECK}|{_HEAD})\b"
+    # "cổ", "đầu" có dấu thì hết mơ hồ, nên các từ đứng trước gõ thiếu dấu vẫn nhận ("nuoc dang tới cổ")
+    r"\b(?:nước|nuoc|nc|ngập|ngap)(?:\s+(?:đã|da|đang|dang|lên|len|dâng|ngập|ngap|vô|vo|vào|vao|rồi|roi|cao|sâu|sau))*"
+    r"\s+(?:tới|toi|đến|den|ngang|quá|qua|lên|len)\s+"
+    rf"(?:{_NECK}|{_HEAD})\b|\b(?:ngập|ngap)\s+(?:{_NECK}|{_HEAD})\b"
 )
 # Cũng các độ sâu đó khi gõ KHÔNG dấu. "co" còn là "có", "dau" còn là "đâu", "cam" còn là "cám (ơn)", nên giữa "nuoc" và
 # "toi" chỉ được có từ chỉ nước lên ("nuoc uong toi co roi" thì không), và sau đó phải hết vế hoặc là "roi", "luon"...
