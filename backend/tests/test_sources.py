@@ -3,17 +3,23 @@
 Dữ liệu tổng hợp; số điện thoại dạng 0900000xxx.
 """
 
+import json
+from itertools import combinations
+from pathlib import Path
+
 import pytest
+import yaml
 
 from cuunan.domain.enums import CallbackResult, Channel, EvidenceType, Priority, SenderKind
 from cuunan.domain.models import EvidenceItem, SourceExclusion
 from cuunan.fusion import credibility, merge_into, new_incident
-from cuunan.fusion.sources import RELATIVE_ONLY_CAP, tally_sources, text_fingerprint
+from cuunan.fusion.sources import RELATIVE_ONLY_CAP, same_wording, tally_sources, text_fingerprint
 from cuunan.nlp import fingerprint
 from cuunan.service.center import CommandCenter
 from tests.conftest import T0
 from tests.test_dedup import _req
 
+REPO = Path(__file__).resolve().parents[2]
 SAME_TEXT = "Cứu với, nhà ở thôn Mỹ Xuân xã Hòa Thịnh nước lên tới mái nhà, có 3 người"
 
 
@@ -241,3 +247,100 @@ def test_quick_buttons_from_three_homes_are_not_a_burst(center, clock):
         sent = center.ingest(text, Channel.WEB, phone=f"090000035{i}", address=home)
         assert center.incident(sent.incident_id).independent_sources == 1
     assert not _flags(center)
+
+
+# ------------------------------------------------------------------ gần trùng chữ (T052, AC-F10-22, research.md R-11)
+LONG_TEXT = "Cứu với, nhà ở thôn Mỹ Xuân xã Hòa Thịnh nước lên tới mái nhà, có 3 người đang ngồi trên nóc, má tui 84 tuổi nằm liệt"
+EDITED = {
+    "doi_hai_chu": LONG_TEXT.replace("Cứu với", "Giúp với").replace("nằm liệt", "liệt giường"),
+    "them_dau_duoi": f"Mọi người ơi {LONG_TEXT} làm ơn giúp",
+    "dao_ve_cau": (
+        "Má tui 84 tuổi nằm liệt, cứu với, nhà ở thôn Mỹ Xuân xã Hòa Thịnh nước lên tới mái nhà, có 3 người đang ngồi trên nóc"
+    ),
+    "khong_dau": "giup voi, nha o thon My Xuan xa Hoa Thinh nuoc len toi mai nha, co 3 nguoi dang ngoi tren noc, ma toi 84 tuoi nam liet",
+}
+
+
+@pytest.mark.parametrize("copy", EDITED.values(), ids=EDITED.keys())
+def test_a_copy_with_a_few_words_changed_adds_no_source(center, clock, copy):
+    assert text_fingerprint(copy) != text_fingerprint(LONG_TEXT)  # dấu vân tay riêng nó không bắt được
+    first = _send(center, "0900000401", LONG_TEXT)
+    level = center.incident(first).triage.category
+    clock.advance(minutes=2)
+    assert _send(center, "0900000402", copy) == first
+
+    inc = center.incident(first)
+    assert inc.independent_sources == 1
+    assert tally_sources(inc).excluded == {inc.report_ids[1]: SourceExclusion.TRUNG_CHU}
+    assert inc.triage.category == level == Priority.P1  # chỉ đổi số nguồn, không đổi mức
+
+
+def test_a_wave_of_edited_copies_is_labelled_dong_loat(center, clock):
+    first = _send(center, "0900000411", LONG_TEXT)
+    for i, copy in enumerate((EDITED["doi_hai_chu"], EDITED["them_dau_duoi"])):
+        clock.advance(minutes=3)
+        _send(center, f"090000042{i}", copy)
+    inc = center.incident(first)
+    assert set(inc.excluded_reports.values()) == {SourceExclusion.DONG_LOAT}
+    assert inc.triage.category == Priority.P1
+
+
+@pytest.mark.parametrize(
+    "other",
+    [
+        LONG_TEXT.replace("3 người", "5 người"),  # khác số người: có thể là hộ bên cạnh
+        "Nhà hàng xóm tui ở thôn Mỹ Xuân xã Hòa Thịnh nước lên tới mái rồi, thấy mấy người leo lên nóc kêu cứu",
+    ],
+    ids=["khac_so_nguoi", "loi_cua_nguoi_khac"],
+)
+def test_another_witness_still_counts(other):
+    assert not same_wording(LONG_TEXT, other)
+    assert not same_wording(other, LONG_TEXT)
+
+
+def test_a_rerun_of_the_copy_keeps_one_source(center, clock, operator):
+    """F03 T022: chạy lại tin chép cũng không được biến nó thành nguồn mới."""
+    first = _send(center, "0900000431", LONG_TEXT)
+    clock.advance(minutes=2)
+    _send(center, "0900000432", EDITED["doi_hai_chu"])
+    inc = center.incident(first)
+    center.step_extract(inc.report_ids[1])
+    center.step_fuse(inc.report_ids[1])
+    assert center.incident(first).independent_sources == 1
+
+
+def test_merging_two_incidents_by_hand_counts_the_copy_once(center, clock, operator):
+    # không có gì riêng của hộ nên máy không tự gộp hai số khác nhau (F09 R2d); người trực gọi lại rồi gộp tay
+    text = "Cứu với, thôn Mỹ Xuân xã Hòa Thịnh nước lên tới mái nhà rồi, cả nhà đang ngồi trên nóc, trời mưa lớn quá, ai có ghe vô giúp"
+    kept = _send(center, "0900000441", text)
+    clock.advance(minutes=2)
+    other = _send(
+        center,
+        "0900000442",
+        text.replace("Cứu với", "Giúp với")
+        .replace("mưa lớn quá", "mưa to lắm")
+        .replace("có ghe", "có xuồng"),
+    )
+    assert other != kept
+    center.merge_incidents(kept, other, "cùng một nhà", operator)
+    assert center.incident(kept).independent_sources == 1
+
+
+def test_neighbours_describing_the_same_flood_are_not_copies():
+    """Cặp khó của F09: tin ngắn của hai hộ cạnh nhau giống nhau tới 0,8. Chỉ tin chia sẻ lại mới là chép."""
+    cases = yaml.safe_load((REPO / "eval" / "cases" / "cap-ho.yaml").read_text(encoding="utf-8"))
+    close = [c["description"] for c in cases if same_wording(c["vars"]["text_a"], c["vars"]["text_b"])]
+    assert close == ["CH-098 CO chia_se co_dau", "CH-099 CO chia_se khong_dau"]
+
+
+def test_no_two_people_in_the_development_scenarios_look_like_a_copy():
+    """Chống đếm thiếu: trong S1, S3, S5 chỉ tin chia sẻ lại mới gần trùng chữ với tin khác."""
+    close = []
+    for name in ("S1-dong-dak-lak-2025-11", "S3-lu-mien-trung-2025-10", "S5-anh-kem-tin-2025-11"):
+        rows = (
+            (REPO / "data" / "scenarios" / name / "messages.jsonl").read_text(encoding="utf-8").splitlines()
+        )
+        for a, b in combinations([json.loads(row) for row in rows], 2):
+            if same_wording(a["text"], b["text"]):
+                close.append((a["msg_id"], b["msg_id"]))
+    assert close == [("S1-0044", "S1-0071")]  # S1-0071 là "[Chia se lai]" của S1-0044

@@ -148,6 +148,64 @@ bộ kiểm thử. Số "đã đo" lấy từ phiên đối chiếu độc lập
 - Hàng đợi chính giữ `sort_key` của F11 (`backend/src/cuunan/triage/scoring.py:274-279`). Danh sách cần gọi lại là điểm
   cuối riêng `GET /api/callback-queue` (mới).
 
+## R-11. Tin chép sửa vài chữ (01/01/2027)
+
+- **Hiện trạng trước khi sửa**: dấu vân tay (R-08) chỉ bắt tin trùng từng chữ. Một người có ba SIM gửi một bài, mỗi lần đổi
+  hai ba chữ, được tính là ba người quan sát độc lập và không có nhãn đồng loạt.
+- **Cơ sở**: Dong, Berti-Équille và Srivastava (2009) chỉ ra rằng đếm số nguồn để tìm điều đúng sẽ sai khi nguồn chép của
+  nhau, nên phải xét sự phụ thuộc giữa các nguồn trước khi đếm. Broder (1997) định nghĩa độ giống của hai văn bản là tỷ lệ
+  chung giữa hai tập cụm từ liền nhau; định nghĩa này chịu được đổi chữ, thêm đầu đuôi và đảo đoạn.
+- **Chọn**: trong CÙNG một sự vụ, hai tin là một bài chép khi đủ bốn điều: mỗi tin từ 20 từ (bằng `COPY_WORDS` của F09);
+  cùng mọi con số; không nêu hai người khác nhau; độ giống trên các cặp từ liền nhau từ 0,6. Tin chép mang dấu vân tay của
+  tin gốc, nên cách đếm, lý do `trung_chu` và nhãn đồng loạt giữ nguyên, không thêm trường nào.
+- **Vì sao không chỉ dùng ngưỡng giống nhau**: hai hộ cạnh nhau tả cùng cảnh ngập bằng câu ngắn giống nhau tới 0,81
+  (`eval/cases/cap-ho.yaml`). Chỉ dùng ngưỡng 0,6 thì 32 trên 52 cặp hai hộ của tập này bị coi là chép; đủ bốn điều thì 0 trên 52.
+- **Số đo** (quy tắc, không mô hình; tin tổng hợp; S2 và S4 không mở):
+
+| Đo gì | Trước | Sau |
+|---|---|---|
+| Nhận ra bản sửa 1 chữ, 2 chữ, 3 chữ (216 tin dài của S1, S3, S5) | 3%, 0%, 0% | 100%, 99%, 92% |
+| Nhận ra bản thêm đầu đuôi, đảo vế câu | 0%, 0% | 100%, 99% |
+| Số nguồn trung bình khi một tin thật bị chép ba lần từ ba số lạ (27 sự vụ S1) | 3,48 | 0,48 |
+| C tăng trung bình trong 27 sự vụ đó | 0,287 | 0,031 |
+| Trong đó có nhãn đồng loạt | 0 | 21 |
+| Sự vụ đổi C, số nguồn hay mức khi phát lại S1, S3, S5 (187 sự vụ) | – | 0 |
+
+- **Tập viết sau, đo một lần sau khi chốt ngưỡng** (`cap-ho-kiem.yaml`, `cap-ho-kiem-2.yaml`): 0 trên 40 cặp hai hộ bị coi
+  là chép; với 0 lỗi trên 40, cận trên 95% là khoảng 7,5% (quy tắc số ba, Hanley và Lippman-Hand 1983). Hai cặp chia sẻ lại
+  trong hai tập đều được nhận ra.
+- **Giá phải trả**: một phép so khoảng 0,6 ms; mỗi tin so tối đa 50 nội dung khác nhau trong sự vụ.
+- **Nhầm thì sao**: hai nhân chứng thật viết gần giống hệt nhau bị tính là một. C thấp đi tối đa 0,30, mức không bị hạ
+  (POL-005), và C thấp chỉ đẩy ca về người duyệt.
+- **Chưa bắt được**: bản chép viết lại hẳn bằng lời khác, đổi số người, đổi tên người, hoặc tin dưới 20 từ.
+
+## R-12. Trọng số đặt tay của C có bền không (01/01/2027)
+
+- **Câu hỏi**: sáu trọng số của C do người đặt, chưa học từ dữ liệu. Lệch một chút thì kết quả có đổi nhiều không?
+- **Cơ sở**: Dawes (1979) cho thấy mô hình tuyến tính có trọng số đặt tay hoặc bằng nhau vẫn dự đoán bền, với điều kiện các
+  biến đầu vào được chọn đúng. Bài đó nói về dự đoán nói chung, không chứng minh C đúng; phần dưới đo riêng cho C.
+- **Cách đo**: nhân mỗi trọng số với một số ngẫu nhiên đều trong khoảng ±q, 4.000 lần cho mỗi q, trên 187 sự vụ của S1, S3, S5.
+
+| Lay mỗi trọng số | Sự vụ đổi phía ngưỡng 0,25 | Đổi bậc Thấp, Vừa, Cao trên màn hình | Kendall tau với thứ tự gốc |
+|---|---|---|---|
+| ±10% | 0,48% | 1,06% | 0,993 |
+| ±20% | 0,76% | 1,32% | 0,980 |
+| ±30% | 2,35% | 3,65% | 0,973 |
+| ±50% | 11,34% | 12,71% | 0,944 |
+
+- **Kết luận**: lệch tới 20% gần như không đổi gì. C chỉ tác động tới mức qua một ngưỡng 0,25 và chỉ theo hướng đưa ca về
+  người duyệt; 8 ca P1 có C dưới ngưỡng vẫn là P1. Không đổi trọng số nào.
+- **Điểm nằm sát ngưỡng**: có vùng ngập quan trắc, tin nhất quán, gọi lại được trả lời "sai thông tin" thì C đúng bằng 0,25. Ca này
+  không lọt: kết quả gọi lại đó tự đưa sự vụ đang chờ điều động về `REVIEW`.
+- **Giới hạn**: ba kịch bản đều tổng hợp và chỉ có 8 tổ hợp thành phần khác nhau. Phép đo nói C bền, không nói C đúng.
+
+### Nguồn của R-11 và R-12
+
+- X. L. Dong, L. Berti-Équille, D. Srivastava. Integrating conflicting data: the role of source dependence. PVLDB 2(1), 550–561, 2009. https://doi.org/10.14778/1687627.1687690
+- A. Z. Broder. On the resemblance and containment of documents. Compression and Complexity of Sequences, 21–29, 1997. https://doi.org/10.1109/SEQUEN.1997.666900
+- R. M. Dawes. The robust beauty of improper linear models in decision making. American Psychologist 34(7), 571–582, 1979. https://doi.org/10.1037/0003-066X.34.7.571
+- J. A. Hanley, A. Lippman-Hand. If nothing goes wrong, is everything all right? Interpreting zero numerators. JAMA 249(13), 1743–1745, 1983. https://doi.org/10.1001/jama.1983.03330370053031
+
 ## Câu hỏi cho trưởng nhóm (kèm giả định mặc định)
 
 1. Có thêm đường chuyển `TRIAGED → CONFIRMED` (F01) hay dùng nhãn xác minh tách riêng? Mặc định: nhãn tách riêng, không

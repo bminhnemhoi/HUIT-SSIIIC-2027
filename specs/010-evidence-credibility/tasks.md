@@ -149,6 +149,7 @@ GĐ1.
 
 - [x] T023 [US5] [GĐ1] [Vai C] [~3h] Khóa người quan sát gốc từ contact_ref và dấu vân tay văn bản của F06 (F06 T034), phân loại nguồn trực tiếp, gián tiếp, không tính kèm lý do; giới hạn thành phần nguồn ở mức hai nguồn khi chỉ có nguồn gián tiếp — backend/src/cuunan/fusion/sources.py (mới) — DoD: T021 xanh; T019 vẫn xanh; bản ghi TRIAGE có số nguồn trực tiếp, gián tiếp — bằng chứng: backend/src/cuunan/fusion/sources.py (tally_sources, RELATIVE_ONLY_CAP); dòng TRIAGE có "sources"; dấu vân tay chỉ lấy cho tin từ 6 từ trở lên để tin ngắn kiểu "cứu với" không bị tính là một người (24/12/2026, Claude cho Hiếu, chờ rà)
 - [x] T024 [US5] [GĐ1] [Vai C] [~2h] Nhãn đồng loạt: hai tham số cấu hình credibility_burst_min_numbers bằng 3 và credibility_burst_window_minutes bằng 10, cờ SourceFlag, một bản ghi nhật ký mỗi cờ — backend/src/cuunan/fusion/sources.py, backend/src/cuunan/config.py, backend/env.example — DoD: T022 xanh; cờ không có trường mức hay trạng thái — bằng chứng: backend/src/cuunan/service/center.py::_flag_sources, config credibility_burst_*; hành động SOURCE_FLAG trong danh mục sổ F02; backend/tests/test_sources.py::test_split_keeps_the_burst_label (24/12/2026, Claude cho Hiếu, chờ rà)
+- [x] T052 [US5] [GĐ1] [Vai C] [~2h] Tin chép sửa vài chữ trong cùng sự vụ không thành nguồn mới: độ giống Broder trên các cặp từ liền nhau, chặn khi khác con số hay khác tên người — backend/src/cuunan/fusion/sources.py, backend/src/cuunan/service/center.py — DoD: backend/tests/test_sources.py xanh; phát lại S1, S3, S5 không đổi C, số nguồn hay mức của sự vụ nào (research.md R-11) — bằng chứng: backend/tests/test_sources.py::test_a_copy_with_a_few_words_changed_adds_no_source — Cập nhật 01/01/2027 (Claude, Minh chưa rà)
 - [x] T025 [US5] [GĐ1] [Vai E] [~2h] Định nghĩa trường nhãn observer_id và source_kind (tùy chọn) cho tin kịch bản; bộ kiểm kịch bản chấp nhận trường; chuyển định nghĩa cho F04 và F24 để S2 có nhãn — data/tools/check_scenario.py — DoD: python data/tools/check_scenario.py data/scenarios/S1-dong-dak-lak-2025-11 vẫn sạch; data-model.md mục 6 khớp với bộ kiểm — bằng chứng: data/tools/check_scenario.py::_check_source_labels; backend/tests/test_scenario_files.py::test_source_labels_are_optional_and_checked (24/12/2026, Claude cho Hiếu, chờ rà)
 
 **Điểm dừng**: đo được SC-005, SC-006 khi S2 có nhãn.
@@ -286,8 +287,9 @@ này. Việc bị cắt theo thứ tự ở trên sẽ được thêm vào đầ
 - T049 · Vai B · ~0.5h · kiểm che ghi chú gọi lại sau F02 (tuần 4)
 - T050 · Vai D · ~3h · kiểm thử đầu cuối nhãn xác minh (tuần 4)
 - T051 · Vai A · ~0.5h · khai báo AI phần GĐ1 và ghi công dữ liệu (tuần 4)
+- T052 · Vai C · ~2h · tin chép sửa vài chữ không thành nguồn mới (tuần 4)
 
-Tổng GĐ1 45,5h.
+Tổng GĐ1 47,5h.
 
 ## Ma trận kịch bản chấp nhận → kiểm thử (CC-11)
 
@@ -314,6 +316,7 @@ Tổng GĐ1 45,5h.
 | AC-F10-19 | `backend/tests/test_center_flow.py::test_number_with_false_history_flagged_not_blocked` (đã có) | T038, T043 |
 | AC-F10-20 | `backend/tests/test_api.py::test_callback_queue_order` (đã có) | T039, T044, T045 |
 | AC-F10-21 | `backend/tests/test_center_flow.py::test_pin_location_refreshes_flood_evidence` (đã có) | T028, T034 |
+| AC-F10-22 | `backend/tests/test_sources.py::test_a_copy_with_a_few_words_changed_adds_no_source` (đã có) | T052 |
 
 ## Phụ thuộc và thứ tự thực hiện (Dependencies & Execution Order)
 
