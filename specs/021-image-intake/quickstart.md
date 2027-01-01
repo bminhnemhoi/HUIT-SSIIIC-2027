@@ -40,7 +40,8 @@ Mong đợi sau khi xong các task GĐ1:
 ## 2. Kiểm giấy phép phụ thuộc (ở gốc repo)
 
 ```bash
-python tools/check_licenses.py
+uv export --project backend --no-dev --all-extras --frozen --no-hashes --no-emit-project > req.txt   # như ci.yml; xong thì xóa
+uv run --project backend python tools/check_licenses.py python --only req.txt
 ```
 
 Mong đợi: Pillow được xếp `ok` (MIT-CMU); không gói nào bị cấm.
@@ -64,8 +65,9 @@ uv run cuunan-replay --provider ollama    # phát lại với LLM cục bộ
 PROMPTFOO_PYTHON=backend/.venv/Scripts/python.exe npx promptfoo@0.127.0 eval -c eval/promptfooconfig.yaml   # ở gốc repo; gồm eval/cases/image.yaml
 ```
 
-- Cả hai ca `mai-nha-khong-nguoi` và `mo-ta-anh-mai-nha` chạy được từ 02/01/2027 (bộ ảnh phát triển ở `data/media/dev/`). Máy không có
-  mô hình đọc ảnh thì hai ca ghi "BỎ QUA" kèm lý do.
+- promptfoo 0.127.0 đòi Node từ 22.22.2 trở lên; bản thấp hơn thì lệnh dừng ngay.
+- Hai ca ảnh `mai-nha-khong-nguoi` và `mo-ta-anh-mai-nha` đạt với `gemma4:e4b` ngày 02/01/2027. Máy không có mô hình đọc ảnh thì hai ca
+  ghi "BỎ QUA" kèm lý do.
 - Đo tốc độ và bộ nhớ trên máy sẽ dùng ở buổi trình bày, khi không có việc nặng nào khác:
 
   ```bash
@@ -105,7 +107,7 @@ Kiểm tay:
    - nhãn chế độ `OFFLINE`.
 3. Gửi lại đúng ảnh đó từ số 0900000124, với tin ở thôn Mỹ Xuân. Hai sự vụ không gộp; cả hai hiện liên kết "ảnh trùng
    với sự vụ …".
-4. Gửi một ảnh có khung chụp màn hình. Có cờ "có thể là ảnh đăng lại". Sự vụ vẫn ở hàng đợi, không vào `REJECTED`.
+4. Gửi một ảnh có khung chụp màn hình (`data/media/dev/images/dl-04-chup-man-hinh.jpg`). Có cờ "có thể là ảnh đăng lại". Sự vụ vẫn ở hàng đợi, không vào `REJECTED`.
 5. Ghi kết luận "ảnh cũ hoặc nơi khác" cho cờ. Nhật ký có đúng một bản ghi `IMAGE:FLAG_REVIEWED`. Mức và trạng thái
    không đổi.
 6. Tắt Ollama rồi gửi tin kèm ảnh. Tin vẫn có mã phiếu và mức. Ảnh vào "chưa mô tả được ảnh". Hàng đợi vẫn cuộn và lọc

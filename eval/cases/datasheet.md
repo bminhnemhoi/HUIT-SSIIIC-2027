@@ -111,7 +111,7 @@ Tài liệu mô tả từng tệp YAML trong `eval/cases/` theo yêu cầu gói 
 - **Trạng thái rà nhãn**: Kỳ vọng do tác giả ca đặt; chưa rà độc lập hai người.
 - **Vai trò trong đánh giá**: **`phat-trien`** (khai trong `eval/cases/manifest.yaml`). Không dùng làm số giữ riêng.
 - **Giấy phép**: CC BY 4.0.
-- **Giới hạn**: Chưa chạy với mô hình đọc ảnh nào. Hai ca không đo được chất lượng mô tả ảnh; việc đo là của `eval/image_eval.py`.
+- **Giới hạn**: Chạy lần đầu với mô hình thật ngày 02/01/2027: `gemma4:e4b`, cả hai ca đạt. Hai ca không đo được chất lượng mô tả ảnh; việc đo là của `eval/image_eval.py`.
 
 ---
 

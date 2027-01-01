@@ -215,7 +215,14 @@ nhãn `rules`. Không luật nào đổi mức.
 | IMG-R2 | có số người ≥ 2 | `people_visible` = 0 và `confidence` ≥ 0,7 | `khong_khop_loi_ke` |
 | IMG-R3 | — | hai ảnh cùng tin, một `khong_thay_nuoc`, một `ngap_toi_mai` | `anh_cung_tin_khong_khop` |
 | IMG-L1 | chưa luật tính mạng nào kích hoạt | `on_roof` = có, hoặc `water_level` ∈ {`ngang_nguc_tro_len`, `ngap_toi_mai`} và `people_visible` ≥ 1 | `dau_hieu_tinh_mang_trong_anh` |
+| IMG-K1 (thêm 02/01/2027, chờ chủ spec xác nhận) | — | không dùng bản quan sát: tệp ảnh nằm trong khung nền trơn có mép thẳng, và mô hình chưa nói dấu hiệu đăng lại nào | `co_the_dang_lai` |
 
+- **Vì sao có IMG-K1**: mô hình bỏ sót cả hai ảnh chụp màn hình của bộ phát triển, và buổi chạy tay quickstart bước 5 mục 4 không ra
+  cờ (AC-F21-08). Khung nền trơn là dấu hiệu tính được, nên luật báo được cả khi mô hình tắt.
+- **Cẩn thận với ảnh thật của người kẹt trong đêm**: chỉ xét "hàng trên cùng và dưới cùng trơn" thì ảnh soi đèn pin và ảnh cháy sáng cũng
+  bị coi là khung. Luật đòi thêm mép sắc: qua mép, ít nhất 50% `[Mục tiêu]` điểm ảnh của hàng cùng lúc thôi là màu nền, ở cả mép trên
+  lẫn mép dưới. Đo trên ảnh biến đổi từ 32 cảnh gốc của bộ phát triển: bắt 256/256 ảnh đặt trong trang nền trắng, xám, đen; nhầm
+  0/576 ảnh soi đèn pin, cháy sáng, thiếu sáng (cao nhất 32%). Chưa thử trên ảnh điện thoại thật.
 - Ngưỡng `confidence` 0,7 là `[Mục tiêu]`, chỉnh trên bộ phát triển.
 - Luật thiên về báo nhiều: ảnh không khớp chỉ là cờ, nên báo nhầm rẻ hơn bỏ sót.
 - Cờ IMG-L1 đứng đầu danh sách cờ mở. Nó không gọi `_retriage`, vì lỗi tự hạ P1 chưa sửa (F11). Ngay cả khi lỗi đó đã
