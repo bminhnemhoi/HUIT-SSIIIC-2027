@@ -3,6 +3,7 @@
 /** Bảng "Thiên tai hôm nay": bốn dòng, bấm dòng nào thì lớp đó hiện hoặc ẩn trên bản đồ. */
 import { CloudRainIcon, TornadoIcon, WavesIcon, WavesLadderIcon, XIcon } from "lucide-react";
 import { DOCK_LEFT, DOCK_SHEET } from "@/components/shell/console-shell";
+import { WeatherCredit } from "@/components/vnmap/credits";
 import { cn } from "@/lib/utils";
 import { TOKENS } from "@/design/tokens";
 import type { HazardKind, HazardRow } from "./hazard-data";
@@ -26,6 +27,7 @@ type Lines = {
 /** Bốn dòng ngập, mưa, sông, bão cùng chú giải; dùng cho cả màn một phường và màn cả nước. */
 export function HazardLines({ rows, on, state, onToggle, onRetry, masked = true, onMask }: Lines) {
   const flood = rows.find((r) => r.kind === "flood");
+  const copernicusYear = rows.find((r) => r.year)?.year;
   return (
     <>
       {state === "loading" ? (
@@ -86,6 +88,11 @@ export function HazardLines({ rows, on, state, onToggle, onRetry, masked = true,
             </ul>
           )}
           {state === "cached" && <p className="text-ui-xs text-ink-soft">Đang dùng bản lưu, có thể đã cũ.</p>}
+          {/* F28 T074: hai câu nguồn bắt buộc, giữ nguyên văn tiếng Anh. */}
+          <p className="text-ui-xs text-ink-soft">
+            <WeatherCredit className="underline underline-offset-2 hover:text-ink" />
+            {copernicusYear && <span lang="en">. Contains modified Copernicus Emergency Management Service information {copernicusYear}</span>}.
+          </p>
         </>
       )}
     </>

@@ -24,6 +24,14 @@ test("toan canh 3d: canh hien, demo bam moi chay va bo qua duoc", async ({ page 
   });
   expect(covered).toBe(0);
 
+  // F28 T074: hộp Nguồn dữ liệu nêu ESA WorldCover (lớp ruộng) và nằm trọn trong màn hình.
+  await page.getByRole("button", { name: "Nguồn dữ liệu" }).click();
+  const sources = page.getByRole("dialog", { name: "Nguồn dữ liệu" });
+  await expect(sources).toContainText("© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium");
+  await expect(sources.getByText("ESA WorldCover project 2021")).toBeInViewport({ ratio: 1 });
+  await page.getByRole("button", { name: "Nguồn dữ liệu" }).click();
+  await expect(sources).toHaveCount(0);
+
   // Mục menu "Diễn tập" luôn có; nhãn của demo đi cùng nút Bỏ qua.
   const demo = page.locator("div").filter({ has: page.getByRole("button", { name: "Bỏ qua" }) }).last();
   await expect(demo).toHaveCount(0);
@@ -102,6 +110,9 @@ test("toan canh 3d: thien tai hom nay thay bang lu cu va noi ro cho chua co du l
   await expect(panel).toContainText("4,8 km² có nước ngập");
   await expect(panel).toContainText("Không có bão gần Việt Nam");
   await expect(panel).toContainText("Đang dùng bản lưu");
+  // F28 T074: hai câu nguồn bắt buộc đứng ngay dưới số liệu, liên kết bấm được.
+  await expect(panel.getByRole("link", { name: "Weather data by Open-Meteo.com" })).toHaveAttribute("href", "https://open-meteo.com/");
+  await expect(panel).toContainText(`Contains modified Copernicus Emergency Management Service information ${new Date(Date.parse(got) + 7 * 3600_000).getUTCFullYear()}`);
   await expect(page.getByText("nhà trong vùng ngập")).toHaveCount(0);
   await expect(panel.getByRole("button", { name: /Sông/ })).toBeDisabled();
   await expect(panel.getByRole("button", { name: /Sông/ })).toContainText("Chưa có dữ liệu");

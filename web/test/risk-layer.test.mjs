@@ -1,7 +1,7 @@
 // F22 T008, T023: nội dung cửa sổ chi tiết của một xã và thang bậc của lớp nguy cơ. Chạy: pnpm test.
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { communeTitleVi, readRiskProps, riskDetail, riskLayers, riskPaint } from "@/components/map/risk-layer";
+import { communeTitleVi, readRiskProps, riskAttribution, riskDetail, riskLayers, riskPaint } from "@/components/map/risk-layer";
 import { riskRejectedVi } from "@/lib/vocab-ban-do";
 
 const commune = { commune_code: "22276", commune_name: "Xã Hòa Thịnh", old_names: ["Xã Hòa Thịnh, huyện Tây Hòa"] };
@@ -17,6 +17,12 @@ const illustrative = {
 const computedLayer = { ...illustrative, kind: "da_tinh", attribution: "Ghi công nguồn mưa" };
 const computedProps = { ...commune, band: "cao", p: 0.55, p_kind: "xap_xi", e: 0.8, n: 3, raw: 1.76, score: 1, capped: true, no_data: false };
 const text = (d) => [d.title, ...d.rows.flat(), ...d.notes].join("\n");
+
+test("góc bản đồ ghi công đa giác xã của OCHA ở cả hai loại lớp (CC BY-IGO 3.0, F28 T053)", () => {
+  for (const kind of ["minh_hoa", "da_tinh"]) {
+    assert.match(riskAttribution(kind), /^Nguy cơ theo xã: .* · Ranh giới: OCHA, Cục Đo đạc, Bản đồ và Thông tin địa lý Việt Nam \(CC BY-IGO 3\.0\)$/);
+  }
+});
 
 describe("cửa sổ chi tiết", () => {
   test("lớp minh họa: tên mới kèm tên cũ, mức, thời điểm có năm, nhãn cached, không nói an toàn", () => {

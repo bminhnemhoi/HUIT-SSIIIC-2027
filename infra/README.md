@@ -77,7 +77,7 @@ Không đặt dòng này vào tệp được commit.
 
 ## CI và bước bắt buộc
 
-`.github/required-checks.txt` liệt kê tên hiển thị của bốn job trong `.github/workflows/ci.yml` phải xanh trước khi gộp vào
+`.github/required-checks.txt` liệt kê tên hiển thị của bảy job trong `.github/workflows/ci.yml` phải xanh trước khi gộp vào
 `feat/khung-du-an` (F27 AC-F27-09); `backend/tests/test_infra_config.py::test_required_checks_match_ci_jobs` kiểm danh sách
 khớp tên job. Tệp này không tự bật gì: bảo vệ nhánh do quản trị kho cài. Kiểm bảo vệ đang bật:
 

@@ -8,6 +8,7 @@ import { TOKENS } from "@/design/tokens";
 import type { CommuneRiskLayer, CommuneRiskProps, RiskBand } from "@/lib/api/queries-ban-do";
 import { fmtNum } from "@/lib/format";
 import {
+  COMMUNE_SHAPE_SOURCE_VI,
   RISK_ATTRIBUTION_VI,
   RISK_BAND_VI,
   RISK_NO_REPORT_VI,
@@ -188,5 +189,5 @@ export function riskPopup(d: RiskDetail): HTMLElement {
 }
 
 export function riskAttribution(kind: CommuneRiskLayer["kind"]): string {
-  return RISK_ATTRIBUTION_VI[kind === "da_tinh" ? "da_tinh" : "minh_hoa"];
+  return `${RISK_ATTRIBUTION_VI[kind === "da_tinh" ? "da_tinh" : "minh_hoa"]} · ${COMMUNE_SHAPE_SOURCE_VI}`;
 }

@@ -37,7 +37,8 @@ DOCKERFILES = [API_DOCKERFILE, WEB_DOCKERFILE, INFRA / "db" / "Dockerfile"]
 CI = ROOT / ".github" / "workflows" / "ci.yml"
 GITLEAKS = ROOT / ".gitleaks.toml"
 REQUIRED_CHECKS = ROOT / ".github" / "required-checks.txt"
-GD0_REQUIRED_JOBS = ("backend", "licenses", "web", "secrets")  # contracts/ci-required-checks.md của F27
+# contracts/ci-required-checks.md của F27: bốn job GĐ0 (T022), ba job GĐ1 (T054)
+REQUIRED_JOBS = ("backend", "licenses", "web", "secrets", "eval", "e2e", "specs")
 
 
 def _yaml(path: Path) -> dict:
@@ -274,7 +275,22 @@ def test_required_checks_match_ci_jobs():
     ]
     assert len(lines) == len(set(lines)), "tên lặp lại"
     assert [line for line in lines if names.count(line) != 1] == []  # mỗi dòng khớp đúng một job
-    assert {jobs[j]["name"] for j in GD0_REQUIRED_JOBS} <= set(lines)
+    assert {jobs[j]["name"] for j in REQUIRED_JOBS} == set(lines)
+    # Việc chia theo ma trận sinh ra nhiều tên trên GitHub, tên ghi trong tệp sẽ không bao giờ có kết quả và PR kẹt mãi.
+    assert [j for j in REQUIRED_JOBS if "strategy" in jobs[j]] == []
+
+
+def test_required_gate_jobs_turn_red_with_their_parts():
+    """``backend`` và ``e2e`` gộp các phần: luôn chạy (GitHub coi việc bị bỏ qua là đạt) và đỏ khi một phần không đạt."""
+    jobs = _yaml(CI)["jobs"]
+    gates = {j: jobs[j] for j in REQUIRED_JOBS if "needs" in jobs[j]}
+    assert set(gates) == {"backend", "e2e"}
+    for job in gates.values():
+        assert job["if"] == "${{ !cancelled() }}"
+        for need in job["needs"]:
+            assert f'[ "${{{{ needs.{need}.result }}}}" = success ]' in job["steps"][0]["run"]
+    skips = [s for s in jobs["e2e-parts"]["steps"] if "report-skips.mjs" in s.get("run", "")]
+    assert [s["if"] for s in skips] == ["${{ !cancelled() }}"]
 
 
 # ------------------------------------------------------------------ AC-F27-10: quét bí mật

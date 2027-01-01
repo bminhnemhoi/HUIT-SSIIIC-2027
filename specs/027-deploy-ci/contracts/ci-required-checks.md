@@ -15,7 +15,9 @@ vào `main` và `workflow_dispatch`, quyền `contents: read`, không dùng bí 
 
 Cập nhật 31/12/2026: `pytest` chạy khoảng 30 phút trên một máy nên job `backend` được chia. `backend-lint` chạy ruff, pyright, bộ
 kiểm kịch bản và phát lại S1; `backend-tests` chạy `pytest` theo bốn phần tệp; `backend` giữ nguyên tên hiển thị trong danh sách bắt
-buộc, gộp độ phủ và đỏ khi một phần đỏ. Job `e2e` chia ba phần (`--shard`).
+buộc, gộp độ phủ và đỏ khi một phần đỏ. Kiểm thử trình duyệt cũng vậy: `e2e-parts` chạy ba phần (`--shard`), `e2e` mang tên trong
+danh sách bắt buộc và đỏ khi một phần không đạt. Tệp danh sách đã đủ bảy tên của T054; `test_required_checks_match_ci_jobs` cấm ghi tên
+job chia theo ma trận vì GitHub không bao giờ báo kết quả cho tên đó.
 
 Kiểm thử mới của F27 (`test_infra_config.py`, `test_llm_cache.py`, `test_deploy_smoke.py`, `test_e2e_slice.py`,
 `test_reset_state.py`, thêm ca ở `test_check_licenses.py`) chạy trong job `backend` qua `pytest`, không cần job mới.
