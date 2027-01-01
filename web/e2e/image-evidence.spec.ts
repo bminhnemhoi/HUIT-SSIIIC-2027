@@ -99,6 +99,13 @@ test("bản quan sát bằng tiếng Việt, có câu cảnh báo và nhãn ngu�
   await expect(card.getByText("Trùng ảnh của sự vụ khác")).toBeVisible();
   // Không mã nào của máy chủ lọt ra màn hình
   expect(await card.innerText()).not.toMatch(/[a-z]+_[a-z]+/);
+  // Hai sự vụ chỉ nối với nhau bằng liên kết, không tự gộp (AC-F21-09); cờ ở sự vụ này dẫn tới đúng sự vụ kia, và ngược lại
+  const twin = card.getByRole("link", { name: "Mở sự vụ có ảnh trùng" });
+  await expect(twin).toHaveAttribute("href", `/?id=${first}`);
+  await twin.click();
+  await expect(page.locator(`#q-${first}`)).toHaveAttribute("aria-selected", "true");
+  await page.getByRole("tab", { name: /^Bằng chứng/ }).click();
+  await expect(page.getByRole("link", { name: "Mở sự vụ có ảnh trùng" })).toHaveAttribute("href", `/?id=${second}`);
 });
 
 test("người khác vừa ghi kết luận: nói rõ và hiện kết luận đó", async ({ page, request }) => {

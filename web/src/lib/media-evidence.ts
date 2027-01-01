@@ -13,6 +13,8 @@ export interface ImageFlag {
   conclusion: string | null;
   note: string | null;
   reviewed_role: string | null;
+  /** Sự vụ kia có ảnh trùng, với cờ `trung_anh_su_vu_khac` và `co_the_dang_lai`. */
+  related_incident_id?: string | null;
 }
 
 export interface ImageObservation {
