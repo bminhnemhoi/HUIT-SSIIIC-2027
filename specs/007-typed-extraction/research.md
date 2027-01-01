@@ -209,6 +209,33 @@ chuyển mọi tin có từ "ghe", "cây đổ" cho người trực (hàng chờ
 
 So mã cũ và mới trên 3.669 tin phát triển (16 bộ ca cùng S1, S3, S5; không mở tập giữ riêng hay các tập kiểm chấm một lần): **một tin đổi mức**, từ chờ người lên P1, đúng nhãn: lời người gọi của S1-0043 kể trong tin thoại (`eval/cases/ban-ghi-cuoc-goi.yaml`, trước đó ghi là lỗi đã biết). Các tập hiện có gần như không có tin kể kiểu này, nên chưa có số nào về tần suất của nó. Kiểm thử: `backend/tests/test_casual_typing.py`, `backend/tests/test_rules_cannot_move.py`.
 
+**Bổ sung lần hai 02/01/2027 (`rules-2027.01.02.4`, Claude, Minh chưa rà).** Thử mỗi câu theo hai trật tự từ thì lộ ra một lỗ hổng chung: "không thoát ra được" là P1 mà "thoát ra không được" chỉ P2, "không ra ngoài được" là P1 mà "ra ngoài không được" là P3. 12 trong 25 cặp câu cho hai mức khác nhau.
+
+- Nay tin được đưa về trật tự "không … được" một lần trước khi các luật đọc (`backend/src/cuunan/extraction/word_order.py`): "ra không được", "thoát không nổi", "không thể thoát ra", "không cách nào ra", "ra không kịp", "hết thở được". Chỉ áp cho chuyện thoát thân, đi viện, liên lạc và thở; chủ ngữ là xe, ghe, con vật thì để nguyên. Mỗi tin tốn thêm khoảng 0,4 ms.
+- Thêm các cách kể "nước phủ nóc", "mấp mé mái", "cháu không thấy đâu, nước cuốn", "thở khó lắm", "phải có người cõng", "dậy không nổi".
+- Bớt báo động giả do trùng dạng gấp: "nước cuốn chậu cây" (chậu, cháu), "bè cá" (bè, bé), "bờ kè" (bờ, bố), và việc chằng chống nhà ("phủ bạt lên mái", "chất bao cát lên mái").
+
+So trên cùng 3.669 tin phát triển, tính cả lần bổ sung trước: hai tin đổi mức, đều từ chờ người lên P1 (một tin có nhãn và đúng nhãn; một tin không có nhãn, kể cụ bà 70 tuổi một mình, "dậy không nổi"). Trên S1 các chỉ số mức ưu tiên giữ nguyên; độ chính xác của nhóm dễ tổn thương giảm từ 0,908 xuống 0,896 vì S1-0030 ("ông già 81 tuổi đi không nổi") nay có thêm dấu không tự di chuyển, trong khi nhãn chỉ ghi người già. Giữ cách đọc mới vì dấu này quyết định việc cử người khiêng. Kiểm thử: `backend/tests/test_word_order.py`, `backend/tests/test_rules_cannot_move.py`, `backend/tests/test_rules_swept_and_roof.py`; các câu trong đó do Claude viết cùng lúc với luật nên không đo được độ chính xác trên tin thật.
+
+**Cách gõ không đổi nghĩa thì mức không được đổi.** Từ lỗ hổng trật tự từ, đội viết lại mọi tin phát triển theo 11 thói quen nhắn tin rồi so mức của tin với chính nó lúc chưa viết lại (`eval/robustness.py --habits`, 24 tệp ca, 3.426 tin, chỉ quy tắc). Trước và sau khi sửa:
+
+| Thói quen | Tin P1 rơi xuống P2, P3: trước → sau | Tin không P1 bị đẩy lên P1: trước → sau |
+|---|---|---|
+| Gạch ngang thay dấu câu | 52 → 1 (trên 1.553) | 19 → 1 (trên 1.400) |
+| Địa chỉ có dấu đứng trước lời không dấu | 94 → 39 (trên 1.918) | 59 → 58 (trên 1.508) |
+| Thêm lời cảm ơn viết liền | 17 → 1 (trên 1.918) | 14 → 5 (trên 1.508) |
+| "Chẳng" thay "không" | 13 → 2 (trên 488) | 7 → 0 (trên 376) |
+| Thêm lời chào | 10 → 1 (trên 1.918) | 7 → 6 (trên 1.508) |
+| Thêm biểu tượng | 6 → 0 (trên 1.918) | 3 → 0 (trên 1.508) |
+| Thêm số điện thoại viết liền | 4 → 1 (trên 1.918) | 0 → 0 (trên 1.508) |
+| Xuống dòng thay dấu câu | 3 → 1 (trên 1.555) | 12 → 0 (trên 1.405) |
+| Bỏ hết dấu câu, chữ thường | 69 → 54 (trên 1.755) | 25 → 25 (trên 1.461) |
+
+- `backend/src/cuunan/extraction/chat_layout.py` đưa dấu ngắt kiểu nhắn tin về dấu câu thường, đọc "chẳng" như "không", và xét "gõ có dấu hay không" theo từng vế thay vì cả tin. 39 tin còn rơi ở dòng địa chỉ có dấu là những tin đã rơi khi gõ không dấu.
+- Tin dài không có dấu câu nào được đọc thêm một lượt với dấu ngắt đoán. Lượt này không tự xếp P1, chỉ chuyển người trực: thử cho nó tự xếp thì 1.062 tin thường có thêm 8 tin lên P1 sai.
+- Còn yếu: 54 trên 1.755 tin P1 (3,1%) rơi khi viết liền không dấu câu, phần lớn là tin hết thuốc; 39 trên 1.918 (2,0%) rơi khi gõ không dấu.
+- Đây là tập phát triển và các phép viết lại do máy làm, nên số này chỉ để tìm lỗi, không phải kết quả đánh giá. Kiểm thử: `backend/tests/test_same_meaning.py`, `backend/tests/test_robustness.py`.
+
 ## R-10. Ca cấp cứu kể bằng lời thường ngày và người đọc thứ hai (25/12/2026, Claude, Minh chưa rà)
 
 **Vấn đề**: người dân ít khi viết "cấp cứu". Họ viết "bố em méo miệng, tay phải nhấc không lên", "vợ em vỡ ối rồi". Với 58 câu như vậy, bản

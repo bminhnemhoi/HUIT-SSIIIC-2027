@@ -345,9 +345,9 @@ Hiện có một bảng chỉ đọc: mỗi xã một hàng, bao nhiêu sự v�
 
 ### 48. Người hoảng loạn gõ sai, gõ tắt, không dấu thì máy có hiểu không?
 
-Đội đo riêng việc này: lấy từng tin, bỏ dấu, đổi sang kiểu gõ tắt, làm cả hai, rồi xem có P1 nào rơi xuống mức thấp chỉ vì cách gõ. Trên S1 không có tin nào. Đó là tập đội dùng để chỉnh luật, nên không có nghĩa là hiểu mọi kiểu gõ; câu nói theo cách lạ vẫn có thể lọt (câu 39).
+Đội đo riêng việc này: lấy từng tin, bỏ dấu, đổi sang kiểu gõ tắt, làm cả hai, rồi xem có P1 nào rơi xuống mức thấp chỉ vì cách gõ. Trên S1 không có tin nào. Trên 3.426 tin phát triển viết lại theo 11 thói quen nhắn tin, gạch ngang, biểu tượng, lời cảm ơn hay xuống dòng chỉ làm lệch nhiều nhất hai tin mỗi kiểu. Hai kiểu còn yếu: viết liền không dấu câu (3,1% tin P1 rơi xuống mức thấp) và gõ không dấu (2,0%). Đó là tập đội dùng để chỉnh luật, nên không có nghĩa là hiểu mọi kiểu gõ; câu nói theo cách lạ vẫn có thể lọt (câu 39).
 
-**Bằng chứng:** `eval/robustness.py`; `specs/007-typed-extraction/research.md` R-09 (24/12/2026, mã ở `7f9bdbf9`, chỉ quy tắc, 57 trên 77 tin thật sự đổi chữ); `backend/tests/test_robustness.py`, `test_casual_typing.py`.
+**Bằng chứng:** `eval/robustness.py`, chạy thêm `--habits` cho 11 thói quen; `specs/007-typed-extraction/research.md` R-09 (S1: 24/12/2026, mã ở `7f9bdbf9`, chỉ quy tắc, 57 trên 77 tin thật sự đổi chữ; thói quen nhắn tin: 02/01/2027, `rules-2027.01.02.4`); `backend/tests/test_robustness.py`, `test_same_meaning.py`, `test_casual_typing.py`.
 
 ### 49. Kết quả trên tập giữ riêng là bao nhiêu?
 
