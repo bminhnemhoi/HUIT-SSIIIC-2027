@@ -106,6 +106,8 @@ không chạy, các kiểm thử cần máy chủ báo bỏ qua có thông báo,
 
 ## 8. Diễn tập rút mạng trước Vòng Loại (Vai E, T054)
 
+Tiến quyết 02/01/2027: bỏ buổi này vì buổi thi luôn có mạng. Các ô "chưa đo" bên dưới giữ nguyên.
+
 Rút mạng, chạy lại bước 3 đến 7 trên laptop demo bằng bản đã đóng băng lúc 16:00 11/12, rồi ghi:
 
 | Chỉ số | Mục tiêu | Đo được | Ngày, người đo |
