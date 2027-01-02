@@ -32,8 +32,9 @@ def _windows(text: str, size: int = 20) -> set[str]:
 
 
 def _without_hashes(text: str, hashes: set[str]) -> str:
-    """Bỏ đúng các mã băm có trong nhật ký. Neo nhật ký ở báo cáo là 64 ký tự thập lục phân; khoảng 0,4% mã băm có mười chữ
-    số liền nhau giống một số điện thoại, làm kiểm thử đỏ ngẫu nhiên. Chuỗi lạ khác vẫn bị xét."""
+    """Bỏ đúng các mã băm có trong nhật ký và mã sự vụ có trong kho. Neo nhật ký ở báo cáo là 64 ký tự thập lục phân; khoảng
+    0,4% mã băm có mười chữ số liền nhau giống một số điện thoại, làm kiểm thử đỏ ngẫu nhiên. Mã sự vụ (``inc-`` và mười ký
+    tự) cũng vậy: khoảng 1 trên 2.400 mã, mà một bản tin CAP của S1 mang hơn 30 mã. Chuỗi lạ khác vẫn bị xét."""
     for h in hashes:
         text = text.replace(h, "[mã băm]")
     return text
@@ -48,6 +49,13 @@ def test_only_ledger_hashes_are_left_out_of_the_phone_check():
     assert PHONE.search(_without_hashes(note, {"d" * 64}))  # chuỗi không có trong nhật ký
 
 
+def test_an_incident_id_made_of_digits_is_not_taken_for_a_phone_number():
+    line = "P1 · Xã Hòa Thịnh · 4 người · sự vụ inc-0509404850"
+    assert PHONE.search(line)
+    assert not PHONE.search(_without_hashes(line, {"inc-0509404850"}))
+    assert PHONE.search(_without_hashes(f"{line}, gọi 0509404850", {"inc-0509404850"}))  # số trần vẫn bị bắt
+
+
 @pytest.mark.skipif(S1 not in list_scenarios(get_settings().data_dir), reason="chưa có S1")
 def test_no_personal_data_in_sitrep_or_cap(commander):
     settings = get_settings().model_copy(update={"llm_provider": "none", "persist_ledger": False})
@@ -60,7 +68,7 @@ def test_no_personal_data_in_sitrep_or_cap(commander):
         )
     report = sitrep_text(numbers, area="Đắk Lắk", anchor=ledger_anchor(center.ledger))
     cap = signed_cap(center, commander)
-    hashes = {e.hash for e in center.ledger}
+    hashes = {e.hash for e in center.ledger} | set(center.store.incidents)
     codes = {i.ticket_code for i in center.store.incidents.values() if i.ticket_code}
     assert len(codes) > 10
     originals = [m.text for m in center.store.messages.values()] + [TEXT]

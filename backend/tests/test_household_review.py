@@ -466,7 +466,10 @@ def test_commander_sees_waiting_requests_and_only_he_can_send_a_team(client):
         "mat_lien_lac",
     )
     assert waiting["reason_vi"].startswith("Người không tự di chuyển được")
-    assert not PHONE.search(json.dumps(rows, ensure_ascii=False))  # số trong ghi chú đã che
+    shown = [
+        {k: v for k, v in r.items() if k != "request_id"} for r in rows
+    ]  # mã ngẫu nhiên có thể toàn chữ số
+    assert not PHONE.search(json.dumps(shown, ensure_ascii=False))  # số trong ghi chú đã che
     assert "không bắt máy" in waiting["note"]
 
     # Đề nghị chưa là gì với bộ điều động: không sự vụ, không lệnh nào
