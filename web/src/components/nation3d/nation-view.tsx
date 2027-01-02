@@ -658,7 +658,7 @@ export function NationView() {
             <dt className="font-semibold">Danh thắng</dt>
             <dd className="text-ink-soft">Mẫu tự dựng theo ảnh tham khảo, không phải bản đo đạc. Ảnh chụp từ Wikimedia Commons, tác giả ghi trên từng thẻ.</dd>
             <dt className="font-semibold">Ranh giới</dt>
-            <dd className="text-ink-soft">34 tỉnh, 3.321 xã. Đang chờ duyệt, chưa phải bản đồ chính thức.</dd>
+            <dd className="text-ink-soft">34 tỉnh, 3.321 xã theo vietnamese-provinces-database (thanglequoc, MIT), hình gốc từ sapnhap.bando.com.vn. Đang chờ duyệt, chưa phải bản đồ chính thức.</dd>
             <dt className="font-semibold">Điểm cứu hộ</dt>
             <dd className="text-ink-soft">OpenStreetMap và Overture, chưa kiểm tại chỗ. Thiếu trên bản đồ không có nghĩa là không có.</dd>
             <dt className="font-semibold">Nơi cần cứu</dt>
