@@ -2,20 +2,20 @@
 
 import { cn } from "@/lib/utils";
 import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual";
-import { BellRingIcon, CopyIcon, SearchIcon, XIcon } from "lucide-react";
+import { BellRingIcon, CircleAlertIcon, CopyIcon, HeartPulseIcon, HouseIcon, MountainIcon, PackageIcon, SearchIcon, UsersIcon, WavesIcon, XIcon, type LucideIcon } from "lucide-react";
 import { memo, useEffect, useMemo, useRef } from "react";
 import { SimulatedLabel } from "@/components/design/labels";
 import { isOutOfArea } from "@/components/map/geo";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { communeKey } from "@/lib/address";
-import type { IncidentView, Priority } from "@/lib/api/types";
+import type { Hazard, IncidentView, Priority } from "@/lib/api/types";
 import { verificationMark } from "@/lib/callback";
 import { fmtDurationLong, minutesBetween } from "@/lib/format";
 import { queueFlag } from "@/lib/queue-flag";
 import { withPinned } from "@/lib/queue-range";
 import { CLOSED_STATES, HAZARD_VI, PRIORITY_VI, STATE_GROUPS, STATE_VI, VULNERABLE_VI } from "@/lib/vocab";
 import { CommuneFilter } from "./commune-filter";
-import { PriorityGlyph, SourceLabels } from "./marks";
+import { LevelTile, PriorityGlyph, SourceLabels } from "./marks";
 import { VerificationText } from "./verification-mark";
 
 export type PriorityFilter = Priority | "none";
@@ -49,7 +49,7 @@ const CHIP_TEXT: Record<PriorityFilter, string> = {
 };
 
 /** Chiều cao một dòng đo ở 1440×900; `measureElement` chỉnh lại khi phông chữ hoặc bề rộng đổi. */
-const ROW_HEIGHT_PX = 59;
+const ROW_HEIGHT_PX = 74;
 /** Số dòng vẽ thêm ngoài khung nhìn, đủ để cuộn nhanh không thấy khoảng trắng. */
 const OVERSCAN = 8;
 
@@ -148,11 +148,44 @@ export function manualOrder(rows: IncidentView[], stopped: boolean): IncidentVie
   return [...blind, ...p1, ...unleveled, ...rest];
 }
 
-function summary(i: IncidentView): string {
-  const who = i.people_count ? `${i.people_count} người` : "Chưa rõ số người";
-  const what = i.hazards.length ? (HAZARD_VI[i.hazards[0]] ?? i.hazards[0]) : null;
+const HAZARD_ICON: Record<Hazard, LucideIcon> = {
+  nuoc_dang: WavesIcon,
+  mac_ket: HouseIcon,
+  sat_lo: MountainIcon,
+  cap_cuu_y_te: HeartPulseIcon,
+  thieu_nhu_yeu_pham: PackageIcon,
+  khac: CircleAlertIcon,
+};
+
+/** Bao nhiêu người, gặp gì, có ai yếu thế: biểu tượng để liếc, chữ để chắc. */
+function Situation({ i }: { i: IncidentView }) {
+  const hazard = i.hazards[0];
+  const Icon = hazard ? (HAZARD_ICON[hazard] ?? CircleAlertIcon) : null;
   const vul = i.vulnerable.length ? (VULNERABLE_VI[i.vulnerable[0]] ?? i.vulnerable[0]).toLowerCase() : null;
-  return [who, what, vul].filter(Boolean).join(", ");
+  const what = [hazard ? (HAZARD_VI[hazard] ?? hazard) : null, vul].filter(Boolean).join(", ");
+  return (
+    <>
+      <span className="inline-flex shrink-0 items-center gap-1">
+        <UsersIcon className="size-3.5" aria-hidden />
+        {i.people_count ? (
+          <span>
+            <span className="font-semibold text-ink tabular">{i.people_count}</span> người
+          </span>
+        ) : (
+          <>
+            <span aria-hidden>Chưa rõ</span>
+            <span className="sr-only">Chưa rõ số người</span>
+          </>
+        )}
+      </span>
+      {what && (
+        <span className="inline-flex min-w-0 items-center gap-1">
+          {Icon && <Icon className="size-3.5 shrink-0" aria-hidden />}
+          <span className="truncate">{what}</span>
+        </span>
+      )}
+    </>
+  );
 }
 
 /** Cờ "có thể trùng" kèm mã phiếu của sự vụ kia (F09 T018, AC-F09-14); nhiều cờ thì nêu cờ điểm cao nhất và số còn lại. */
@@ -160,7 +193,7 @@ function duplicateText(r: IncidentView): string | null {
   const flags = r.possible_duplicates ?? [];
   if (flags.length === 0) return null;
   const top = flags.reduce((a, b) => (b.score > a.score ? b : a));
-  const more = flags.length > 1 ? ` và ${flags.length - 1} sự vụ khác` : "";
+  const more = flags.length > 1 ? ` +${flags.length - 1}` : "";
   return `Có thể trùng ${top.ticket_code ?? top.incident_id}${more}`;
 }
 
@@ -249,28 +282,41 @@ const QueueRow = memo(function QueueRow({
         top: 0,
         left: 0,
         width: "100%",
+        paddingBottom: 6,
         transform: `translateY(${start}px)`,
       }}
     >
       {/* F12 T056: dòng là một lựa chọn của listbox, không lồng nút. Bàn phím đứng ở danh sách, ↑ ↓ hoặc J K đổi dòng. */}
       <div
         className={cn(
-          "grid w-full cursor-pointer grid-cols-[12px_minmax(0,1fr)_auto] items-center gap-x-3 rounded-control px-3 py-2.5 text-left transition-colors",
-          selected ? "bg-select" : hovered ? "bg-secondary" : "hover:bg-secondary",
+          "grid w-full cursor-pointer grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-x-3 rounded-control border p-2 pr-3 text-left transition-colors",
+          selected ? "border-rule-strong bg-select" : hovered ? "border-rule bg-secondary" : "border-rule hover:bg-secondary",
+          wait === 0 && "row-fresh",
           closed && "opacity-60",
         )}
       >
-        {blind ? <span aria-hidden /> : <PriorityGlyph priority={r.priority} size={11} />}
+        <LevelTile priority={r.priority} blind={blind} />
         <span className="min-w-0">
-          <span className="flex min-w-0 items-center gap-2">
-            <span className="truncate text-ui-md font-semibold">
-              {!blind && <span className="sr-only">{r.priority ? `Mức ${PRIORITY_VI[r.priority]}` : "Chưa xếp mức"}, </span>}
+          <span className="flex min-w-0 items-baseline gap-2">
+            <span className={cn("truncate text-ui-md font-semibold", r.location.hamlet && "shrink-0 max-w-full")}>
               {r.location.commune ?? "Chưa rõ xã"}
               <span className="sr-only">, mã {r.ticket_code ?? r.incident_id}</span>
             </span>
-            {verified && <VerificationText mark={verified} />}
+            {r.location.hamlet && <span className="truncate text-ui-sm text-ink-soft">{r.location.hamlet}</span>}
           </span>
-          <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-ui-sm text-ink-soft">
+          <span className="mt-1 flex min-w-0 items-center gap-2.5 text-ui-sm text-ink-soft">
+            {closed ? <span className="truncate">{STATE_VI[r.state]}</span> : <Situation i={r} />}
+          </span>
+        </span>
+        {!closed && (
+          <span className="text-right">
+            <WaitText min={wait} late={late} />
+            <span className="sr-only">Chờ {fmtDurationLong(wait)}</span>
+          </span>
+        )}
+        {(verified || r.simulated || blind || lifeSign || f || duplicate || sources.length > 0) && (
+          <span className="col-span-3 mt-2 flex min-w-0 flex-wrap items-center gap-1.5 text-ui-sm text-ink-soft">
+            {verified && <VerificationText mark={verified} />}
             {r.simulated && <SimulatedLabel className="shrink-0" />}
             {blind && (
               <span className="shrink-0 rounded-full bg-review-soft px-1.5 text-xs font-medium text-review-ink">
@@ -307,14 +353,7 @@ const QueueRow = memo(function QueueRow({
                 <TooltipContent side="bottom">{duplicate}</TooltipContent>
               </Tooltip>
             )}
-            <span className="truncate">{closed ? STATE_VI[r.state] : summary(r)}</span>
             {sources.length > 0 && <SourceLabels sources={sources} focusable={false} />}
-          </span>
-        </span>
-        {!closed && (
-          <span className="text-right">
-            <WaitText min={wait} late={late} />
-            <span className="sr-only">Chờ {fmtDurationLong(wait)}</span>
           </span>
         )}
       </div>

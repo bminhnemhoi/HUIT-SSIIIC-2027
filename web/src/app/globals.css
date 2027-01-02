@@ -551,3 +551,46 @@ html[data-trinh-chieu] .canh-chieu { left: 0; }
 @media (prefers-reduced-motion: reduce) {
   [data-sonner-toaster] [data-sonner-toast], [data-sonner-toast] .toast-disc { animation: none !important; transition: none; }
 }
+
+/* Bàn trực 3D: ghim sự vụ và dấu đội. Mức nói bằng hình trước, màu sau; ô vuông dành cho đội. */
+.desk-pin { display: grid; justify-items: center; padding: 4px 4px 0; cursor: pointer; }
+.desk-pin-head {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  min-width: 34px; height: 34px; padding: 0 9px; border-radius: 17px;
+  border: 2px solid var(--rule-strong); background: var(--panel); color: var(--ink);
+  font-size: 13px; line-height: 1; box-shadow: var(--shadow-float);
+  transition: transform var(--duration-base) var(--ease-out), border-color var(--duration-base) var(--ease-out);
+  transform-origin: 50% 100%;
+}
+.desk-pin::after { content: ""; width: 2px; height: 14px; background: var(--ink); }
+.desk-pin[data-level="P1"] .desk-pin-head { border-color: var(--p1); }
+.desk-pin[data-level="closed"] { opacity: 0.6; }
+.desk-pin[data-hover="true"] .desk-pin-head { transform: scale(1.1); }
+.desk-pin[data-selected="true"] { z-index: 2; }
+.desk-pin[data-selected="true"] .desk-pin-head { border-color: var(--ink); transform: scale(1.18); }
+.desk-pin:focus-visible { outline: none; }
+.desk-pin:focus-visible .desk-pin-head { outline: 2px solid var(--ring); outline-offset: 2px; }
+.desk-pin[data-fresh="true"] .desk-pin-head { animation: desk-pin-fresh 900ms var(--ease-out) 3; }
+@keyframes desk-pin-fresh {
+  from { outline: 2px solid var(--p1); outline-offset: 0; }
+  to { outline: 2px solid transparent; outline-offset: 18px; }
+}
+.desk-team {
+  display: grid; place-items: center; width: 30px; height: 30px; border-radius: 5px;
+  border: 2px solid var(--primary); background: var(--panel); color: var(--ink);
+}
+.desk-team[data-busy="true"] { background: var(--primary); color: var(--primary-foreground); }
+.desk-team span {
+  position: absolute; bottom: calc(100% + 6px); width: max-content; max-width: 240px; padding: 6px 10px; border-radius: 6px;
+  border: 1px solid var(--rule); background: var(--panel); color: var(--ink); font-size: 13px; line-height: 1.35;
+  box-shadow: var(--shadow-float); opacity: 0; pointer-events: none; transition: opacity var(--duration-fast) var(--ease-out);
+}
+.desk-team:hover, .desk-team:focus-visible { z-index: 3; }
+.desk-team:hover span, .desk-team:focus-visible span { opacity: 1; }
+/* Tin vừa tới: dòng trượt vào một lần, không lặp. */
+.row-fresh { animation: row-fresh 420ms var(--ease-out); }
+@keyframes row-fresh { from { opacity: 0; transform: translateY(-10px); } }
+@media (prefers-reduced-motion: reduce) {
+  .row-fresh, .desk-pin[data-fresh="true"] .desk-pin-head { animation: none; }
+  .desk-pin-head { transition: none; }
+}

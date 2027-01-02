@@ -1,16 +1,19 @@
 "use client";
 
 import { cn } from "@/lib/utils";
+import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { ManualCallDialog } from "@/components/manual-call-dialog";
 import { ClosurePanel, closureLink, useClosureDraft } from "@/components/map/closure-draw";
 import type { MapFocus } from "@/components/map/closure-layer";
 import { IncidentMap, type MapInset } from "@/components/map/incident-map";
+import { useDeskMap } from "@/components/desk3d/use-desk-map";
 import { NARROW_QUERY, StatusCluster } from "@/components/shell/console-shell";
 import { useFloodZones, useHealth, useIncidents, useReviews, useTeams } from "@/lib/api/queries";
 import { useAutomation } from "@/lib/api/gd1-queries";
 import { CLOSURE_ROLES } from "@/lib/api/queries-ban-do";
+import type { Team } from "@/lib/api/types";
 import { useEventStream } from "@/lib/events";
 import { useIdentity } from "@/lib/identity";
 import { activeOverdueIds } from "@/lib/overdue";
@@ -22,8 +25,13 @@ import { IncidentDetailPanel, type DetailPart } from "./incident-detail";
 import { NeedsReview, NeedsReviewFooter } from "./needs-review";
 import { DEFAULT_FILTERS, Queue, SAFE_GROUP, applyFilters, byCommunes, manualOrder, sortBlindPendingFirst, type QueueFilters } from "./queue";
 
+/** Cảnh 3D nặng (three.js): chỉ tải khi Bàn trực thật sự mở ở 3D. */
+const DeskMap3D = dynamic(() => import("@/components/desk3d/desk-map-3d").then((m) => m.DeskMap3D), { ssr: false });
+
 /** Thẻ thay chỗ hàng đợi trong khối trái: "Rà soát hộ", "Tin cần người xem", "Vùng chặn đường", "Cần gọi lại", hoặc không có gì (hiện hàng đợi). */
 type LeftPanel = "households" | "needs-review" | "closures" | "callback" | null;
+
+const NO_TEAMS: Team[] = [];
 
 /** Khóa lưu lựa chọn lọc xã trong trình duyệt (F12 AC-F12-17: tải lại trang vẫn giữ). */
 const COMMUNES_KEY = "desk.communes";
@@ -91,6 +99,7 @@ export function DeskView() {
   const flood = useFloodZones();
   const { overdue } = useEventStream();
   const narrow = useMedia(NARROW_QUERY, false);
+  const deskMap = useDeskMap(narrow);
 
   const [selectedId, setSelectedId] = useState<string | null>(() => params.get("id"));
   // Bấm "Xem" ở thông báo khi đang đứng sẵn tại Bàn trực: địa chỉ đổi thì chọn đúng sự vụ đó.
@@ -153,6 +162,10 @@ export function DeskView() {
     if (!active) setSandboxReq(null);
   }, []);
   const sandboxControl = useMemo(() => ({ open: openSandbox }), [openSandbox]);
+  // Vẽ vùng chặn đường và sa bàn là công cụ của bản đồ 2D: mở chúng thì tạm về 2D, xong thì trở lại 3D.
+  const on3d = deskMap.mode === "3d" && !drawing && !sandboxReq && !sandboxOn;
+  const choose2d = useCallback(() => deskMap.choose("2d"), [deskMap]);
+  const [refocus, setRefocus] = useState(0);
   /** Các khối đang ẩn: người trực bấm "Mở rộng", hoặc sa bàn 3D đang mở. */
   const hidden = full || sandboxOn;
   const [hoverId, setHoverId] = useState<string | null>(null);
@@ -209,7 +222,10 @@ export function DeskView() {
     setPinActive(false);
     setPendingPin(null);
   }, []);
-  const select = useCallback((id: string) => setSelectedId(id), []);
+  const select = useCallback((id: string) => {
+    setSelectedId(id);
+    setRefocus((n) => n + 1); // bấm lại đúng sự vụ đang mở thì bản đồ 3D bay về chỗ đó
+  }, []);
   // Phiếu đang hiện có thể là phiếu tự mở của dòng đầu hàng (chưa ai chọn). Mở một form hay một tab ở đó là đã chọn nó: sự
   // vụ mới chen lên đầu hàng không được đổi phiếu và xóa chữ đang gõ.
   const openPart = useCallback(
@@ -411,6 +427,23 @@ export function DeskView() {
   return (
     <>
       <div className={cn("fixed z-0", narrow ? "inset-x-0 top-11 bottom-13" : "inset-y-0 right-0 left-14")}>
+        {on3d ? (
+          <DeskMap3D
+            incidents={mapIncidents}
+            teams={teams.data ?? NO_TEAMS}
+            selectedId={deferredId}
+            onSelect={select}
+            hoverId={hoverId}
+            onHover={setHoverId}
+            pinMode={pinActive}
+            pendingPin={pendingPin}
+            onPick={pick}
+            inset={inset}
+            refocus={refocus}
+            onFail={deskMap.fail}
+            onOpen2d={choose2d}
+          />
+        ) : deskMap.mode === null ? null : (
         <IncidentMap
           incidents={mapIncidents}
           teams={teams.data ?? []}
@@ -434,6 +467,32 @@ export function DeskView() {
           onDrawClosure={canClose ? toggleClosures : undefined}
           focus={drawing ? mapFocus : null}
         />
+        )}
+        {deskMap.mode !== null && !narrow && !drawing && !sandboxOn && (
+          <div
+            role="group"
+            aria-label="Kiểu bản đồ"
+            className="absolute top-3 z-10 flex h-8 overflow-hidden rounded-control border border-rule bg-panel text-ui-sm font-semibold text-ink-soft shadow-float"
+            style={{ left: inset.left }}
+          >
+            {(["3d", "2d"] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                aria-pressed={deskMap.mode === m}
+                onClick={() => deskMap.choose(m)}
+                className="min-w-11 px-3 transition-colors hover:text-ink aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+              >
+                {m === "3d" ? "3D" : "2D"}
+              </button>
+            ))}
+            {on3d && (
+              <button type="button" aria-pressed={full} onClick={toggleFull} className="border-l border-rule px-3 font-medium transition-colors hover:text-ink">
+                {full ? "Hiện danh sách" : "Ẩn danh sách"}
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       <div
