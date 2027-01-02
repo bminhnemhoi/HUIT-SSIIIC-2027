@@ -34,6 +34,8 @@ test.beforeAll(async ({ request }) => {
 
 test.beforeEach(async ({ request }) => {
   test.skip(!backendUp, `Không với tới backend ở ${API}; bỏ qua lệnh đã giao.`);
+  // Ca chạy trước có thể còn đang phát lại; khi đó lệnh làm mới trả 409.
+  await request.post(`${API}/api/replay/stop`, { headers: CHI_HUY });
   await expect
     .poll(async () => (await request.post(`${API}/api/demo/reset`, { headers: CHI_HUY })).status(), { timeout: 20_000 })
     .toBe(200);
