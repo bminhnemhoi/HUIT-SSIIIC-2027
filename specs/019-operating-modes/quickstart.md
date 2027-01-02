@@ -25,6 +25,8 @@ AC-F19-02 của mục Hiện trạng. Máy không có mô hình cục bộ thì 
 
 ### Bước 3 — Buổi diễn tập rút mạng
 
+> Hiếu Ngô quyết 03/01/2027: bỏ buổi rút mạng trên laptop demo, theo đề nghị ở F12 T054. Số đo trên laptop demo vẫn là "chưa đo".
+
 1. Rút cáp mạng hoặc tắt Wi-Fi của laptop demo.
 2. `uv run cuunan-api`, rồi trong `web/`: `pnpm dev`; mở `http://localhost:3000`.
 3. Thanh trạng thái hiện `OFFLINE`. Phát S1 từ màn Diễn tập; nhãn nguồn của mỗi sự vụ là `cached`, `live` hoặc `rules`.

@@ -17,6 +17,8 @@ Mong đợi: xanh. `test_periodic_tick_without_replay` chỉ xanh sau T015; nế
 
 ### Bước 2 — Đo S1 trong buổi diễn tập rút mạng (AC-F03-04)
 
+> Hiếu Ngô quyết 03/01/2027: bỏ buổi rút mạng trên laptop demo, theo đề nghị ở F12 T054. Số đo trên laptop demo vẫn là "chưa đo".
+
 1. Sau khi F07-T010 làm nóng bộ đệm S1 trên laptop demo, rút cáp mạng hoặc tắt Wi-Fi.
 2. Chạy:
 

@@ -307,7 +307,7 @@ Thứ tự hy sinh khi quá tải hoặc xuống cấp theo kiến trúc: tắt 
 | AC-ID | Trạng thái | Bằng chứng (tệp:dòng, tên kiểm thử) | Việc còn lại |
 |---|---|---|---|
 | AC-F19-01 | Đạt | Cập nhật 25/12 (Claude, Minh chưa rà): `backend/tests/test_mode_offline_s1.py::test_s1_offline_no_network` (S1 trọn, mọi kết nối ra ngoài bị chặn; lượt rút mạng thật là F27 T033) | — |
-| AC-F19-02 | Chưa | `backend/src/cuunan/replay/cli.py:30` (có tùy chọn làm nóng bộ đệm) | T004, T005: kiểm thử mô hình cục bộ và đo trên laptop demo |
+| AC-F19-02 | Chưa | `backend/src/cuunan/replay/cli.py:30` (có tùy chọn làm nóng bộ đệm) | T004, T005: kiểm thử mô hình cục bộ và đo trên laptop demo. T005 đóng không đo (Hiếu Ngô, 03/01/2027), số giây trên laptop demo chưa có |
 | AC-F19-03 | Đạt | `backend/tests/test_mode_monitor.py::test_three_failures_downgrade_to_offline`; `backend/tests/test_mode_monitor.py::test_a_probe_that_raises_counts_as_a_failure` (ba lần lỗi liên tiếp thì hạ về OFFLINE, nhật ký `MODE:DOI` loại `tu_dong`, tác nhân `system:mode-monitor`) | — |
 | AC-F19-04 | Đạt | Cập nhật 25/12 (Claude, Minh chưa rà): `backend/tests/test_mode_offline_s1.py::test_offline_opens_no_external_connection`, `backend/tests/test_extraction_service.py::test_cloud_llm_not_called_offline` | — |
 | AC-F19-05 | Đạt | Cập nhật 25/12 (Claude, Minh chưa rà): `backend/tests/test_mode_cloud_failure.py::test_cloud_failure_mid_run_keeps_message` | — |
