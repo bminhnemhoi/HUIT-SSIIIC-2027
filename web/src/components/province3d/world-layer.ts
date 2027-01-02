@@ -59,6 +59,8 @@ export type WorldLayer = CustomLayerInterface & {
   setArea: (pts: [number, number][] | null) => void;
   /** Tô các đoạn đường không qua được; null để bỏ. */
   setBlocked: (lines: [number, number][][] | null) => void;
+  /** Tuyến của phương án điều động (mét cục bộ), vẽ nổi trên nhà và cây; mảng rỗng để bỏ. */
+  setPlanLines: (lines: { points: [number, number][]; color: string; stroke: "solid" | "long" | "short" }[]) => void;
   /** Chia đôi màn để so hai ngày: trái là ngày `a`, phải là ngày `b`, vạch ở phần `x` (0–1) bề ngang. */
   setSplit: (s: { a: number; b: number; x: number } | null) => void;
   /** Đặt xe hoặc xuồng tại phần `v` của tuyến; null để ẩn. */
@@ -501,6 +503,7 @@ export function createWorldLayer(
     area: null,
   };
   let blocked: { mesh: Mesh; g: BufferGeometry; m: ShaderMaterial } | null = null;
+  let planned: { mesh: Mesh; g: BufferGeometry; m: ShaderMaterial }[] = [];
   let split: { a: number; b: number; x: number } | null = null;
   const dropRoute = (r: { mesh: Mesh; g: BufferGeometry; m: ShaderMaterial } | null) => {
     if (!r) return;
@@ -626,6 +629,7 @@ export function createWorldLayer(
       seaGeo.dispose();
       for (const r of Object.values(routes)) dropRoute(r);
       dropRoute(blocked);
+      planned.forEach(dropRoute);
       for (const m of [houseMat, shadowMat, waterMat, seaMat, beamMat]) m.dispose();
       renderer?.dispose();
       renderer = null;
@@ -668,6 +672,23 @@ export function createWorldLayer(
         scene.add(mesh);
         blocked = { mesh, g, m };
       }
+      map?.triggerRepaint();
+    },
+    setPlanLines(lines) {
+      planned.forEach(dropRoute);
+      planned = lines.flatMap(({ points, color, stroke }) => {
+        const line = densify(points);
+        const total = line.cum[line.cum.length - 1];
+        if (!(total > 0)) return [];
+        const g = ribbon([line], total);
+        const own = { uTone: { value: new Color().setStyle(color, "srgb-linear") }, uDraw: { value: 1 }, uLength: { value: total }, uDashed: { value: { solid: 0, short: 1, long: 2 }[stroke] }, uWide: { value: 0.7 } };
+        const m = new ShaderMaterial({ vertexShader: ROUTE_VERT, fragmentShader: ROUTE_FRAG, uniforms: { ...u, ...own }, transparent: true, depthWrite: false, depthTest: false, side: DoubleSide });
+        const mesh = new Mesh(g, m);
+        mesh.frustumCulled = false;
+        mesh.renderOrder = 5;
+        scene.add(mesh);
+        return [{ mesh, g, m }];
+      });
       map?.triggerRepaint();
     },
     setSplit(s) {

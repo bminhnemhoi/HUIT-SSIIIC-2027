@@ -441,15 +441,20 @@ uniform vec3 uEye;
 varying float vAlong;
 varying float vEdge;
 varying float vM;
+varying float vMetre;
+varying float vWidth;
 uniform float uLength;
+uniform float uWide; // phần dày thêm; lớp không đặt thì bằng 0
 void main() {
   float d = length(uEye - position);
-  float w = clamp(d * 0.0042, 2.6, 46.0);
+  float w = clamp(d * 0.0042, 2.6, 46.0) * (1.0 + uWide);
   vec3 p = position;
   p.xy += aSide * w;
   p.z += 0.8 + d * 0.0022;
   vAlong = aAlong;
   vM = aAlong * uLength / w;
+  vMetre = aAlong * uLength;
+  vWidth = w;
   vEdge = gl_VertexID % 2 == 0 ? -1.0 : 1.0;
   gl_Position = projectionMatrix * vec4(p, 1.0);
 }`;
@@ -459,18 +464,26 @@ uniform vec3 uTone;
 uniform float uDraw;
 uniform float uClock;
 uniform float uDashed;
+uniform float uWide;
 varying float vAlong;
 varying float vEdge;
 varying float vM;
+varying float vMetre;
+varying float vWidth;
 void main() {
   if (vAlong > uDraw) discard;
   float e = abs(vEdge);
   float core = smoothstep(0.52, 0.40, e);
   float glow = smoothstep(1.0, 0.35, e);
-  if (uDashed > 0.5 && fract(vM * 0.16) > 0.55) discard;
+  if (uWide > 0.0) {
+    // Tuyến điều động: nét dài theo mét, nhảy bậc gấp đôi theo khoảng nhìn. Chia theo bề rộng nội suy thì nét giãn ra và có
+    // đoạn trông như nét liền, tức là như đã duyệt. 1: nét ngắn. 2: nét dài, đã duyệt mà đường chỉ là ước lượng.
+    float period = exp2(floor(log2(vWidth * (uDashed > 1.5 ? 9.0 : 3.5)) + 0.5));
+    if (uDashed > 0.5 && fract(vMetre / period) > (uDashed > 1.5 ? 0.8 : 0.5)) discard;
+  } else if (uDashed > 0.5 && fract(vM * 0.16) > 0.55) discard;
   float flow = uDashed > 0.5 ? 0.0 : smoothstep(0.75, 1.0, fract(vM * 0.035 - uClock * 0.55));
   vec3 c = mix(uTone, vec3(1.0), core * (0.25 + flow * 0.6));
-  gl_FragColor = vec4(c, max(core * 0.96, glow * 0.34) * (uDashed > 0.5 ? 0.8 : 1.0));
+  gl_FragColor = vec4(c, max(core * 0.96, glow * 0.34) * (uDashed > 0.5 && uDashed < 1.5 ? 0.8 : 1.0));
 }`;
 
 /** Mặt biển: một tấm phẳng ở cao độ 0, cắt theo đường bờ của bản đồ. Che mây và vệt ghép ảnh có sẵn trong ảnh vệ tinh. */

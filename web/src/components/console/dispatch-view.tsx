@@ -3,9 +3,13 @@
 import { CountUp } from "@/lib/count-up";
 import { cn } from "@/lib/utils";
 import { ChevronDownIcon, Loader2Icon, RouteIcon, TriangleAlertIcon } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { toast } from "sonner";
+import { MapSwitch } from "@/components/desk3d/map-switch";
+import { approvedRoutes, type DeskRoute } from "@/components/desk3d/plan-lines";
+import { useDeskMap } from "@/components/desk3d/use-desk-map";
 import { DataState } from "@/components/design/data-state";
 import { roughPlaceVi } from "@/components/map/geo";
 import { IncidentMap, type MapInset, type MapRoute } from "@/components/map/incident-map";
@@ -70,6 +74,12 @@ import { TeamSwap, teamDisplayName } from "./team-swap";
 /** Phần bản đồ bị khối dính mép che (H-06): khối trái 348 px, cột phải 400 px khi có tờ lệnh, thanh nút đáy 40 px. */
 const insetFor = (narrow: boolean, sheet: boolean): MapInset =>
   narrow ? { top: 0, right: 0, bottom: 0, left: 0 } : { top: 0, right: sheet ? 400 : 0, bottom: 40, left: 348 };
+
+/** Cảnh 3D nặng (three.js): chỉ tải khi Điều động thật sự mở ở 3D. */
+const DeskMap3D = dynamic(() => import("@/components/desk3d/desk-map-3d").then((m) => m.DeskMap3D), { ssr: false });
+const noop = () => {};
+const NO_INCIDENTS: IncidentView[] = [];
+const NO_TEAMS: Team[] = [];
 
 const NO_SWAPS: Readonly<Record<string, string>> = {};
 
@@ -164,6 +174,15 @@ export function DispatchView() {
     });
   }, [plan, swapped, incById, teamById, picked, focus]);
   const mapRoutes = usePlanMapRoutes(plan, routes);
+  // Duyệt xong phương án rời danh sách chờ. Bản đồ 3D vẫn giữ tuyến của phương án duyệt gần nhất khi đội còn đang đi.
+  const deskMap = useDeskMap(narrow);
+  const on3d = deskMap.mode === "3d";
+  const choose2d = useCallback(() => deskMap.choose("2d"), [deskMap]);
+  const approvedPlan = useMemo(() => (on3d ? (history.find((p) => p.status === "DA_DUYET") ?? null) : null), [on3d, history]);
+  const approvedBase = useMemo(() => approvedRoutes(approvedPlan, incById, teamById), [approvedPlan, incById, teamById]);
+  const approvedMap = usePlanMapRoutes(approvedPlan, approvedBase) as DeskRoute[];
+  const routes3d = useMemo<DeskRoute[]>(() => [...approvedMap, ...mapRoutes], [approvedMap, mapRoutes]);
+  const inset = useMemo(() => insetFor(narrow, Boolean(plan)), [narrow, plan]);
 
   const doPropose = () =>
     propose.mutate(undefined, {
@@ -195,6 +214,7 @@ export function DispatchView() {
       key={plan.plan_id}
       plan={plan}
       routes={mapRoutes}
+      on3d={on3d}
       otherPlans={plans.data ?? []}
       incById={incById}
       teamById={teamById}
@@ -220,7 +240,28 @@ export function DispatchView() {
   const historyCard = (
     <HistoryCard history={history} incById={incById} priorityOf={priorityOf} latestEmptyId={latestEmpty?.plan_id ?? null} />
   );
-  const map = (
+  const map = on3d ? (
+    <>
+      <DeskMap3D
+        incidents={incidents.data ?? NO_INCIDENTS}
+        teams={teams.data ?? NO_TEAMS}
+        selectedId={focus}
+        onSelect={setFocus}
+        hoverId={null}
+        onHover={noop}
+        pinMode={false}
+        pendingPin={null}
+        onPick={noop}
+        inset={inset}
+        refocus={0}
+        onFail={deskMap.fail}
+        onOpen2d={choose2d}
+        routes={routes3d}
+      />
+      <MapSwitch mode="3d" onChoose={deskMap.choose} left={inset.left} />
+    </>
+  ) : deskMap.mode === null ? null : (
+    <>
     <IncidentMap
       incidents={incidents.data ?? []}
       teams={teams.data ?? []}
@@ -230,10 +271,12 @@ export function DispatchView() {
       pinMode={false}
       pendingPin={null}
       onPick={() => {}}
-      inset={insetFor(narrow, Boolean(plan))}
+      inset={inset}
       routes={mapRoutes}
       deskControls
     />
+    {!narrow && <MapSwitch mode="2d" onChoose={deskMap.choose} left={inset.left} />}
+    </>
   );
 
   const teamLine = <TeamStrip teams={teams.data ?? []} incidents={incidents.data ?? []} />;
@@ -421,6 +464,7 @@ function PlanSummary({
 function PlanSheet({
   plan,
   routes,
+  on3d,
   otherPlans,
   incById,
   teamById,
@@ -437,6 +481,7 @@ function PlanSheet({
 }: {
   plan: DispatchPlan;
   routes: MapRoute[];
+  on3d: boolean;
   otherPlans: DispatchPlan[];
   incById: Map<string, IncidentView>;
   teamById: Map<string, Team>;
@@ -779,7 +824,7 @@ function PlanSheet({
           </ul>
         )}
 
-        <PlanRouteKey plan={plan} routes={routes} />
+        <PlanRouteKey plan={plan} routes={routes} on3d={on3d} />
         <UnassignedBlock plan={plan} incById={incById} panel={panel} onPanel={setPanel} />
 
         {canDecide(plan) && (

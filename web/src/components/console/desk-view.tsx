@@ -8,6 +8,7 @@ import { ManualCallDialog } from "@/components/manual-call-dialog";
 import { ClosurePanel, closureLink, useClosureDraft } from "@/components/map/closure-draw";
 import type { MapFocus } from "@/components/map/closure-layer";
 import { IncidentMap, type MapInset } from "@/components/map/incident-map";
+import { MapSwitch } from "@/components/desk3d/map-switch";
 import { useDeskMap } from "@/components/desk3d/use-desk-map";
 import { NARROW_QUERY, StatusCluster } from "@/components/shell/console-shell";
 import { useFloodZones, useHealth, useIncidents, useReviews, useTeams } from "@/lib/api/queries";
@@ -469,29 +470,13 @@ export function DeskView() {
         />
         )}
         {deskMap.mode !== null && !narrow && !drawing && !sandboxOn && (
-          <div
-            role="group"
-            aria-label="Kiểu bản đồ"
-            className="absolute top-3 z-10 flex h-8 overflow-hidden rounded-control border border-rule bg-panel text-ui-sm font-semibold text-ink-soft shadow-float"
-            style={{ left: inset.left }}
-          >
-            {(["3d", "2d"] as const).map((m) => (
-              <button
-                key={m}
-                type="button"
-                aria-pressed={deskMap.mode === m}
-                onClick={() => deskMap.choose(m)}
-                className="min-w-11 px-3 transition-colors hover:text-ink aria-pressed:bg-primary aria-pressed:text-primary-foreground"
-              >
-                {m === "3d" ? "3D" : "2D"}
-              </button>
-            ))}
+          <MapSwitch mode={deskMap.mode} onChoose={deskMap.choose} left={inset.left}>
             {on3d && (
               <button type="button" aria-pressed={full} onClick={toggleFull} className="border-l border-rule px-3 font-medium transition-colors hover:text-ink">
                 {full ? "Hiện danh sách" : "Ẩn danh sách"}
               </button>
             )}
-          </div>
+          </MapSwitch>
         )}
       </div>
 

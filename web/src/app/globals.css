@@ -553,6 +553,7 @@ html[data-trinh-chieu] .canh-chieu { left: 0; }
 }
 
 /* Bàn trực 3D: ghim sự vụ và dấu đội. Mức nói bằng hình trước, màu sau; ô vuông dành cho đội. */
+.desk-cross { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 4px; border: 2px solid var(--ink); background: var(--panel); color: var(--review); font-size: 14px; font-weight: 800; line-height: 1; }
 .desk-pin { display: grid; justify-items: center; padding: 4px 4px 0; cursor: pointer; }
 .desk-pin-head {
   display: inline-flex; align-items: center; justify-content: center; gap: 5px;

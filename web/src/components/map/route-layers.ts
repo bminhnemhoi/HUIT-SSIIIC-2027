@@ -65,7 +65,7 @@ export function withPlanRoutes(
 }
 
 /** Cung cong nhẹ giữa hai điểm để tuyến ước lượng không trùng đường thẳng ranh giới. */
-function arc([x1, y1]: [number, number], [x2, y2]: [number, number]): [number, number][] {
+export function planArc([x1, y1]: [number, number], [x2, y2]: [number, number]): [number, number][] {
   const mx = (x1 + x2) / 2 - (y2 - y1) * 0.18;
   const my = (y1 + y2) / 2 + (x2 - x1) * 0.18;
   return Array.from({ length: 25 }, (_, i) => {
@@ -94,7 +94,7 @@ export function midpoint(path: readonly [number, number][]): [number, number] {
 export function routeFeatures(routes: readonly MapRoute[]): GeoJSON.FeatureCollection {
   const features: GeoJSON.Feature[] = [];
   for (const r of routes) {
-    const path = r.path ?? arc(r.from, r.to);
+    const path = r.path ?? planArc(r.from, r.to);
     const line = (kind: RouteKind, coordinates: [number, number][]) =>
       features.push({
         type: "Feature",
