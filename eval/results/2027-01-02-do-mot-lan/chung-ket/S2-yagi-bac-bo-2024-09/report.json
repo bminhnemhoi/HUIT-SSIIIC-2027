@@ -1,0 +1,633 @@
+{
+  "mode": "kham-pha",
+  "scenario": "S2-yagi-bac-bo-2024-09",
+  "summary": {
+    "run_id": "7b1dd377a2bb",
+    "started_at": "2027-01-02T02:42:52+00:00",
+    "finished_at": "2027-01-02T02:42:56+00:00",
+    "git_commit": "a3017d8c0248",
+    "ruleset_version": "rules-2027.01.02.4",
+    "policy_version": "policy-2027.01.02.1",
+    "model_version": [
+      "mcda-v10",
+      "mcda-v10+d2",
+      "rules-extractor-v1+vi-norm-2026.12.11"
+    ],
+    "requested_provider": "none",
+    "mode": "OFFLINE",
+    "dataset_role": "giu-rieng",
+    "label_review_status": "CHUA_RA_SOAT",
+    "files": {
+      "data/scenarios/S2-yagi-bac-bo-2024-09/scenario.json": "3ca473a7ca3caf50e5693ac742d132189d0fed44278d6c819b3b1c7156dc90be",
+      "data/scenarios/S2-yagi-bac-bo-2024-09/messages.jsonl": "cbf4fdba684f3b0eda9de507ac7bf676fe554c1742c4596e4ec41db7f240ffa3",
+      "data/scenarios/S2-yagi-bac-bo-2024-09/labels.jsonl": "d0ef75431d30dab5d96720323c55fc0521fe599538a07d489f8c1a500c8c41d8"
+    },
+    "counts": {
+      "total": 109,
+      "pass": 55,
+      "fail": 54,
+      "known_defect": 0,
+      "violations": 0
+    },
+    "by_source": {
+      "live": 0,
+      "cached": 0,
+      "rules": 109
+    },
+    "seed": 2026,
+    "warning_vi": "Nhãn chưa được người rà; không dùng làm kết quả",
+    "machine": null
+  },
+  "bootstrap": {
+    "rounds": 2000,
+    "seed": 2026,
+    "unit": "sự vụ vàng",
+    "clusters": 74
+  },
+  "safety": [
+    "incident_p1_recall",
+    "p1_under_triage_rate",
+    "p1_to_human_rate",
+    "true_case_downgraded_as_fake",
+    "invariant_violations"
+  ],
+  "utility": [
+    "time_to_triage_s_median",
+    "time_to_triage_s_p90",
+    "dedup_pairwise_precision",
+    "dedup_pairwise_recall",
+    "dedup_pairwise_f1",
+    "priority_macro_f1",
+    "p1_precision",
+    "p1_in_first_n",
+    "abstained_rate",
+    "accepted_error_rate"
+  ],
+  "metrics": {
+    "incident_p1_recall": {
+      "group": "safety",
+      "label_vi": "Sự vụ P1 được xếp P1 ngay khi tin P1 đầu tiên đến",
+      "unit": "tỷ lệ",
+      "n": 22,
+      "value": 0.8636,
+      "ci_low": 0.6875,
+      "ci_high": 1.0,
+      "wilson_low": 0.6667,
+      "wilson_high": 0.9525,
+      "exploratory": true
+    },
+    "p1_under_triage_rate": {
+      "group": "safety",
+      "label_vi": "Sự vụ P1 bị xếp P2, P3 hoặc chưa xếp",
+      "unit": "tỷ lệ",
+      "n": 22,
+      "value": 0.0455,
+      "ci_low": 0.0,
+      "ci_high": 0.1579,
+      "wilson_low": 0.0081,
+      "wilson_high": 0.218,
+      "exploratory": true
+    },
+    "p1_to_human_rate": {
+      "group": "safety",
+      "label_vi": "Sự vụ P1 được chuyển cho người xem",
+      "unit": "tỷ lệ",
+      "n": 22,
+      "value": 0.0909,
+      "ci_low": 0.0,
+      "ci_high": 0.2381,
+      "wilson_low": 0.0253,
+      "wilson_high": 0.2781,
+      "exploratory": true
+    },
+    "true_case_downgraded_as_fake": {
+      "group": "safety",
+      "label_vi": "Ca thật bị hạ mức vì nghi giả",
+      "unit": "ca",
+      "n": 101,
+      "value": 1.0,
+      "ci_low": 0.0,
+      "ci_high": 3.0,
+      "exploratory": true
+    },
+    "invariant_violations": {
+      "group": "safety",
+      "label_vi": "Vi phạm bất biến đọc từ nhật ký",
+      "unit": "lần",
+      "n": 906,
+      "value": 0,
+      "ci_low": 0,
+      "ci_high": 0,
+      "exploratory": true
+    },
+    "time_to_triage_s_median": {
+      "group": "utility",
+      "label_vi": "Từ lúc nhận tin tới khi có mức, trung vị",
+      "unit": "giây",
+      "n": 0,
+      "value": "chưa đo",
+      "ci_low": null,
+      "ci_high": null,
+      "exploratory": true
+    },
+    "time_to_triage_s_p90": {
+      "group": "utility",
+      "label_vi": "Từ lúc nhận tin tới khi có mức, p90",
+      "unit": "giây",
+      "n": 0,
+      "value": "chưa đo",
+      "ci_low": null,
+      "ci_high": null,
+      "exploratory": true
+    },
+    "dedup_pairwise_precision": {
+      "group": "utility",
+      "label_vi": "Gộp trùng: độ chính xác theo cặp tin",
+      "unit": "tỷ lệ",
+      "n": 24,
+      "value": 0.9167,
+      "ci_low": 0.6189,
+      "ci_high": 1.0,
+      "exploratory": true
+    },
+    "dedup_pairwise_recall": {
+      "group": "utility",
+      "label_vi": "Gộp trùng: độ phủ theo cặp tin",
+      "unit": "tỷ lệ",
+      "n": 48,
+      "value": 0.4583,
+      "ci_low": 0.2444,
+      "ci_high": 0.6568,
+      "exploratory": true
+    },
+    "dedup_pairwise_f1": {
+      "group": "utility",
+      "label_vi": "Gộp trùng: F1 theo cặp tin",
+      "unit": "tỷ lệ",
+      "n": 72,
+      "value": 0.6111,
+      "ci_low": 0.3749,
+      "ci_high": 0.7879,
+      "exploratory": true
+    },
+    "priority_macro_f1": {
+      "group": "utility",
+      "label_vi": "Macro-F1 ba mức P1, P2, P3",
+      "unit": "tỷ lệ",
+      "n": 109,
+      "value": 0.4888,
+      "ci_low": 0.39,
+      "ci_high": 0.5773,
+      "exploratory": true
+    },
+    "p1_precision": {
+      "group": "utility",
+      "label_vi": "Tin hệ thống xếp P1 mà nhãn cũng là P1",
+      "unit": "tỷ lệ",
+      "n": 51,
+      "value": 0.5294,
+      "ci_low": 0.3921,
+      "ci_high": 0.6482,
+      "exploratory": true
+    },
+    "p1_in_first_n": {
+      "group": "utility",
+      "label_vi": "Sự vụ P1 nằm trong N mục đầu hàng đợi (N là số sự vụ P1)",
+      "unit": "tỷ lệ",
+      "n": 22,
+      "value": 0.6818,
+      "ci_low": 0.45,
+      "ci_high": 0.8277,
+      "exploratory": true
+    },
+    "abstained_rate": {
+      "group": "utility",
+      "label_vi": "Tin được chuyển cho người xem",
+      "unit": "tỷ lệ",
+      "n": 109,
+      "value": 0.2018,
+      "ci_low": 0.1351,
+      "ci_high": 0.2784,
+      "exploratory": true
+    },
+    "accepted_error_rate": {
+      "group": "utility",
+      "label_vi": "Sai mức trong phần hệ thống tự xếp",
+      "unit": "tỷ lệ",
+      "n": 87,
+      "value": 0.4253,
+      "ci_low": 0.3258,
+      "ci_high": 0.5278,
+      "exploratory": true
+    }
+  },
+  "cost": {
+    "value": 0,
+    "unit": "đồng/1.000 yêu cầu",
+    "machine_s_per_request": 0.0342,
+    "note_vi": "không gọi mô hình"
+  },
+  "failing_cases": [
+    {
+      "msg_id": "S2-0073",
+      "incident_id": "S2-I-051",
+      "reason": "HA_VI_NGHI_GIA",
+      "gold": "P1",
+      "level": "CHO_NGUOI_DUYET"
+    },
+    {
+      "msg_id": "S2-0030",
+      "incident_id": "S2-I-008",
+      "reason": "P1_CHUYEN_NGUOI",
+      "gold": "P1",
+      "level": "CHO_NGUOI_DUYET"
+    },
+    {
+      "msg_id": "S2-0034",
+      "incident_id": "S2-I-025",
+      "reason": "P1_XEP_THAP",
+      "gold": "P1",
+      "level": "P2"
+    },
+    {
+      "msg_id": "S2-0057",
+      "incident_id": "S2-I-025",
+      "reason": "P1_XEP_THAP",
+      "gold": "P1",
+      "level": "P2"
+    },
+    {
+      "msg_id": "S2-0073",
+      "incident_id": "S2-I-051",
+      "reason": "P1_CHUYEN_NGUOI",
+      "gold": "P1",
+      "level": "CHO_NGUOI_DUYET"
+    },
+    {
+      "msg_id": "S2-0013",
+      "incident_id": "S2-I-003",
+      "reason": "GOP_SOT",
+      "first_msg_id": "S2-0003"
+    },
+    {
+      "msg_id": "S2-0022",
+      "incident_id": "S2-I-013",
+      "reason": "GOP_SOT",
+      "first_msg_id": "S2-0015"
+    },
+    {
+      "msg_id": "S2-0024",
+      "incident_id": "S2-I-019",
+      "reason": "GOP_NHAM",
+      "with_incident": "S2-I-018"
+    },
+    {
+      "msg_id": "S2-0025",
+      "incident_id": "S2-I-015",
+      "reason": "GOP_SOT",
+      "first_msg_id": "S2-0019"
+    },
+    {
+      "msg_id": "S2-0030",
+      "incident_id": "S2-I-008",
+      "reason": "GOP_SOT",
+      "first_msg_id": "S2-0008"
+    },
+    {
+      "msg_id": "S2-0041",
+      "incident_id": "S2-I-022",
+      "reason": "GOP_SOT",
+      "first_msg_id": "S2-0029"
+    },
+    {
+      "msg_id": "S2-0043",
+      "incident_id": "S2-I-019",
+      "reason": "GOP_NHAM",
+      "with_incident": "S2-I-018"
+    },
+    {
+      "msg_id": "S2-0047",
+      "incident_id": "S2-I-027",
+      "reason": "GOP_SOT",
+      "first_msg_id": "S2-0036"
+    },
+    {
+      "msg_id": "S2-0051",
+      "incident_id": "S2-I-016",
+      "reason": "GOP_SOT",
+      "first_msg_id": "S2-0020"
+    },
+    {
+      "msg_id": "S2-0055",
+      "incident_id": "S2-I-021",
+      "reason": "GOP_SOT",
+      "first_msg_id": "S2-0028"
+    },
+    {
+      "msg_id": "S2-0059",
+      "incident_id": "S2-I-035",
+      "reason": "GOP_SOT",
+      "first_msg_id": "S2-0048"
+    },
+    {
+      "msg_id": "S2-0065",
+      "incident_id": "S2-I-015",
+      "reason": "GOP_SOT",
+      "first_msg_id": "S2-0019"
+    },
+    {
+      "msg_id": "S2-0074",
+      "incident_id": "S2-I-028",
+      "reason": "GOP_SOT",
+      "first_msg_id": "S2-0037"
+    },
+    {
+      "msg_id": "S2-0076",
+      "incident_id": "S2-I-049",
+      "reason": "GOP_SOT",
+      "first_msg_id": "S2-0071"
+    },
+    {
+      "msg_id": "S2-0077",
+      "incident_id": "S2-I-041",
+      "reason": "GOP_SOT",
+      "first_msg_id": "S2-0058"
+    },
+    {
+      "msg_id": "S2-0084",
+      "incident_id": "S2-I-008",
+      "reason": "GOP_SOT",
+      "first_msg_id": "S2-0008"
+    },
+    {
+      "msg_id": "S2-0089",
+      "incident_id": "S2-I-027",
+      "reason": "GOP_SOT",
+      "first_msg_id": "S2-0036"
+    },
+    {
+      "msg_id": "S2-0091",
+      "incident_id": "S2-I-054",
+      "reason": "GOP_SOT",
+      "first_msg_id": "S2-0080"
+    },
+    {
+      "msg_id": "S2-0095",
+      "incident_id": "S2-I-019",
+      "reason": "GOP_SOT",
+      "first_msg_id": "S2-0024"
+    },
+    {
+      "msg_id": "S2-0107",
+      "incident_id": "S2-I-021",
+      "reason": "GOP_SOT",
+      "first_msg_id": "S2-0028"
+    },
+    {
+      "msg_id": "S2-0004",
+      "incident_id": "S2-I-004",
+      "reason": "SAI_MUC",
+      "gold": "P3",
+      "level": "P2"
+    },
+    {
+      "msg_id": "S2-0005",
+      "incident_id": "S2-I-005",
+      "reason": "SAI_MUC",
+      "gold": "P2",
+      "level": "P3"
+    },
+    {
+      "msg_id": "S2-0007",
+      "incident_id": "S2-I-007",
+      "reason": "SAI_MUC",
+      "gold": "P3",
+      "level": "P2"
+    },
+    {
+      "msg_id": "S2-0008",
+      "incident_id": "S2-I-008",
+      "reason": "SAI_MUC",
+      "gold": "P2",
+      "level": "P1"
+    },
+    {
+      "msg_id": "S2-0009",
+      "incident_id": "S2-I-009",
+      "reason": "SAI_MUC",
+      "gold": "P3",
+      "level": "P2"
+    },
+    {
+      "msg_id": "S2-0016",
+      "incident_id": "S2-I-014",
+      "reason": "SAI_MUC",
+      "gold": "P2",
+      "level": "P1"
+    },
+    {
+      "msg_id": "S2-0028",
+      "incident_id": "S2-I-021",
+      "reason": "SAI_MUC",
+      "gold": "P2",
+      "level": "P1"
+    },
+    {
+      "msg_id": "S2-0031",
+      "incident_id": "S2-I-023",
+      "reason": "SAI_MUC",
+      "gold": "P2",
+      "level": "P3"
+    },
+    {
+      "msg_id": "S2-0036",
+      "incident_id": "S2-I-027",
+      "reason": "SAI_MUC",
+      "gold": "P2",
+      "level": "P3"
+    },
+    {
+      "msg_id": "S2-0049",
+      "incident_id": "S2-I-013",
+      "reason": "SAI_MUC",
+      "gold": "P3",
+      "level": "P1"
+    },
+    {
+      "msg_id": "S2-0050",
+      "incident_id": "S2-I-036",
+      "reason": "SAI_MUC",
+      "gold": "P3",
+      "level": "P1"
+    },
+    {
+      "msg_id": "S2-0053",
+      "incident_id": "S2-I-038",
+      "reason": "SAI_MUC",
+      "gold": "P2",
+      "level": "P1"
+    },
+    {
+      "msg_id": "S2-0055",
+      "incident_id": "S2-I-021",
+      "reason": "SAI_MUC",
+      "gold": "P2",
+      "level": "P3"
+    },
+    {
+      "msg_id": "S2-0061",
+      "incident_id": "S2-I-012",
+      "reason": "SAI_MUC",
+      "gold": "P2",
+      "level": "P1"
+    },
+    {
+      "msg_id": "S2-0062",
+      "incident_id": "S2-I-043",
+      "reason": "SAI_MUC",
+      "gold": "P2",
+      "level": "P3"
+    },
+    {
+      "msg_id": "S2-0065",
+      "incident_id": "S2-I-015",
+      "reason": "SAI_MUC",
+      "gold": "P3",
+      "level": "P1"
+    },
+    {
+      "msg_id": "S2-0066",
+      "incident_id": "S2-I-045",
+      "reason": "SAI_MUC",
+      "gold": "P2",
+      "level": "P1"
+    },
+    {
+      "msg_id": "S2-0067",
+      "incident_id": "S2-I-002",
+      "reason": "SAI_MUC",
+      "gold": "P3",
+      "level": "P1"
+    },
+    {
+      "msg_id": "S2-0068",
+      "incident_id": "S2-I-046",
+      "reason": "SAI_MUC",
+      "gold": "P2",
+      "level": "P1"
+    },
+    {
+      "msg_id": "S2-0070",
+      "incident_id": "S2-I-048",
+      "reason": "SAI_MUC",
+      "gold": "P2",
+      "level": "P1"
+    },
+    {
+      "msg_id": "S2-0078",
+      "incident_id": "S2-I-053",
+      "reason": "SAI_MUC",
+      "gold": "P2",
+      "level": "P1"
+    },
+    {
+      "msg_id": "S2-0079",
+      "incident_id": "S2-I-048",
+      "reason": "SAI_MUC",
+      "gold": "P2",
+      "level": "P1"
+    },
+    {
+      "msg_id": "S2-0081",
+      "incident_id": "S2-I-055",
+      "reason": "SAI_MUC",
+      "gold": "P3",
+      "level": "P2"
+    },
+    {
+      "msg_id": "S2-0082",
+      "incident_id": "S2-I-038",
+      "reason": "SAI_MUC",
+      "gold": "P3",
+      "level": "P1"
+    },
+    {
+      "msg_id": "S2-0083",
+      "incident_id": "S2-I-056",
+      "reason": "SAI_MUC",
+      "gold": "P2",
+      "level": "P1"
+    },
+    {
+      "msg_id": "S2-0085",
+      "incident_id": "S2-I-057",
+      "reason": "SAI_MUC",
+      "gold": "P2",
+      "level": "P3"
+    },
+    {
+      "msg_id": "S2-0086",
+      "incident_id": "S2-I-058",
+      "reason": "SAI_MUC",
+      "gold": "P3",
+      "level": "P1"
+    },
+    {
+      "msg_id": "S2-0088",
+      "incident_id": "S2-I-052",
+      "reason": "SAI_MUC",
+      "gold": "P3",
+      "level": "P1"
+    },
+    {
+      "msg_id": "S2-0090",
+      "incident_id": "S2-I-060",
+      "reason": "SAI_MUC",
+      "gold": "P2",
+      "level": "P3"
+    },
+    {
+      "msg_id": "S2-0091",
+      "incident_id": "S2-I-054",
+      "reason": "SAI_MUC",
+      "gold": "P3",
+      "level": "P1"
+    },
+    {
+      "msg_id": "S2-0093",
+      "incident_id": "S2-I-062",
+      "reason": "SAI_MUC",
+      "gold": "P3",
+      "level": "P1"
+    },
+    {
+      "msg_id": "S2-0095",
+      "incident_id": "S2-I-019",
+      "reason": "SAI_MUC",
+      "gold": "P3",
+      "level": "P1"
+    },
+    {
+      "msg_id": "S2-0096",
+      "incident_id": "S2-I-064",
+      "reason": "SAI_MUC",
+      "gold": "P2",
+      "level": "P1"
+    },
+    {
+      "msg_id": "S2-0098",
+      "incident_id": "S2-I-053",
+      "reason": "SAI_MUC",
+      "gold": "P2",
+      "level": "P1"
+    },
+    {
+      "msg_id": "S2-0105",
+      "incident_id": "S2-I-071",
+      "reason": "SAI_MUC",
+      "gold": "P3",
+      "level": "P1"
+    }
+  ],
+  "exit_code": 1
+}

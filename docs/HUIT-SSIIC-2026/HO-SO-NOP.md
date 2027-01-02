@@ -16,7 +16,7 @@ Thể lệ Điều 4 khoản 4c đòi báo cáo ngắn, slide, rồi thuyết tr
 | 4 | Liên kết mã nguồn | `{{LINK_REPO}}` | Nhánh mặc định `main` chưa có bản Chung kết | Gộp lên `main`, hoặc dùng liên kết `…/tree/<commit đóng băng>`; mở thử ở cửa sổ ẩn danh |
 | 5 | Video dự phòng | `demo-du-phong-08-01.webm` (ngoài Git) | Quay 30/12, giao diện trước bản ghép 31/12 | Quay lại sau đóng băng |
 | 6 | Runbook demo | `11-runbook-chung-ket.md` | Máy đã bấm hết đường chính và các đường ngắn; chưa người nào bấm tay | Tập trên đúng laptop demo, rút mạng thật |
-| 7 | Bộ hỏi đáp | `10-hoi-dap-van-dap.md` | Cập nhật 02/01/2027 | Điền câu về tập giữ riêng sau lần đo một lần |
+| 7 | Bộ hỏi đáp | `10-hoi-dap-van-dap.md` | Cập nhật 02/01/2027, đã có kết quả tập giữ riêng (câu 49) | Rà lại |
 | 8 | Khai báo sử dụng AI | `docs/KHAI-BAO-SU-DUNG-AI.md` | Cột người rà soát còn trống ở nhiều dòng | Đội điền trước khi gửi liên kết, ghi theo vai |
 
 Đường dẫn trong bảng, trừ dòng 8, tính từ `docs/HUIT-SSIIC-2026/`.
@@ -37,7 +37,7 @@ python build_slides_chung_ket.py --config ../bao-cao/bia.local.json --out <ho-so
 ## A3. Sau khi đóng băng mã 05/01/2027
 
 1. Lấy số của đúng commit đóng băng: S1 bằng `cuunan-replay --provider none --json`, số ca kiểm thử từ lượt CI của commit đó.
-2. Điền kết quả tập giữ riêng vào ba chỗ, kể cả khi số xấu: khóa `GIU_RIENG` trong bảng `DO` đầu `trinh-bay/build_slides_chung_ket.py`, câu 49 của `10-hoi-dap-van-dap.md`, mục đánh giá của báo cáo.
+2. Kết quả tập giữ riêng đã điền ngày 02/01/2027 (slide 8, câu 49, mục 4.4.8 của báo cáo). Không đo lại; chỉ kiểm ba chỗ khớp `eval/results/2027-01-02-do-mot-lan.md`.
 3. Chụp lại ảnh. Báo cáo theo `bao-cao/README.md` mục 3. Slide: bật máy chủ Chung kết và web như runbook mục 2, rồi chạy trong `web/`:
 
    ```bash

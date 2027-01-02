@@ -39,4 +39,12 @@ Băm tính trên nội dung xuống dòng LF. `.gitattributes` giữ tệp ở d
 
 ## Số đo
 
-Chưa đo (T025). Ngưỡng 90% là `[Mục tiêu]`.
+Đo một lần ngày 02/01/2027 trên tập tổng hợp; bản chuẩn do AI viết, chưa có người thứ hai rà. Mã `a3017d8c`, bộ chuẩn hóa `vi-norm-2026.12.11`, băm tập `cadfdbe2…` khớp mục Đóng băng. Tệp: `eval/results/2027-01-02-do-mot-lan/cap-chuan-hoa.json`. [Đã đo: eval/normalise]
+
+| Số đo | Kết quả | Ngưỡng `[Mục tiêu]` |
+|---|---|---|
+| Đúng cấp từ | **92,8%** | ≥ 90%: đạt |
+| Cặp còn ít nhất một chỗ sai | 18/50 | |
+| Cụm từ khóa của bản chuẩn có trong danh sách cụm tự khôi phục dấu | 2,9% | chưa đặt |
+
+Cặp sai: N17–N30 (14 trong 15 câu teencode), N42, N46, N47, N50. Không dấu (N01–N15) và tuổi, tháng, đơn vị (N31–N38) không sai cặp nào. Chưa truy nguyên số 2,9%: muốn biết phải mở tập. Không sửa bộ chuẩn hóa theo các cặp này rồi đo lại; sửa thì lập tập v2.

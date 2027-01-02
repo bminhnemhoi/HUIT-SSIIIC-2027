@@ -268,6 +268,19 @@ thường sót lại ("vách", "rẫy", "vườn"): không liệt kê hết đư
   gán nhãn cụm độc lập; báo hệ số đồng thuận. Báo cáo precision, recall, F1 theo cặp, tỉ lệ giảm hàng đợi, số cờ,
   và so với hai cách làm cơ sở "không gộp" và "chỉ gộp khi trùng số".
 - **Bị loại**: đo trên S1 (đã dùng để chỉnh luật, nhãn chưa rà).
+- **Số đo ngày 02/01/2027**: đo một lần trên tập giữ riêng; nhãn do AI gán, chưa có người thứ hai rà. Commit `a3017d8c`, `rules-2027.01.02.4`, hai cấu hình cho cùng số. S2 nay là kịch bản bão Yagi ở Bắc Bộ, S4 là ngập Hà Nội. [Đã đo: `eval/results/2027-01-02-do-mot-lan/`]
+
+  | | S2 | S4 | Mục tiêu |
+  |---|---|---|---|
+  | Precision theo cặp | 0,917 (n = 24) | 0,556 (n = 9) | ≥ 0,95: không đạt |
+  | Recall theo cặp | 0,458 (n = 48) | 0,077 (n = 65) | ≥ 0,80: không đạt |
+  | F1 theo cặp | 0,611 | 0,135 | ≥ 0,85: không đạt |
+  | Tin trùng: gộp / gắn cờ / sót | 17 / 12 / 6 trên 35 | 4 / 9 / 24 trên 37 | |
+  | Cờ; cờ thừa | 21; 7 | 14; 2 | |
+  | Tin trên sự vụ | 1,20 (91 sự vụ, nhãn 74) | 1,06 (102 sự vụ, nhãn 71) | |
+  | Không gộp; chỉ gộp khi trùng số (F1) | 0; 0 | 0; 0 | |
+
+  Chưa có hệ số đồng thuận vì chưa có người gán nhãn thứ hai. Không sửa luật gộp theo kết quả này rồi đo lại trên cùng tập.
 
 ## Câu hỏi chờ trưởng nhóm (mặc định nếu chưa có trả lời)
 

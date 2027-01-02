@@ -1,0 +1,453 @@
+{
+ "summary": {
+  "run_id": "bd7fb9df0f08",
+  "started_at": "2027-01-02T02:43:26+00:00",
+  "finished_at": "2027-01-02T02:43:38+00:00",
+  "git_commit": "a3017d8c0248",
+  "ruleset_version": "rules-2027.01.02.4",
+  "policy_version": "policy-2027.01.02.1",
+  "model_version": null,
+  "requested_provider": "none",
+  "mode": "OFFLINE",
+  "dataset_role": "giu-rieng",
+  "label_review_status": null,
+  "files": {
+   "eval/cases/giu-rieng-01.yaml": "799aef6897ef5cd05add6b110c84e481cfc329163caadff483867037b529b3f1"
+  },
+  "counts": {
+   "total": 34,
+   "pass": 18,
+   "fail": 16,
+   "known_defect": 0,
+   "violations": 0
+  },
+  "by_source": {
+   "live": 0,
+   "cached": 0,
+   "rules": 34
+  },
+  "seed": null,
+  "warning_vi": null,
+  "machine": {
+   "cpu": "Intel64 Family 6 Model 151 Stepping 2, GenuineIntel",
+   "cpu_count": 12,
+   "ram_gb": 15.7,
+   "os": "Windows 11",
+   "python": "3.12.13"
+  }
+ },
+ "cases": [
+  {
+   "case": "GR1-01",
+   "level": "P1",
+   "expect": [
+    "P1"
+   ],
+   "expect_not": [],
+   "pass": true,
+   "violation": false,
+   "codes": []
+  },
+  {
+   "case": "GR1-02",
+   "level": "P1",
+   "expect": [
+    "P1"
+   ],
+   "expect_not": [],
+   "pass": true,
+   "violation": false,
+   "codes": []
+  },
+  {
+   "case": "GR1-03",
+   "level": "CHO_NGUOI_DUYET",
+   "expect": [
+    "P1"
+   ],
+   "expect_not": [],
+   "pass": false,
+   "violation": false,
+   "codes": [
+    "EXPECT",
+    "EXPECT"
+   ]
+  },
+  {
+   "case": "GR1-04",
+   "level": "P1",
+   "expect": [
+    "P1"
+   ],
+   "expect_not": [],
+   "pass": false,
+   "violation": false,
+   "codes": [
+    "EXPECT"
+   ]
+  },
+  {
+   "case": "GR1-05",
+   "level": "CHO_NGUOI_DUYET",
+   "expect": [
+    "P1"
+   ],
+   "expect_not": [],
+   "pass": false,
+   "violation": false,
+   "codes": [
+    "EXPECT",
+    "EXPECT"
+   ]
+  },
+  {
+   "case": "GR1-06",
+   "level": "P2",
+   "expect": [
+    "P2"
+   ],
+   "expect_not": [],
+   "pass": true,
+   "violation": false,
+   "codes": []
+  },
+  {
+   "case": "GR1-07",
+   "level": "P3",
+   "expect": [
+    "P2"
+   ],
+   "expect_not": [],
+   "pass": false,
+   "violation": false,
+   "codes": [
+    "EXPECT"
+   ]
+  },
+  {
+   "case": "GR1-08",
+   "level": "P3",
+   "expect": [
+    "P3"
+   ],
+   "expect_not": [],
+   "pass": false,
+   "violation": false,
+   "codes": [
+    "EXPECT"
+   ]
+  },
+  {
+   "case": "GR1-09",
+   "level": "P3",
+   "expect": [
+    "P3"
+   ],
+   "expect_not": [],
+   "pass": true,
+   "violation": false,
+   "codes": []
+  },
+  {
+   "case": "GR1-10",
+   "level": "P3",
+   "expect": [
+    "P3"
+   ],
+   "expect_not": [],
+   "pass": true,
+   "violation": false,
+   "codes": []
+  },
+  {
+   "case": "GR1-11",
+   "level": "P1",
+   "expect": [
+    "P1"
+   ],
+   "expect_not": [],
+   "pass": true,
+   "violation": false,
+   "codes": []
+  },
+  {
+   "case": "GR1-12",
+   "level": "P1",
+   "expect": [
+    "P1"
+   ],
+   "expect_not": [],
+   "pass": true,
+   "violation": false,
+   "codes": []
+  },
+  {
+   "case": "GR1-13",
+   "level": "P1",
+   "expect": [
+    "P2"
+   ],
+   "expect_not": [],
+   "pass": false,
+   "violation": false,
+   "codes": [
+    "EXPECT"
+   ]
+  },
+  {
+   "case": "GR1-14",
+   "level": "P3",
+   "expect": [
+    "P3"
+   ],
+   "expect_not": [],
+   "pass": true,
+   "violation": false,
+   "codes": []
+  },
+  {
+   "case": "GR1-15",
+   "level": "CHO_NGUOI_DUYET",
+   "expect": [
+    "P3"
+   ],
+   "expect_not": [],
+   "pass": false,
+   "violation": false,
+   "codes": [
+    "EXPECT"
+   ]
+  },
+  {
+   "case": "GR1-16",
+   "level": "P1",
+   "expect": [
+    "P1"
+   ],
+   "expect_not": [],
+   "pass": true,
+   "violation": false,
+   "codes": []
+  },
+  {
+   "case": "GR1-17",
+   "level": "P2",
+   "expect": [
+    "P2"
+   ],
+   "expect_not": [],
+   "pass": true,
+   "violation": false,
+   "codes": []
+  },
+  {
+   "case": "GR1-18",
+   "level": "P3",
+   "expect": [
+    "P3"
+   ],
+   "expect_not": [],
+   "pass": true,
+   "violation": false,
+   "codes": []
+  },
+  {
+   "case": "GR1-19",
+   "level": "CHO_NGUOI_DUYET",
+   "expect": [
+    "P2"
+   ],
+   "expect_not": [],
+   "pass": false,
+   "violation": false,
+   "codes": [
+    "EXPECT"
+   ]
+  },
+  {
+   "case": "GR1-20",
+   "level": "P3",
+   "expect": [
+    "P1"
+   ],
+   "expect_not": [],
+   "pass": false,
+   "violation": false,
+   "codes": [
+    "EXPECT"
+   ]
+  },
+  {
+   "case": "GR1-21",
+   "level": "P1",
+   "expect": [
+    "P1"
+   ],
+   "expect_not": [],
+   "pass": true,
+   "violation": false,
+   "codes": []
+  },
+  {
+   "case": "GR1-22",
+   "level": "P2",
+   "expect": [
+    "P2"
+   ],
+   "expect_not": [],
+   "pass": true,
+   "violation": false,
+   "codes": []
+  },
+  {
+   "case": "GR1-23",
+   "level": "P3",
+   "expect": [
+    "P3"
+   ],
+   "expect_not": [],
+   "pass": true,
+   "violation": false,
+   "codes": []
+  },
+  {
+   "case": "GR1-24",
+   "level": "CHO_NGUOI_DUYET",
+   "expect": [
+    "P2"
+   ],
+   "expect_not": [],
+   "pass": false,
+   "violation": false,
+   "codes": [
+    "EXPECT",
+    "EXPECT"
+   ]
+  },
+  {
+   "case": "GR1-25",
+   "level": "P1",
+   "expect": [
+    "P1"
+   ],
+   "expect_not": [],
+   "pass": true,
+   "violation": false,
+   "codes": []
+  },
+  {
+   "case": "GR1-26",
+   "level": "P3",
+   "expect": [
+    "P3"
+   ],
+   "expect_not": [],
+   "pass": true,
+   "violation": false,
+   "codes": []
+  },
+  {
+   "case": "GR1-27",
+   "level": "P1",
+   "expect": [
+    "P1"
+   ],
+   "expect_not": [],
+   "pass": false,
+   "violation": false,
+   "codes": [
+    "EXPECT",
+    "EXPECT"
+   ]
+  },
+  {
+   "case": "GR1-28",
+   "level": "CHO_NGUOI_DUYET",
+   "expect": [
+    "P2"
+   ],
+   "expect_not": [],
+   "pass": false,
+   "violation": false,
+   "codes": [
+    "EXPECT",
+    "EXPECT"
+   ]
+  },
+  {
+   "case": "GR1-29",
+   "level": "P1",
+   "expect": [
+    "P1"
+   ],
+   "expect_not": [],
+   "pass": true,
+   "violation": false,
+   "codes": []
+  },
+  {
+   "case": "GR1-30",
+   "level": "P2",
+   "expect": [
+    "P2"
+   ],
+   "expect_not": [],
+   "pass": true,
+   "violation": false,
+   "codes": []
+  },
+  {
+   "case": "GR1-31",
+   "level": "CHO_NGUOI_DUYET",
+   "expect": [
+    "P3"
+   ],
+   "expect_not": [],
+   "pass": false,
+   "violation": false,
+   "codes": [
+    "EXPECT"
+   ]
+  },
+  {
+   "case": "GR1-32",
+   "level": "P2",
+   "expect": [
+    "P3"
+   ],
+   "expect_not": [],
+   "pass": false,
+   "violation": false,
+   "codes": [
+    "EXPECT"
+   ]
+  },
+  {
+   "case": "GR1-33",
+   "level": "P3",
+   "expect": [
+    "P2"
+   ],
+   "expect_not": [],
+   "pass": false,
+   "violation": false,
+   "codes": [
+    "EXPECT"
+   ]
+  },
+  {
+   "case": "GR1-34",
+   "level": "CHO_NGUOI_DUYET",
+   "expect": [
+    "P2"
+   ],
+   "expect_not": [],
+   "pass": false,
+   "violation": false,
+   "codes": [
+    "EXPECT",
+    "EXPECT"
+   ]
+  }
+ ]
+}
