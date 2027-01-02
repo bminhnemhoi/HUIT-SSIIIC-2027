@@ -1,4 +1,4 @@
-"""Kiểm diem.pmtiles, diem.json và anh-that.json (dưới một phút): python check_diem.py. Thoát mã 1 nếu sai."""
+"""Kiểm diem-2.pmtiles, diem.json và anh-that.json (dưới một phút): python check_diem.py. Thoát mã 1 nếu sai."""
 import gzip
 import json
 import re
@@ -26,7 +26,7 @@ def ok(name, cond, note=""):
 def diem():
     d = json.loads((OUT / "diem.json").read_text(encoding="utf-8"))
     pts, muc, thuoc = [], Counter(), set()
-    with (OUT / "diem.pmtiles").open("rb") as f:
+    with (OUT / "diem-2.pmtiles").open("rb") as f:
         h = Reader(MmapSource(f)).header()
         for (z, x, y), b in all_tiles(MmapSource(f)):
             fs = mapbox_vector_tile.decode(gzip.decompress(b), default_options={"y_coord_down": True})["diem"]["features"]

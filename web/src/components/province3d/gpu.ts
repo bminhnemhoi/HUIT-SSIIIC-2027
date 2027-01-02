@@ -11,5 +11,12 @@ export function drawsOnCpu(): boolean {
   return /swiftshader|llvmpipe|basic render|software/i.test(name);
 }
 
-/** Khử răng cưa: vẽ dày hơn màn hình khoảng 1,4 lần mỗi chiều rồi thu lại, cộng với MSAA của khung vẽ. */
-export const sharpRatio = () => Math.min(Math.max(window.devicePixelRatio * 1.35, 1.5), 2.1);
+/** Số điểm ảnh tối đa mỗi khung: bằng màn 1920x1080 vẽ dày 1,5 lần, mức đã đo giữ được 60 khung/giây trên RTX 4060. */
+export const PIXEL_BUDGET = 2880 * 1620;
+
+/**
+ * Khử răng cưa: vẽ dày hơn màn hình khoảng 1,4 lần mỗi chiều rồi thu lại, cộng với MSAA của khung vẽ.
+ * Màn to (2880x1800) vẽ dày như vậy là gấp đôi số điểm ảnh, nên phần dư bị cắt theo `PIXEL_BUDGET`, không dưới 1.
+ */
+export const sharpRatio = (width = window.innerWidth, height = window.innerHeight, dpr = window.devicePixelRatio) =>
+  Math.min(Math.max(dpr * 1.35, 1.5), 2.1, Math.max(Math.sqrt(PIXEL_BUDGET / (width * height)), 1));

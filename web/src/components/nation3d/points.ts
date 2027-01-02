@@ -28,7 +28,7 @@ export function readPoint(p: Record<string, unknown>, at: [number, number]): Res
   const kind = KINDS[p.loai as Kind]?.label;
   if (!kind) return null;
   const name = typeof p.ten === "string" && p.ten.trim() ? p.ten.trim() : kind;
-  return { name, kind, source: p.nguon === "OSM" ? "OpenStreetMap" : p.nguon === "Overture" ? "Overture" : "OpenStreetMap và Overture", at };
+  return { name, kind, source: p.nguon === "OSM" ? "OpenStreetMap" : p.nguon === "Overture" ? "Overture, chưa đối chiếu vị trí" : "OpenStreetMap và Overture", at };
 }
 
 /** Độ phóng thấp nhất để hiện một loại; loại ít gấp thì chờ lại gần cho bản đồ khỏi rối. */
@@ -54,12 +54,12 @@ function chip(d: string): ImageData {
 }
 
 /** Có tệp điểm trên máy chủ này không. */
-export const hasPoints = (signal: AbortSignal) => fetch(`${VN_DATA}/diem.pmtiles`, { headers: { Range: "bytes=0-6" }, signal }).then((r) => r.ok, () => false);
+export const hasPoints = (signal: AbortSignal) => fetch(`${VN_DATA}/diem-2.pmtiles`, { headers: { Range: "bytes=0-6" }, signal }).then((r) => r.ok, () => false);
 
 export function addPoints(map: MLMap) {
   const t = TOKENS.dark;
   for (const k of ORDER) if (!map.hasImage(`diem:${k}`)) map.addImage(`diem:${k}`, chip(KINDS[k].d), { pixelRatio: 2 });
-  map.addSource(POINT_LAYER_ID, { type: "vector", url: `pmtiles://${window.location.origin}${VN_DATA}/diem.pmtiles` });
+  map.addSource(POINT_LAYER_ID, { type: "vector", url: `pmtiles://${window.location.origin}${VN_DATA}/diem-2.pmtiles` });
   const later = ORDER.filter((k) => KINDS[k].near > 0);
   map.addLayer({
     id: POINT_LAYER_ID,

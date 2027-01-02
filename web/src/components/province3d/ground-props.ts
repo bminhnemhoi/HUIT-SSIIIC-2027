@@ -494,7 +494,7 @@ void main() {
   vCol = vec4(aColor.rgb * mix(0.78, 1.18, seed), aColor.a);
 #ifdef RICE
   // Thửa xanh hay vàng theo đúng độ chín mà mặt ruộng đang vẽ.
-  vCol.rgb = aColor.rgb * mix(vec3(0.72, 0.92, 0.80), vec3(1.10, 1.02, 0.95), aDays.w) * mix(0.90, 1.10, seed);
+  vCol.rgb = aColor.rgb * mix(vec3(0.60, 0.87, 0.86), vec3(0.90, 0.96, 1.11), aDays.w) * mix(0.90, 1.10, seed);
   // Pháp tuyến ngả lên trời: khóm bắt nắng như thảm lúa, không thành vách tối.
   vN = vec3(vN.xy * 0.35, 1.0);
 #endif

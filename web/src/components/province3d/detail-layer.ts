@@ -26,6 +26,7 @@ import {
   WebGLRenderTarget,
   ZeroFactor,
   OneFactor,
+  type Frustum,
   type IUniform,
   type WebGLRenderer,
 } from "three";
@@ -33,6 +34,7 @@ import { CLASS_DEPTH_M, onWater, type World3D } from "./data";
 import { FLORA_FRAG, FLORA_VERT, GROUND_FRAG, GROUND_VERT, KIT_FRAG, KIT_VERT, ROAD_FRAG, ROAD_VERT, SHADOW_PASS_FRAG, SOLID_FRAG, SOLID_VERT } from "./detail-shaders";
 import { POLE, poleTemplate } from "./flora";
 import { drawsOnCpu } from "./gpu";
+import { createFarWood, grow, rankOf, thin } from "./far-wood";
 import { createGround, WARD_GROUND_FRAG } from "./ground";
 import { createGroundProps } from "./ground-props";
 import { KIT, KIT_COUNT, MODEL_COUNT, applyKit, chooseKit, eaveOf, kitTemplates, modelFor, parseModels, riseOf, type KitId } from "./kit";
@@ -61,8 +63,8 @@ const MODEL_M = 240;
 const MAX_MODELS = 420;
 /** Xa hơn nữa (m) thì khuôn gọn, ít tam giác hơn mà nhìn không khác. */
 const BLOCK_M = 1100;
-/** Từ khoảng này (m) cây thưa dần, cây còn lại to lên chút để tán rừng vẫn kín. */
-const THIN_M = 1100;
+/** Cây ở xa gom theo mảng chừng này ô một cạnh. */
+const WOOD_CELLS = 8;
 const MAX_NEAR_POLES = 300;
 /** Cột điện nhô khỏi đất (m), bằng mẫu Blender. */
 const POLE_M = 7.1;
@@ -98,6 +100,7 @@ export function createDetailLayer(
   const { houses: H, ground, meta, net } = world;
   const [x0, y0, x1, y1] = meta.extent;
   const cols = Math.ceil((x1 - x0) / CELL);
+  const rowsN = Math.ceil((y1 - y0) / CELL);
   const wet = (x: number, y: number) => onWater(world.sea, meta.sea.box, x, y);
   const key = (x: number, y: number) => Math.floor((y - y0) / CELL) * cols + Math.floor((x - x0) / CELL);
   const cells = new Map<number, Cell>();
@@ -489,12 +492,12 @@ export function createDetailLayer(
         const n = src.length / 8;
         // Mỗi ô 150 m chung một mức thưa, tính từ mắt.
         const far = Math.hypot(mx + cx - eye.x, my + cy - eye.y, eye.z);
-        const keep = name === "trees" ? Math.min(Math.max(THIN_M / far, 0.3), 1) : 1;
-        const grow = Math.min(1 / Math.sqrt(keep), 1.55);
+        const keep = name === "trees" ? thin(far) : 1;
+        const wide = grow(keep);
         let j = np[name] * 4;
         let kept = 0;
         for (let q = 0; q < n * 8 && np[name] + kept < t.max; q += 8) {
-          if (keep < 1 && ((src[q + 3] % 1) * 13.7) % 1 > keep) continue;
+          if (keep < 1 && rankOf(src[q + 3]) > keep) continue;
           // Cột điện gần mắt dùng mẫu đầy đủ, quay cần đèn ra phía đường.
           if (name === "poles" && solidsReady && ns.poles < MAX_NEAR_POLES && Math.hypot(src[q] - eye.x, src[q + 1] - eye.y, src[q + 2] - eye.z) < MODEL_M) {
             solids.poles.at.setXYZW(ns.poles, src[q], src[q + 1], src[q + 2], src[q + 6] - Math.PI / 2);
@@ -504,8 +507,8 @@ export function createDetailLayer(
           t.at.array.set(src.subarray(q, q + 4), j);
           t.shape.array.set(src.subarray(q + 4, q + 8), j);
           if (keep < 1) {
-            t.shape.array[j] *= grow;
-            t.shape.array[j + 1] *= 1 + (grow - 1) * 0.35;
+            t.shape.array[j] *= wide;
+            t.shape.array[j + 1] *= 1 + (wide - 1) * 0.35;
           }
           j += 4;
           kept++;
@@ -590,11 +593,23 @@ export function createDetailLayer(
     sharpNow = sharp;
   };
 
-  // Cả phường xếp hàng dựng ở nền, từ giữa ra.
-  const waiting = [...cells.entries()]
-    .filter(([, c]) => c.houses.some((i) => H.ward[i]))
-    .map(([k]) => ({ k, x: x0 + ((k % cols) + 0.5) * CELL, y: y0 + (Math.floor(k / cols) + 0.5) * CELL }))
-    .sort((a, b) => Math.hypot(b.x, b.y) - Math.hypot(a.x, a.y));
+  // Cả khung bản đồ xếp hàng dựng ở nền, từng mảng một, từ giữa ra. Ngoài phường chỉ lấy cây cho lớp xa, không giữ lại.
+  const wood = drawsOnCpu() ? null : createFarWood(scene, { ...shared, ...matUniforms }, card.getAttribute("position") as BufferAttribute, treeMat);
+  const inWard = new Set([...cells].filter(([, c]) => c.houses.some((i) => H.ward[i])).map(([k]) => k));
+  const waiting: { k: number; x: number; y: number; chunk: string; d: number }[] = [];
+  for (let k = 0; k < cols * rowsN; k++) {
+    const [cx, cy] = [k % cols, Math.floor(k / cols)];
+    const [x, y] = [x0 + (cx + 0.5) * CELL, y0 + (cy + 0.5) * CELL];
+    const e = CELL / 2;
+    const sea = [[0, 0], [-e, -e], [e, -e], [-e, e], [e, e]].every(([a, b]) => wet(x + a, y + b));
+    if (!inWard.has(k) && (!wood || sea)) continue;
+    const [i, j] = [Math.floor(cx / WOOD_CELLS), Math.floor(cy / WOOD_CELLS)];
+    const mid = (n: number) => (n + 0.5) * WOOD_CELLS * CELL;
+    const chunk = `${i}:${j}`;
+    wood?.expect(chunk);
+    waiting.push({ k, x, y, chunk, d: Math.hypot(x0 + mid(i), y0 + mid(j)) + i * 1e-3 + j * 1e-6 });
+  }
+  waiting.sort((a, b) => b.d - a.d);
   const total = waiting.length;
   for (let i = waiting.length - 1; i >= 0; i--) roofs.survey(waiting[i].x, waiting[i].y, CELL / 2);
 
@@ -619,9 +634,12 @@ export function createDetailLayer(
           const w = waiting[waiting.length - 1];
           if (!roofs.survey(w.x, w.y, CELL / 2 + 4)) break;
           waiting.pop();
-          if (!built.get(w.k)?.complete) built.set(w.k, buildCell(w.k));
+          let b = built.get(w.k);
+          if (!b?.complete) b = buildCell(w.k);
+          if (inWard.has(w.k)) built.set(w.k, b);
+          wood?.put(w.chunk, b.trees);
         }
-        return waiting.length > 0;
+        return waiting.length > 0 || (wood?.growing() ?? false);
       };
       if (!on) {
         near.value.z = 0;
@@ -658,7 +676,7 @@ export function createDetailLayer(
         made++;
         dirty = true;
       }
-      const behind = made ? waiting.length > 0 : idle();
+      const behind = made ? true : idle();
       const now = performance.now();
       const changed = Math.hypot(focus.x - filled.x, focus.y - filled.y) > Math.max(radius * 0.07, 30) || Math.abs(radius - filled.r) > radius * 0.08 || (far < 700 && eye.distanceTo(filled.eye) > 25);
       if ((changed && now - lastFill > 60) || (dirty && now - lastFill > 350)) {
@@ -670,6 +688,8 @@ export function createDetailLayer(
       if ((shadowDirty || Math.abs(sharp - sharpNow) > sharpNow * 0.25) && shadowsOn) castShadows(renderer, sharp);
       return want.length > 0 || dirty || changed || behind;
     },
+    /** Chọn cây xa lọt vào khung nhìn; gọi mỗi lượt vẽ. */
+    cull: (frustum: Frustum, eye: Vector3) => wood?.cull(frustum, eye, near.value),
     /** Hướng mặt tiền của căn (radian, từ trục đông). Nhà ống quay đầu hồi ra đường, còn lại quay cạnh dài. */
     facing: (i: number) => H.angle[i] + turn[i] + (kitOf[i] === KIT.tube2 || kitOf[i] === KIT.tube3 ? 0 : -Math.PI / 2),
     /** Tắt phần nhìn gần cho máy không kham nổi: còn khối nhà gọn, nước và đường cứu. */
@@ -681,7 +701,7 @@ export function createDetailLayer(
       shadowDirty = on;
       if (!on) shadowU.uShadowOn.value = 0;
     },
-    stats: () => ({ ...shown, prepared: total ? 1 - waiting.length / total : 1 }),
+    stats: () => ({ ...shown, wood: wood?.drawn() ?? 0, prepared: total ? 1 - waiting.length / total : 1 }),
     dispose() {
       abort.abort();
       for (const m of mats) m.dispose();
@@ -689,6 +709,7 @@ export function createDetailLayer(
       roads.flat.dispose();
       roads.deck.dispose();
       groundGeo.dispose();
+      wood?.dispose();
       land?.dispose();
       for (const p of passes) p.target.dispose();
     },

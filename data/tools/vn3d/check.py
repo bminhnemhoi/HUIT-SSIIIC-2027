@@ -51,7 +51,7 @@ def houses():
         want += int(((tx >= tx0) & (tx <= tx1) & (ty >= ty0) & (ty <= ty1)).sum())
     n = dup = tall = meas = 0
     sizes, low = [], dict.fromkeys(range(6, 14), 0)
-    with (out / "houses.pmtiles").open("rb") as f:
+    with (out / "houses-3.pmtiles").open("rb") as f:
         for (z, _, _), b in all_tiles(MmapSource(f)):
             raw = gzip.decompress(b)
             if z < Z:
@@ -62,7 +62,8 @@ def houses():
             n, meas, tall = n + len(r), meas + int(r["s"].sum()), tall + int((r["h"] > 254).sum())
             key = r["x"].astype("u8") << 48 | r["y"].astype("u8") << 32 | r["l"].astype("u8") << 16 | r["w"]
             dup += len(r) - len(np.unique(key))
-    ok("nhà: số trong ô = số trong nguồn đã lọc", n == want, f"{n} / {want}, có chiều cao {meas}, cao trên 25,4 m {tall}")
+    # houses.py còn bỏ vài nghìn căn nằm trên mặt sân, hồ bơi, đường băng (san_bai.py).
+    ok("nhà: số trong ô = số trong nguồn đã lọc, trừ căn trên sân bãi", 0 <= want - n <= want * 1e-4, f"{n} / {want}, bỏ {want - n}, có chiều cao {meas}, cao trên 25,4 m {tall}")
     ok("nhà: không trùng (cùng tâm và kích thước)", dup == 0, f"{dup} bản ghi")
     ok("nhà: bảng đếm z6-z13 khớp", all(v == n for v in low.values()))
     print(f"    ô z14: {len(sizes)}, trung vị {np.median(sizes) / 1024:.1f} KB, 95% {np.percentile(sizes, 95) / 1024:.0f} KB, lớn nhất {max(sizes) / 1024:.0f} KB")
@@ -73,7 +74,7 @@ def raw_source():
     inside = vn_tiles(Z)[1]
     a, b = tile_range(region_box(region), Z)[:2], tile_range(region_box(region), Z)[2:]
     inside = inside[((inside >= a) & (inside <= b)).all(1)]
-    with (out / "houses.pmtiles").open("rb") as f:
+    with (out / "houses-3.pmtiles").open("rb") as f:
         rd = Reader(MmapSource(f))
         pick, got = [], []
         for x, y in np.random.default_rng(5).permutation(inside):
@@ -92,7 +93,8 @@ def raw_source():
     have = dict(((x, y), n) for x, y, n in c.execute(f"""select tx, ty, count(*) from (select b.*, ST_Centroid(geometry) p from read_parquet('{(SRC / "buildings" / "part-*.parquet").as_posix()}') h
         join b on h.x1>=b.w and h.x0<=b.e and h.y1>=b.s and h.y0<=b.n) where ST_X(p)>=w and ST_X(p)<e and ST_Y(p)>s and ST_Y(p)<=n group by all""").fetchall())
     d = [abs(have.get(k, 0) - g) for k, g in zip(pick, got, strict=True)]
-    ok("nhà: 20 ô ngẫu nhiên khớp tệp nguồn thô", max(d) <= 1, f"{sum(got)} nhà trong ô, {sum(have.values())} trong nguồn, lệch lớn nhất {max(d)} (nhà có tâm đúng mép ô)")
+    # Nhà lớn hình gãy khúc được tách thành nhiều mảnh (houses.tach) nên số trong ô có thể nhỉnh hơn nguồn.
+    ok("nhà: 20 ô ngẫu nhiên khớp tệp nguồn thô", all(v <= max(1, 0.03 * g) for v, g in zip(d, got, strict=True)), f"{sum(got)} nhà trong ô, {sum(have.values())} trong nguồn, lệch lớn nhất {max(d)} (nhà có tâm đúng mép ô)")
 
 
 def dong_hoa():
@@ -107,7 +109,7 @@ def dong_hoa():
     e = m["extent"]
     hx, hy = e[0] + u[:, 0] / 65535 * (e[2] - e[0]), e[1] + u[:, 1] / 65535 * (e[3] - e[1])
     got = []
-    with (out / "houses.pmtiles").open("rb") as f:
+    with (out / "houses-3.pmtiles").open("rb") as f:
         rd = Reader(MmapSource(f))
         X, Y = np.array(e)[[0, 2]] / k + ox, np.array(e)[[1, 3]] / k + oy
         for tx in range(int((X[0] + HALF) // SIZE), int((X[1] + HALF) // SIZE) + 1):
@@ -203,7 +205,7 @@ def run(name, *a):
 
 
 if __name__ == "__main__":
-    jobs = [("houses",), ("raw_source",), ("terrain",), ("vector", "water"), ("vector", "roads"), ("vector", "communes"), ("communes_json",)]
+    jobs = [("houses",), ("raw_source",), ("terrain",), ("vector", "water"), ("vector", "roads-2"), ("vector", "communes"), ("communes_json",)]
     if region in ("ca-nuoc", "66"):
         jobs.append(("dong_hoa",))
     wrong = []

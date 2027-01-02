@@ -873,7 +873,7 @@ export function Province3DView() {
             <dt className="font-semibold">Mặt đất</dt>
             <dd className="text-ink-soft">Lối mòn, bờ ruộng, cỏ, đá, rào, đồ đạc và rác lũ là minh họa, không phải dữ liệu đo.</dd>
             <dt className="font-semibold">Ảnh nền</dt>
-            <dd className="text-ink-soft">{sharp ? "Ảnh vệ tinh nét, tải trực tuyến." : "Ảnh lưu sẵn, nét 10 m."}</dd>
+            <dd className="text-ink-soft">{sharp ? "Ảnh vệ tinh nét, tải trực tuyến. Chỗ có mây dùng ảnh Sentinel-2 đã chỉnh màu, thô hơn." : "Ảnh lưu sẵn, nét 10 m."}</dd>
           </dl>
         </div>
       )}
