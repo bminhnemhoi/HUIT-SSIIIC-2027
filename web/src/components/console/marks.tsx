@@ -75,7 +75,12 @@ export function LevelTile({ priority, blind }: { priority: Priority | null; blin
   return (
     <span className={cn("grid size-11 content-center justify-items-center gap-1 rounded-control border", priority ? PRIORITY_STYLE[priority] : "border-rule-strong text-ink-soft")} style={SOLID_GLYPH[priority ?? "none"]}>
       <PriorityGlyph priority={priority} size={short ? 13 : 16} />
-      <span className={short ? "text-xs leading-none font-bold" : "sr-only"}>{priority ? PRIORITY_VI[priority] : "Chưa xếp mức"}</span>
+      {short && (
+        <span aria-hidden className="text-xs leading-none font-bold">
+          {PRIORITY_VI[priority]}
+        </span>
+      )}
+      <span className="sr-only">{priority ? `Mức ${PRIORITY_VI[priority]}` : "Chưa xếp mức"}, </span>
     </span>
   );
 }
