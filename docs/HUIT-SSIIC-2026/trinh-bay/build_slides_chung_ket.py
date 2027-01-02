@@ -55,8 +55,8 @@ DO = {
     "S1_DUNG_MUC": "52/77",
     "S1_CHUYEN_NGUOI": "14/77",
     "S1_NHAT_KY": "630",
-    # Điền sau lần đo một lần (eval/PROTOCOL.md mục 2.1), cả khi số xấu.
-    "GIU_RIENG": "chưa chấm",
+    # Lần đo một lần ngày 02/01/2027 ở a3017d8c (eval/results/2027-01-02-do-mot-lan.md). Không đo lại, không đổi số này.
+    "GIU_RIENG": "19/22 sự vụ ở S2 và 11/19 ở S4",
 }
 vong_loai.DO.clear()
 vong_loai.DO.update(DO)
@@ -752,19 +752,21 @@ def s8_numbers(prs):
             "Thêm {{KT_WEB}} ca web và {{KT_TRINH_DUYET}} ca trình duyệt, đều đạt trên CI",
         ],
     ]
-    table(s, M, 1.5, [3.35, 1.85, 2.1, 4.63], rows, 0.76, size=16, strong=(0, 2))
+    table(s, M, 1.42, [3.35, 1.85, 2.1, 4.63], rows, 0.69, size=16, strong=(0, 2))
     card(
         s,
         M,
-        5.95,
+        5.58,
         W - 2 * M,
-        0.62,
+        0.92,
         PANEL,
         None,
         [
             {
-                "t": "**Tập giữ riêng: {{GIU_RIENG}}.** Nhóm chấm đúng một lần sau khi chốt mã và công bố dù số đẹp hay xấu.",
-                "s": 16,
+                "t": "**Tập giữ riêng, không đạt: xếp P1 ngay {{GIU_RIENG}}, mục tiêu 95%.** Chuyển người trực 2 và 7, xếp thấp 1 và 1. "
+                "Năm tin P1 thật mang cờ nghi, không được xếp P1: chạm điều kiện dừng an toàn. Cả năm tới tay người trực. "
+                "Đo một lần; nhãn do AI gán, chưa có người thứ hai rà.",
+                "s": 14,
             }
         ],
         MSO_ANCHOR.MIDDLE,
@@ -772,7 +774,7 @@ def s8_numbers(prs):
     )
     source(
         s,
-        "Mọi số trên dữ liệu tổng hợp. S1 và kiểm thử: {{NGAY_DO}}, commit {{COMMIT}}. Cột trước của S1 và kiểm thử là bản Vòng Loại.",
+        "Mọi số trên dữ liệu tổng hợp. S1 và kiểm thử: {{NGAY_DO}}, commit {{COMMIT}}. Cột trước của S1 và kiểm thử là bản Vòng Loại. Tập giữ riêng: commit a3017d8c.",
     )
     return s
 
@@ -973,6 +975,11 @@ def p4_limits(prs):
     rows = [
         ["Chỗ yếu", "Hệ quả", "Người trực làm gì"],
         [
+            "Chưa đọc tốt tin lạ",
+            "Tập giữ riêng: 11 trong 41 sự vụ P1 không được xếp P1 ngay, 2 trong số đó bị xếp thấp",
+            "Đọc mọi tin, trước hết là tin chờ duyệt",
+        ],
+        [
             "Vị trí thường chỉ biết tới xã",
             "Ảnh vệ tinh chưa giúp tăng độ tin cậy cho sự vụ nào của S1",
             "Gọi lại, hỏi thôn, ghim vị trí",
@@ -994,7 +1001,7 @@ def p4_limits(prs):
             "Chưa phải làm gì",
         ],
     ]
-    table(s, M, 1.45, [3.75, 5.1, 3.08], rows, 0.82, size=16, strong=(0,))
+    table(s, M, 1.45, [3.75, 5.1, 3.08], rows, 0.71, size=16, strong=(0,))
     source(s, "Chi tiết ở mục 3 phần Kết luận của báo cáo và docs/HUIT-SSIIC-2026/10-hoi-dap-van-dap.md.")
     return s
 

@@ -376,7 +376,7 @@ Ngày 25/12 mới kiểm một phần: máy chủ chấp nhận trang ở địa
 ## 9. Nói thật về giới hạn
 
 - **Dữ liệu tổng hợp.** Tin, đội, hộ dân và số `0900000xxx` do đội soạn, có AI hỗ trợ. Không có dữ liệu người thật.
-- **S1 là tập phát triển**, nhãn chưa được người thứ hai rà. Số trên S1 không phải kết quả đánh giá độc lập. Kết quả tập giữ riêng: (điền sau lần đo một lần).
+- **S1 là tập phát triển**, nhãn chưa được người thứ hai rà. Số trên S1 không phải kết quả đánh giá độc lập. Kết quả tập giữ riêng (đo một lần trên tập giữ riêng; nhãn do AI gán, chưa có người thứ hai rà): 19/22 sự vụ P1 được xếp P1 ngay ở S2, 11/19 ở S4, mục tiêu 95%: **không đạt, đã chạm điều kiện dừng an toàn**. Trả lời theo câu 49 của bộ hỏi đáp.
 - **Máy còn sai.** Trên S1, 8 trong 10 cờ nghi trùng là báo thừa; 6 trong 25 tin trùng vừa không gộp vừa không có cờ; 10 trong 32 tin máy xếp P1 không
   phải P1 theo nhãn. Trên 240 tin lời thường do AI viết, còn 10 trong 120 tin cấp cứu rơi xuống P2 hoặc P3.
 - **Danh tính là danh tính demo**, chọn ở thanh trên. Chế độ đăng nhập có trong mã (`CUUNAN_AUTH_MODE=login`) nhưng demo không bật.

@@ -155,6 +155,16 @@ báo Vai A. `urgency_accuracy` giảm vì nhãn vàng của S1 không có `CHO_N
   - Một lần tách mười sự vụ không nói được gì chắc: qua 500 cách chia, tỷ lệ chuyển người trung bình 31% (0–67%), tỷ lệ sai trong phần tự nhận trung bình 12% (0–44%).
   - Kết luận: dữ liệu quá ít để hiệu chuẩn có nghĩa. Khớp với quyết định không bật ở Chung kết.
   - **Đính chính**: bản 31/12 (commit `f14b1b50`) ghi chuyển người 78%, tự nhận không sai ca nào. Số đó sai vì điểm U được chấm lại ở giờ cuối kịch bản, khi phần thời gian chờ đã kịch trần, cao hơn điểm hệ thống đã ghi khoảng 15. Nay báo cáo lấy đúng điểm ghi lúc xếp mức.
+- **Áp lên lần đo duy nhất (02/01/2027, T029)**: đo một lần trên tập giữ riêng; nhãn do AI gán, chưa có người thứ hai rà. Commit đo `a3017d8c`, `rules-2027.01.02.4`, ngưỡng từ `eval/results/2027-01-02-conformal-s3.json`; tệp kết quả `eval/results/2027-01-02-conformal-giu-rieng.json` và `eval/results/2027-01-02-conformal-giu-rieng-chi-quy-tac.json`.
+
+  | Cấu hình | Tập | Sự vụ do điểm U quyết | Chuyển người | Tự nhận, sai | Cách đang chạy (θ2 = 40), sai |
+  |---|---|---|---|---|---|
+  | Chung kết | S2 | 11 trên 91 | 4 (36%, 15–65%) | 7, sai 3 (43%, 16–75%) | 3/11 |
+  | Chung kết | S4 | 12 trên 102 | 5 (42%, 19–68%) | 7, sai 2 (29%, 8–64%) | 7/12 |
+  | Chung kết | Gộp | 23 trên 193 | 9 (39%, 22–59%) | 14, sai 5 (36%, 16–61%) | 10/23 |
+  | Chỉ quy tắc | Gộp | 30 trên 193 | 13 (43%, 27–61%) | 17, sai 7 (41%, 22–64%) | 12/30 |
+
+  Ngưỡng hiệu chuẩn bớt được ít ca sai và trả giá bằng nhiều ca chuyển người; mẫu quá nhỏ để nói chắc. Mức sai 5% của SC-006 không đạt, nên tính năng vẫn tắt.
 - **Giao thức ngày 19/12/2026**: viết trước khi chạy (T026): tách S2 theo sự vụ thành phần hiệu chuẩn và phần kiểm thử đóng băng; không
   ai chỉnh luật hay ngưỡng trên phần kiểm thử; Vai A duyệt giao thức.
   - **Ngày viết giao thức**: 19/12/2026 (Vai C — Luân; **chờ Vai A duyệt** trước khi chạy đo trên S2).

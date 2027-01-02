@@ -17,11 +17,11 @@ Từ các lý do trên, nhóm chọn đề tài "{{TEN_DE_TAI}}" và xây dựng
 - Trên 240 tin viết mới theo lời kể thường ngày, chấm đúng một lần, tỷ lệ ca cấp cứu bị bỏ sót giảm từ 36,7% xuống 8,3%.
 - Mọi hành động có hệ quả đi qua 15 luật chính sách dạng mã. Nhật ký chuỗi băm có công cụ kiểm độc lập, và báo cáo nhanh in kèm băm của mục cuối để phát hiện việc cắt đuôi.
 - 9.545 ca kiểm thử máy chủ, 1.000 ca kiểm thử web và 208 ca trình duyệt đều đạt; lượt chạy mô phỏng 72 giờ ngoại tuyến nhận 879 tin, không mất tin nào.
-- Giới hạn chính: dữ liệu là tổng hợp, nhãn chưa có người rà độc lập, tập giữ riêng đã đóng băng nhưng chưa chấm, và chưa có cán bộ xã nào dùng thử.
+- Giới hạn chính: dữ liệu là tổng hợp, nhãn chưa có người rà độc lập, kết quả trên tập giữ riêng không đạt ngưỡng an toàn (mục 4.4.8), và chưa có cán bộ xã nào dùng thử.
 
 ## 2. Mục tiêu đề tài
 
-Mục tiêu tổng quát là xây dựng và kiểm chứng một bàn trực xã chạy được khi không có mạng, rút ngắn thời gian từ lúc tin cầu cứu đến tới lúc có người chịu trách nhiệm, mà quyền quyết định vẫn thuộc về con người. Sáu mục tiêu cụ thể đều có thước đo; Bảng 4.7 đối chiếu kết quả với từng mục tiêu.
+Mục tiêu tổng quát là xây dựng và kiểm chứng một bàn trực xã chạy được khi không có mạng, rút ngắn thời gian từ lúc tin cầu cứu đến tới lúc có người chịu trách nhiệm, mà quyền quyết định vẫn thuộc về con người. Sáu mục tiêu cụ thể đều có thước đo; Bảng 4.8 đối chiếu kết quả với từng mục tiêu.
 
 1. **M1, tiếp nhận.** Nhận tin qua cổng web, qua cán bộ trực nhập hộ và qua trình phát lại; tách số điện thoại ngay khi nhận; trả mã theo dõi. Thước đo: mọi tin hợp lệ có mã theo dõi; văn bản chuyển cho các bước xử lý không còn số điện thoại.
 2. **M2, xử lý thông minh.** Trích xuất trường thông tin có kiểu, đổi địa danh cũ sang mới, gộp trùng có lý do, xếp mức ưu tiên có giải thích. Thước đo: trên kịch bản phát lại tổng hợp S1, không bỏ sót tin P1 nào, và precision gộp trùng theo cặp từ 0,95 trở lên [Mục tiêu].
@@ -55,6 +55,6 @@ Bảng MĐ.1: Ánh xạ năm tiêu chí đánh giá sang các mục của báo c
 |---|---|---|---|
 | 1 | Phân tích bài toán và tính cấp thiết | Mở đầu 1; 1.1; 1.2 | Mở đầu 2, 3; 2.1 |
 | 2 | Tính thông minh và đổi mới sáng tạo | 1.5 (Bảng 1.3); 2.8 (Bảng 2.6) | 3.5; 3.6; 4.4.2–4.4.4 |
-| 3 | Chất lượng kỹ thuật và mức độ hoàn thiện sản phẩm | Chương 3; 4.3; 4.4 | Chương 2; Bảng 4.7 |
+| 3 | Chất lượng kỹ thuật và mức độ hoàn thiện sản phẩm | Chương 3; 4.3; 4.4 | Chương 2; Bảng 4.8 |
 | 4 | Tính khả thi, giá trị ứng dụng và định hướng phát triển | 3.9; Kết luận 3 và 4 | 1.1; 4.4.5 |
 | 5 | Báo cáo, thuyết trình, demo và vấn đáp | Toàn bộ báo cáo; 4.5 | 4.4 (điều kiện đo); 4.6 |

@@ -1,6 +1,6 @@
 # CHƯƠNG 2: PHÂN TÍCH HỆ THỐNG
 
-Chương này phân tích {{TEN_SAN_PHAM}} ở mức nghiệp vụ, rồi phân tích các thuật toán xử lý thông minh; mọi công thức và ngưỡng đều lấy từ mã nguồn của bản Chung kết (bộ luật xếp mức `rules-2027.01.02.2`).
+Chương này phân tích {{TEN_SAN_PHAM}} ở mức nghiệp vụ, rồi phân tích các thuật toán xử lý thông minh; mọi công thức và ngưỡng đều lấy từ mã nguồn của bản Chung kết (bộ luật xếp mức `rules-2027.01.02.4`).
 
 Cách đọc các mã dùng trong chương: UC01–UC14 là ca sử dụng; CN01–CN14 là yêu cầu chức năng; PCN01–PCN10 là yêu cầu phi chức năng; F01–F43 là mã tính năng trong danh mục của nhóm; POL-001… là luật chính sách; I1–I7 là bất biến của máy trạng thái; mã bắt đầu bằng `R_` là luật xếp mức. Mã chữ in hoa như `TRIAGED` là tên trạng thái trong mã nguồn, có diễn giải tiếng Việt ở Hình 2.3.
 

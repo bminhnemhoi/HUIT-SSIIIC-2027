@@ -1,0 +1,102 @@
+{
+  "enabled": false,
+  "thresholds": {
+    "version": "conformal-2027-01-01",
+    "alpha": 0.05,
+    "theta1": 65.0,
+    "theta2": 40.0,
+    "std_u": 9.471937,
+    "q_hat": 0.38007,
+    "calibration_set": "S3-lu-mien-trung-2025-10, một nửa, hạt giống 2026",
+    "calibrated_at": "2027-01-01"
+  },
+  "runs": [
+    {
+      "scenario": "S2-yagi-bac-bo-2024-09",
+      "git_commit": "a3017d8c0248",
+      "ruleset_version": "rules-2027.01.02.4",
+      "started_at": "2027-01-02T02:42:52+00:00",
+      "second_reader": true,
+      "messages_lost": 0
+    },
+    {
+      "scenario": "S4-ngap-ha-noi-2025-09",
+      "git_commit": "a3017d8c0248",
+      "ruleset_version": "rules-2027.01.02.4",
+      "started_at": "2027-01-02T02:42:52+00:00",
+      "second_reader": true,
+      "messages_lost": 0
+    }
+  ],
+  "sets": {
+    "S2-yagi-bac-bo-2024-09": {
+      "incidents_labelled": 91,
+      "conformal": {
+        "n": 11,
+        "handoff_count": 4,
+        "handoff_rate": 0.3636,
+        "handoff_ci_95": [
+          0.1517,
+          0.6462
+        ],
+        "accepted_count": 7,
+        "accepted_error_rate": 0.4286,
+        "accepted_error_ci_95": [
+          0.1582,
+          0.7495
+        ]
+      },
+      "theta_only": {
+        "n": 11,
+        "errors": 3
+      },
+      "gold_p1_among_scored": 0
+    },
+    "S4-ngap-ha-noi-2025-09": {
+      "incidents_labelled": 102,
+      "conformal": {
+        "n": 12,
+        "handoff_count": 5,
+        "handoff_rate": 0.4167,
+        "handoff_ci_95": [
+          0.1933,
+          0.6805
+        ],
+        "accepted_count": 7,
+        "accepted_error_rate": 0.2857,
+        "accepted_error_ci_95": [
+          0.0822,
+          0.6411
+        ]
+      },
+      "theta_only": {
+        "n": 12,
+        "errors": 7
+      },
+      "gold_p1_among_scored": 2
+    },
+    "gop": {
+      "incidents_labelled": 193,
+      "conformal": {
+        "n": 23,
+        "handoff_count": 9,
+        "handoff_rate": 0.3913,
+        "handoff_ci_95": [
+          0.2216,
+          0.5921
+        ],
+        "accepted_count": 14,
+        "accepted_error_rate": 0.3571,
+        "accepted_error_ci_95": [
+          0.1634,
+          0.6124
+        ]
+      },
+      "theta_only": {
+        "n": 23,
+        "errors": 10
+      },
+      "gold_p1_among_scored": 2
+    }
+  }
+}
