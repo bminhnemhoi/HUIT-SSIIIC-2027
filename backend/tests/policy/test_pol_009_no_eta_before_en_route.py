@@ -17,7 +17,7 @@ from cuunan.service import PlanDecision
 from tests.test_center_flow import MSG_A
 
 DA_GIAO_DOI_F16 = (
-    "Mã {ticket}: đã phân công đội cứu hộ. Hệ thống sẽ nhắn khi đội lên đường. Ở nơi cao, giữ pin điện thoại."
+    "Mã {ticket}: đã phân công đội cứu hộ. Hệ thống sẽ nhắn khi đội lên đường. Giữ pin điện thoại."
 )
 
 

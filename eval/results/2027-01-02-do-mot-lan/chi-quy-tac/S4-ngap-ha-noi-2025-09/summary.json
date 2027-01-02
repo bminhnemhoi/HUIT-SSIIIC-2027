@@ -1,0 +1,36 @@
+{
+  "run_id": "02162823cc84",
+  "started_at": "2027-01-02T02:43:21+00:00",
+  "finished_at": "2027-01-02T02:43:24+00:00",
+  "git_commit": "a3017d8c0248",
+  "ruleset_version": "rules-2027.01.02.4",
+  "policy_version": "policy-2027.01.02.1",
+  "model_version": [
+    "mcda-v10",
+    "rules-extractor-v1+vi-norm-2026.12.11"
+  ],
+  "requested_provider": "none",
+  "mode": "OFFLINE",
+  "dataset_role": "giu-rieng",
+  "label_review_status": "CHUA_RA_SOAT",
+  "files": {
+    "data/scenarios/S4-ngap-ha-noi-2025-09/scenario.json": "8f0ddfa3475aeeb88c931742b04426300ac0f9e8a0b9cf12fed17ca87e00a9de",
+    "data/scenarios/S4-ngap-ha-noi-2025-09/messages.jsonl": "13de22fc25d4b890fa156697939b4f79c0c40c0c8f05ea190e2f12a115182be5",
+    "data/scenarios/S4-ngap-ha-noi-2025-09/labels.jsonl": "77c2447846982f0766e2c0dac3fc8a22df898354ae5751ca7e462468cd9e374b"
+  },
+  "counts": {
+    "total": 108,
+    "pass": 52,
+    "fail": 56,
+    "known_defect": 0,
+    "violations": 0
+  },
+  "by_source": {
+    "live": 0,
+    "cached": 0,
+    "rules": 108
+  },
+  "seed": 2026,
+  "warning_vi": "Nhãn chưa được người rà; không dùng làm kết quả",
+  "machine": null
+}

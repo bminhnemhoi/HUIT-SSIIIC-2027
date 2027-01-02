@@ -105,11 +105,30 @@ bằng thư viện chuẩn trên 77 tin S1 ngày 10/12/2026, không chạy pytes
 ## R8. Kho âm thanh và quyền
 
 - **Quyết định**: `AudioVault` (mới) giữ âm thanh trong bộ nhớ ở bản demo, trong bảng `pii.audio` ở Postgres (mã hóa như
-  `pii.contact`); khóa `pii://audio/<sha256[:16]>`; `purge_after` mặc định 30 ngày sau khi sự vụ đóng [Mục tiêu], do Vai A
-  chốt. Nghe lại: `truc_xa`, `chi_huy`. Xóa: `quan_tri`, có lý do, bản ghi `AUDIO_PURGED`.
+  `pii.contact`); khóa `pii://audio/<sha256[:16]>`; `purge_after` 30 ngày sau khi sự vụ đóng [Mục tiêu], Vai A
+  duyệt ngày 23/12/2026 (`docs/minh-bach/chinh-sach-luu-giu.md`). Nghe lại: `truc_xa`, `chi_huy`. Xóa: `quan_tri`, có lý do, bản ghi `AUDIO_PURGED`.
 - **Lý do**: nguyên tắc VIII; tách quyền đọc âm thanh khỏi quyền đọc sự vụ. Đội cứu hộ (`doi_truong`) cần vị trí và nguy hiểm,
   không cần giọng người gọi.
 - **Phương án đã cân nhắc**: lưu âm thanh trong thư mục tĩnh của web: lộ qua đường dẫn đoán được; loại.
+
+**Thời hạn lưu và căn cứ xử lý (T047), soạn ngày 31/12/2026, Vai A quyết ngày 02/01/2027.**
+
+| Âm thanh | Căn cứ xử lý (Luật 91/2025/QH15) | Thời hạn | Quyết định |
+|---|---|---|---|
+| Tin thoại của người dân qua hệ thống | Điều 19 khoản 1: cấp bách, bảo vệ tính mạng; Điều 3 khoản 3: lưu vừa với mục đích | 30 ngày sau khi đóng sự vụ | Vai A duyệt 23/12/2026 |
+| Tập đánh giá: đoạn gốc, đoạn trộn tiếng nền, bản sao, bộ đệm phiên âm | Điều 9 và Điều 11 khoản 1: đồng ý trước khi ghi, dòng "đo nhận dạng giọng nói" | hết 07/02/2027 | Vai A duyệt 02/01/2027 |
+| Đoạn phát trong buổi trình diễn, kể cả bản đã tải lên bàn trực demo | Điều 9 khoản 4 điểm a: dòng đồng ý riêng "phát đoạn ghi âm" | gỡ khỏi máy demo ngay sau Chung kết, muộn nhất hết 10/01/2027; bản gốc theo dòng trên | Vai A duyệt 02/01/2027 |
+| Bản ký và bảng nối mã với tên | Điều 9 khoản 3: đồng ý phải kiểm chứng được | hết 09/03/2027 | Vai A duyệt 02/01/2027 |
+
+- **Vì sao 07/02/2027**: 30 ngày sau Chung kết dự kiến 08/01/2027, cùng nhịp 30 ngày Vai A đã duyệt cho tin thoại. Chung kết là lúc
+  mục đích đo và trình diễn hoàn thành (Điều 14 khoản 1 điểm b); 30 ngày đủ để trả lời BTC khi cần dựng lại số đo. Văn bản đồng ý
+  ghi ngày cụ thể, nên Chung kết dời thì phải hỏi lại người đọc, không tự kéo dài.
+- **Vì sao bản ký giữ thêm 30 ngày**: để chứng minh đã có đồng ý và đã xóa đúng hạn; sau đó không còn lý do giữ tên.
+- **Phương án đã cân nhắc, không chọn**: (a) xóa âm thanh ngay 15/01/2027: ít dữ liệu nhất, không còn 30 ngày để dựng lại số đo;
+  (b) giữ 12 tháng để đo mô hình mới: phải thêm một dòng đồng ý riêng vào `eval/asr/DONG-Y.md`, vì đó là mục đích khác.
+- **Lưu ý khi làm**: sự vụ demo có thể không được đóng, khi đó hạn 30 ngày không bao giờ tới. Đoạn ghi âm đã tải lên máy demo phải do
+  `quan_tri` xóa tay (`POST /api/messages/{msg_id}/audio/purge`, lý do `khac` kèm ghi chú, hoặc `rut_dong_y`).
+- **Giới hạn**: chưa đọc bản gốc Nghị định 356/2025/NĐ-CP. Đây không phải tư vấn pháp lý.
 
 ## R9. Tập ghi âm và cách tính WER
 

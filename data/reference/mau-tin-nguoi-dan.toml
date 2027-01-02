@@ -57,13 +57,13 @@ approved_on = 2026-12-19
 [[mau]]
 # F16 Clarifications, F18 POL-009: không hứa giờ đến lúc mới giao đội.
 id = "DA_GIAO_DOI"
-version = 1
-body_vi = "Mã {ticket}: đã phân công đội cứu hộ. Hệ thống sẽ nhắn khi đội lên đường. Ở nơi cao, giữ pin điện thoại."
-sms = "Ma {ticket}: da phan cong doi cuu ho. He thong se nhan khi doi len duong. O noi cao, giu pin dien thoai. Tin tu dong. Khan cap goi 112."
+version = 2
+body_vi = "Mã {ticket}: đã phân công đội cứu hộ. Hệ thống sẽ nhắn khi đội lên đường. Giữ pin điện thoại."
+sms = "Ma {ticket}: da phan cong doi cuu ho. He thong se nhan khi doi len duong. Giu pin dien thoai. Tin tu dong. Khan cap goi 112."
 slots = ["ticket"]
 allowed_states = []
 approved_by = "vai_a"
-approved_on = 2026-12-19
+approved_on = 2027-01-02
 
 [[mau]]
 # F16 US1.

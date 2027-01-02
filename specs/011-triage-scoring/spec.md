@@ -337,12 +337,12 @@ story khác vì sự vụ chờ lâu đã có cảnh báo riêng cho P1 (I4) và
 
 ### Kết quả đo được (Measurable Outcomes)
 
-- **SC-001**: Recall P1 theo sự vụ trên tập giữ riêng S2 bằng 1,00 [Mục tiêu]. Số trên S1 chỉ là số của tập phát triển (S1 đã dùng để chỉnh luật, nhãn chưa có người rà), không trình bày như kết quả.
+- **SC-001**: Recall P1 theo sự vụ trên tập giữ riêng S2 bằng 1,00 [Mục tiêu]. Chưa đạt: 19/22 [Đã đo: một lần, 02/01/2027, `eval/results/2027-01-02-do-mot-lan.md`; nhãn do AI gán, chưa có người thứ hai rà]. Số trên S1 chỉ là số của tập phát triển (S1 đã dùng để chỉnh luật, nhãn chưa có người rà), không trình bày như kết quả.
 - **SC-002**: Số sự vụ P1 thật bị hạ mức vì bị nghi là giả trên S2 có tin sai có chủ đích bằng 0 [Mục tiêu]. Sự vụ P1 thật chỉ có tin chia sẻ lại mà hệ thống xếp `CHO_NGUOI_DUYET` (FR-010) được đếm và báo cáo riêng cạnh chỉ số này cho tới khi trưởng nhóm quyết câu hỏi ở mục Giả định; không được loại khỏi mẫu số để chỉ số đẹp hơn.
 - **SC-003**: 100% cặp tin có dấu và không dấu trong bộ kiểm công bằng cho cùng U và cùng mức [Mục tiêu].
 - **SC-004**: 100% quyết định P1 của hệ thống có ít nhất một luật tính mạng và đủ sáu tiêu chí [Mục tiêu].
 - **SC-005**: Trước giờ đóng băng 16:00 ngày 11/12/2026, tỷ lệ chuyển cho người và độ khớp mức trên S1 được đo trước và sau khi bật θ1 và ghi lại; recall P1 không đổi [Mục tiêu].
-- **SC-006**: GĐ1: trong phần hệ thống tự chấp nhận trên tập giữ riêng S2 và S4, tỷ lệ sai mức ≤ 5% [Mục tiêu], báo cáo kèm tỷ lệ chuyển cho người.
+- **SC-006**: GĐ1: trong phần hệ thống tự chấp nhận trên tập giữ riêng S2 và S4, tỷ lệ sai mức ≤ 5% [Mục tiêu], báo cáo kèm tỷ lệ chuyển cho người. Chưa đạt: cấu hình đang chạy sai 42,5% ở S2 và 34,9% ở S4, chuyển người 20,2% và 41,7% [Đã đo: như SC-001; phần conformal ở research.md R-09].
 - **SC-007**: GĐ1: 100% lý do do mô hình viết đi qua cổng kiểm mã bằng chứng; 0 lần đổi mức do văn bản lý do [Mục tiêu].
 - **SC-008**: Chấm một sự vụ không cần mạng và mất không quá 50 ms trên laptop demo [Mục tiêu].
 
@@ -407,7 +407,7 @@ không tính là bằng chứng "Đạt".
 | AC-F11-09 | Đạt | `backend/tests/test_triage.py::test_reshare_with_life_signal_goes_to_human_not_p1`; `backend/tests/test_center_flow.py::test_review_flow_human_decides`; `backend/tests/test_center_flow.py::test_review_reject_requires_human`; `backend/tests/policy/test_pol_005_no_auto_reject_life.py::test_system_cannot_reject_life_case`; nhánh `backend/src/cuunan/triage/scoring.py:222-225`; chuyển `REVIEW` `backend/src/cuunan/service/center.py:362-365` | — |
 | AC-F11-10 | Đạt | Cập nhật 23/12: `backend/tests/test_triage_rationale.py::test_rationale_text_never_changes_category` | — |
 | AC-F11-11 | Đạt | Cập nhật 23/12: `backend/tests/test_triage_rationale.py::test_offline_uses_template_rationale_with_rules_label`; trên màn hình: ca "AC-F11-11" cho ba nguồn `web/e2e/detail-marks.spec.ts` (02/01/2027, Claude, Minh chưa rà) | — |
-| AC-F11-12 | Một phần | `backend/tests/test_triage_conformal.py::test_calibration_split_is_disjoint_and_reports_handoff_rate` (cập nhật 23/12, Claude, Minh chưa rà) | T029: đã hiệu chuẩn trên S3 (research R-09, mẫu quá nhỏ để bảo đảm mức sai), chưa áp lên lần đo duy nhất |
+| AC-F11-12 | Một phần | `backend/tests/test_triage_conformal.py::test_calibration_split_is_disjoint_and_reports_handoff_rate` (cập nhật 23/12, Claude, Minh chưa rà) | Đã áp lên lần đo duy nhất (T029, research R-09): sai 5/14 trong phần tự nhận, mục tiêu 5% không đạt. Cần tập hiệu chuẩn lớn hơn và nhãn có người rà |
 | AC-F11-13 | Đạt | Cập nhật 23/12, với ngưỡng giả định: `backend/tests/test_triage_conformal.py::test_multi_label_prediction_set_abstains`, `backend/tests/test_triage_conformal.py::test_center_uses_calibrated_thresholds_when_the_file_exists`, `backend/tests/test_triage_conformal.py::test_life_rule_still_wins_in_the_center` (ngưỡng đo trên S3 để ở `eval/results/`, không bật ở Chung kết theo Vai A ngày 31/12/2026, nên hệ thống chạy bằng θ1, θ2) | — |
 | AC-F11-14 | Đạt | Cập nhật 31/12: `backend/tests/test_triage_sensitivity.py::test_weight_perturbation_never_loses_p1`, `backend/tests/test_triage_sensitivity.py::test_baseline_is_exactly_what_the_scorer_decides`; bảng S1 và S3 ở research R-10 | — |
 | AC-F11-15 | Đạt | `backend/tests/test_center_flow.py::test_tick_rescores_waiting_time_only_upward`; `backend/tests/test_center_flow.py::test_tick_rescoring_never_lowers_the_level`; `backend/tests/test_center_flow.py::test_tick_rescoring_scores_and_logs_like_ingest` (cập nhật 23/12, Claude, Minh chưa rà) | — |

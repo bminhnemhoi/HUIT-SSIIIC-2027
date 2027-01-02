@@ -21,6 +21,15 @@ test("ảnh có cờ đang mở thì dòng nói ảnh cần xem; kết luận h�
   assert.equal(queueFlag(row({ open_image_flags: 0, image_count: 2 }), NONE), null);
 });
 
+test("ca chưa phải P1: chỉ ảnh cho thấy nguy hiểm thì cờ ảnh đứng trước thiếu vị trí, chờ duyệt (AC-F21-07)", () => {
+  const others = { ...NONE, pending: true, outOfArea: true, noLoc: true };
+  for (const priority of ["P3", "P2", null]) {
+    assert.equal(queueFlag(row({ priority, open_image_flags: 1 }), others).text, "Ảnh cần xem");
+  }
+  assert.equal(queueFlag(row({ priority: "P1", open_image_flags: 1 }), others).text, "Ngoài địa bàn");
+  assert.equal(queueFlag(row({ priority: "P3", open_image_flags: 1 }), { ...others, overdue: true }).text, "Quá hạn");
+});
+
 test("thứ tự các cờ còn lại giữ như cũ", () => {
   const all = { pending: true, overdue: true, outOfArea: true, noLoc: true, duplicate: "Có thể trùng" };
   const seen = [];

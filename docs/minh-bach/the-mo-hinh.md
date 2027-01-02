@@ -90,6 +90,7 @@ Các chỉ số dưới đây hiện chỉ nêu ngưỡng thiết kế mang nhã
 ## 6. Giới hạn
 
 - **Dữ liệu phát triển là dữ liệu tổng hợp**: Kịch bản `S1` (77 tin) và bộ `eval/cases/tiep-nhan.yaml` là tập phát triển tổng hợp, không đại diện đầy đủ cho ngôn ngữ địa phương thực tế mọi vùng miền và không được dùng làm số đo cuối.
+- **Không đạt ngưỡng an toàn trên tập giữ riêng**: đo một lần trên tập giữ riêng; nhãn do AI gán, chưa có người thứ hai rà (02/01/2027, chế độ `kham-pha`, đã chạm điều kiện dừng của `eval/PROTOCOL.md` mục 6). Số, nguyên nhân và giới hạn ở `eval/results/2027-01-02-do-mot-lan.md`. Bảng ở mục 5 giữ nhãn `[Mục tiêu]` cho tới khi nhãn có người rà.
 - **Chất lượng trên tiếng Việt thực địa chưa đo**: mọi tin đang có đều là tin tổng hợp. Chưa có số nào trên tin thật của người dân.
 - **Tiếng Việt thực địa không dấu & chữ nhập nhằng**: Hệ thống cố ý không đoán dấu cho các chữ nhập nhằng (`ba tôi`, `năm nay`, `hông`) để tránh đổi sai nhóm dễ tổn thương; các ca mơ hồ được giữ nguyên hoặc chuyển người duyệt.
 - **Vùng ngập của S1 là ảnh vệ tinh, nhưng chưa giúp được nhiều**: từ 31/12/2026, S1 dùng lớp ngập thật Copernicus EMSR848 (ảnh Sentinel-1). Tin thường chỉ cho biết vị trí tới cấp xã, nên lớp này chưa làm tăng độ tin cậy của sự vụ nào; hộ nằm ngoài vùng ngập trên ảnh không có nghĩa là hộ khô. Các kịch bản khác vẫn dùng vùng tổng hợp, chỉ để kiểm thử và minh họa.

@@ -150,7 +150,7 @@ lại bằng danh tính đội trưởng.
 
 - [x] T036 [US7] [GĐ1] [Vai E] [~2h] Thêm hai cách làm cơ sở, tỉ lệ giảm hàng đợi và số cờ vào đánh giá; in nhãn đã đo kèm commit — backend/src/cuunan/replay/evaluate.py — DoD: T034 xanh; `uv run cuunan-replay --json` có khóa mới — bằng chứng: fd911ed8, #184; khóa `dedup_baselines`, `dedup_flag_count`, `queue_reduction_ratio` có trong `cuunan-replay --json`
 - [x] T037 [US7] [GĐ1] [Vai C] [~2h] Sửa các lệch do dấu và teencode mà T035 tìm thấy (khóa hộ với tin dấu một phần, từ teencode) — backend/src/cuunan/fusion/dedup.py — DoD: T035 xanh; T009, T010 vẫn xanh — bằng chứng: 966dd65b, #181; T035 xanh
-- [ ] T038 [US7] [GĐ1] [Vai C] [~1h] Chạy đánh giá trên S2, ghi số đo vào research.md và SC-001, SC-002 của spec với nhãn đã đo kèm nguồn; giữ nhãn mục tiêu nếu chưa đạt — specs/009-dedup-clustering/research.md — DoD: số đo có nguồn và commit; không số nào thiếu nhãn
+- [x] T038 [US7] [GĐ1] [Vai C] [~1h] Chạy đánh giá trên S2, ghi số đo vào research.md và SC-001, SC-002 của spec với nhãn đã đo kèm nguồn; giữ nhãn mục tiêu nếu chưa đạt — specs/009-dedup-clustering/research.md — DoD: số đo có nguồn và commit; không số nào thiếu nhãn — bằng chứng: specs/009-dedup-clustering/research.md R9 (S2 và S4, commit a3017d8c), eval/results/2027-01-02-do-mot-lan/README.md; SC-001, SC-002 không đạt nên giữ nhãn mục tiêu
 
 ## Phase 10: User Story 8 — So khớp theo nghĩa và phân xử cặp vùng biên [GĐ1] (Ưu tiên story: Trung bình)
 

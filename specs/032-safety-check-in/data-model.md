@@ -126,7 +126,7 @@ của F16.
 | `checkin_reply` | các trường của `CheckInReply` | `(round_id, household_id, at)` |
 | `checkin_message_link` | `msg_id`, `household_id`, `round_id`, `incident_id` | Khóa chính `msg_id` |
 | `checkin_outbox` | các trường của `OutboxItem`, `message` dạng JSONB | Khóa chính `key`; chỉ mục một phần trên tin `cho_gui` |
-| `reply_prompt` (của F16) | thêm `kind`, `round_id` | `(contact_ref, sent_at)` đã có; chưa thêm vì bảng của F16 chưa có trong `infra/db/schema.sql` |
+| `reply_prompt` (của F16) | thêm `kind`, `round_id`; mỗi dòng thuộc đúng một sự vụ (kèm `ticket_code`) hoặc một đợt | `(contact_ref, sent_at)`; duy nhất `(contact_ref, ticket_code)` và `(contact_ref, round_id)` |
 
 Không bảng nào chứa số điện thoại thô hay tên người. Trước khi bật Postgres, các bảng là kho trong bộ nhớ cạnh
 `backend/src/cuunan/store/memory.py`.

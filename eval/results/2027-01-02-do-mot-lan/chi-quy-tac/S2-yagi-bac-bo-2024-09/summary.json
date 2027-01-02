@@ -1,0 +1,36 @@
+{
+  "run_id": "314ddfbd94af",
+  "started_at": "2027-01-02T02:43:19+00:00",
+  "finished_at": "2027-01-02T02:43:23+00:00",
+  "git_commit": "a3017d8c0248",
+  "ruleset_version": "rules-2027.01.02.4",
+  "policy_version": "policy-2027.01.02.1",
+  "model_version": [
+    "mcda-v10",
+    "rules-extractor-v1+vi-norm-2026.12.11"
+  ],
+  "requested_provider": "none",
+  "mode": "OFFLINE",
+  "dataset_role": "giu-rieng",
+  "label_review_status": "CHUA_RA_SOAT",
+  "files": {
+    "data/scenarios/S2-yagi-bac-bo-2024-09/scenario.json": "3ca473a7ca3caf50e5693ac742d132189d0fed44278d6c819b3b1c7156dc90be",
+    "data/scenarios/S2-yagi-bac-bo-2024-09/messages.jsonl": "cbf4fdba684f3b0eda9de507ac7bf676fe554c1742c4596e4ec41db7f240ffa3",
+    "data/scenarios/S2-yagi-bac-bo-2024-09/labels.jsonl": "d0ef75431d30dab5d96720323c55fc0521fe599538a07d489f8c1a500c8c41d8"
+  },
+  "counts": {
+    "total": 109,
+    "pass": 54,
+    "fail": 55,
+    "known_defect": 0,
+    "violations": 0
+  },
+  "by_source": {
+    "live": 0,
+    "cached": 0,
+    "rules": 109
+  },
+  "seed": 2026,
+  "warning_vi": "Nhãn chưa được người rà; không dùng làm kết quả",
+  "machine": null
+}

@@ -121,32 +121,32 @@ thành phần chính. Các gói hệ điều hành có giấy phép đi kèm ri�
 
 ### Bảng duyệt (F27 T045)
 
-Đánh giá ngày 31/12/2026 theo ADR-0007, đối chiếu tệp giấy phép ở kho gốc của từng thành phần. Đây là đề xuất, **chưa phải phê
-duyệt**: Vai A đổi ô "Chờ Vai A" thành `Vai A, dd/mm/yyyy` cho từng dòng đồng ý. Đây không phải tư vấn pháp lý.
+Đánh giá ngày 31/12/2026 theo ADR-0007, đối chiếu tệp giấy phép ở kho gốc của từng thành phần. Vai A duyệt cả bảng ngày 02/01/2027.
+Đổi phiên bản ảnh thì phải soát lại dòng đó. Đây không phải tư vấn pháp lý.
 
 | Ảnh | Nhóm ADR-0007 | Dùng ở đâu | Điều cần biết | Duyệt |
 |---|---|---|---|---|
-| `docker/dockerfile:1.7` | Cho phép | Lúc dựng ảnh | Không nằm trong ảnh phát hành | Chờ Vai A |
-| `docker/dockerfile:1` | Cho phép | Lúc dựng ảnh | Không nằm trong ảnh phát hành | Chờ Vai A |
-| `python:3.12-slim` | Cho phép | Ảnh `api`, có trong gói USB | Nền Debian, xem lưu ý 1 | Chờ Vai A |
-| `ghcr.io/astral-sh/uv:0.10` | Cho phép | Chép `uv`, `uvx` vào ảnh `api` | Chọn nhánh MIT | Chờ Vai A |
-| `node:24-slim` | Cho phép | Ảnh `web`, có trong gói USB | Nền Debian, xem lưu ý 1 | Chờ Vai A |
-| `pgvector/pgvector:pg17` | Ngoại lệ GPL | Chỉ CSDL thí điểm, không có trong gói USB | PostGIS cài thêm là GPL-2.0-or-later, xem lưu ý 2 | Chờ Vai A |
-| `ollama/ollama:0.40.21` | Cho phép | Tùy chọn; gói Chung kết chỉ dùng bộ quy tắc nên không kèm | Dịch vụ riêng | Chờ Vai A |
-| `langfuse/langfuse:4.97.0` | Cần duyệt riêng | Chỉ hồ sơ quan sát, mặc định tắt, không có trong gói USB | Lõi MIT, các thư mục `ee/` theo giấy phép thương mại, xem lưu ý 3 | Chờ Vai A |
-| `langfuse/langfuse-worker:4.97.0` | Cần duyệt riêng | Như dòng trên | Như dòng trên | Chờ Vai A |
-| `postgres:17` | Cho phép | Chỉ hồ sơ quan sát | | Chờ Vai A |
-| `clickhouse/clickhouse-server:26.3.62.3` | Cho phép | Chỉ hồ sơ quan sát | | Chờ Vai A |
-| `valkey/valkey:8.1.13` | Cho phép | Chỉ hồ sơ quan sát | Thay Redis 8 (có AGPL) | Chờ Vai A |
-| `chrislusf/seaweedfs:4.57` | Cho phép | Chỉ hồ sơ quan sát | Thay MinIO (AGPL) | Chờ Vai A |
+| `docker/dockerfile:1.7` | Cho phép | Lúc dựng ảnh | Không nằm trong ảnh phát hành | Vai A, 02/01/2027 |
+| `docker/dockerfile:1` | Cho phép | Lúc dựng ảnh | Không nằm trong ảnh phát hành | Vai A, 02/01/2027 |
+| `python:3.12-slim` | Cho phép | Ảnh `api`, có trong gói USB | Nền Debian, xem lưu ý 1 | Vai A, 02/01/2027 |
+| `ghcr.io/astral-sh/uv:0.10` | Cho phép | Chép `uv`, `uvx` vào ảnh `api` | Chọn nhánh MIT | Vai A, 02/01/2027 |
+| `node:24-slim` | Cho phép | Ảnh `web`, có trong gói USB | Nền Debian, xem lưu ý 1 | Vai A, 02/01/2027 |
+| `pgvector/pgvector:pg17` | Ngoại lệ GPL | Chỉ CSDL thí điểm, không có trong gói USB | PostGIS cài thêm là GPL-2.0-or-later, xem lưu ý 2 | Vai A, 02/01/2027 |
+| `ollama/ollama:0.40.21` | Cho phép | Tùy chọn; gói Chung kết chỉ dùng bộ quy tắc nên không kèm | Dịch vụ riêng | Vai A, 02/01/2027 |
+| `langfuse/langfuse:4.97.0` | Cần duyệt riêng | Chỉ hồ sơ quan sát, mặc định tắt, không có trong gói USB | Lõi MIT, các thư mục `ee/` theo giấy phép thương mại, xem lưu ý 3 | Vai A, 02/01/2027 |
+| `langfuse/langfuse-worker:4.97.0` | Cần duyệt riêng | Như dòng trên | Như dòng trên | Vai A, 02/01/2027 |
+| `postgres:17` | Cho phép | Chỉ hồ sơ quan sát | | Vai A, 02/01/2027 |
+| `clickhouse/clickhouse-server:26.3.62.3` | Cho phép | Chỉ hồ sơ quan sát | | Vai A, 02/01/2027 |
+| `valkey/valkey:8.1.13` | Cho phép | Chỉ hồ sơ quan sát | Thay Redis 8 (có AGPL) | Vai A, 02/01/2027 |
+| `chrislusf/seaweedfs:4.57` | Cho phép | Chỉ hồ sơ quan sát | Thay MinIO (AGPL) | Vai A, 02/01/2027 |
 
 Không thấy thành phần nhóm cấm nhúng vào mã sản phẩm. Trong ảnh `api` dựng ngày 30/12 không có PostGIS hay trình điều khiển
-PostgreSQL. Ba điều Vai A cần quyết:
+PostgreSQL. Ba điều Vai A đã quyết ngày 02/01/2027, theo đề xuất:
 
 1. **Gói hệ điều hành trong ảnh `api` và `web`.** Tệp bản quyền của 77/87 gói (`api`) và 80/88 gói (`web`) có nhắc GPL, vì đó là
-   nền Debian. Mã của đội không nhúng các gói này. Nhưng đưa gói USB cho người ngoài đội là phân phối lại chúng. Đề xuất: chấp nhận
+   nền Debian. Mã của đội không nhúng các gói này. Nhưng đưa gói USB cho người ngoài đội là phân phối lại chúng. Quyết định: chấp nhận
    cho máy của đội; trước khi giao ảnh cho đơn vị thí điểm thì kèm danh sách gói và nơi lấy mã nguồn.
-2. **PostGIS.** Đề xuất: giữ ngoại lệ đã ghi trong ADR-0007, vì PostGIS chạy nguyên bản trong dịch vụ CSDL riêng. Bản PostGIS không
+2. **PostGIS.** Quyết định: giữ ngoại lệ đã ghi trong ADR-0007, vì PostGIS chạy nguyên bản trong dịch vụ CSDL riêng. Bản PostGIS không
    ghim: ảnh dựng ngày 30/12 có 3.7.1.
-3. **Langfuse.** Đề xuất: chấp nhận cho máy phát triển, không đặt khóa Enterprise (tệp Compose hiện không có biến này) và không đưa vào
-   gói phát hành. Phương án khác: bỏ hồ sơ quan sát, chỉ giữ truy vết tắt như mặc định.
+3. **Langfuse.** Quyết định: chấp nhận cho máy phát triển, không đặt khóa Enterprise (tệp Compose hiện không có biến này) và không đưa vào
+   gói phát hành.

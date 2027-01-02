@@ -39,6 +39,11 @@ test.beforeEach(() => {
   test.skip(!backendUp, `Không có máy chủ OFFLINE ở ${API}; bỏ qua buổi diễn thử.`);
 });
 
+/** Không để lượt phát lại chạy tiếp sang ca của tệp khác. */
+test.afterAll(async ({ request }) => {
+  if (backendUp) await request.post(`${API}/api/replay/stop`, { headers: CHIEF });
+});
+
 async function incidents(request: APIRequestContext): Promise<IncidentRow[]> {
   const res = await request.get(`${API}/api/incidents`, { headers: CHIEF });
   expect(res.ok()).toBe(true);

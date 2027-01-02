@@ -18,7 +18,7 @@ còn thiếu ba việc, cả ba cần người làm:
 
 - Ba lượt chạy liên tiếp trên laptop demo đã rút mạng (F27 T033). Kiểm thử tự động ba lượt đã đạt:
   `backend/tests/test_e2e_slice.py::test_gd0_slice_three_consecutive_runs`.
-- Số đo trên hai kịch bản giữ riêng: (điền sau lần đo một lần).
+- Nhãn hai kịch bản giữ riêng cần người thứ hai rà. Đã đo một lần ngày 02/01/2027, không đạt ngưỡng an toàn: `eval/results/2027-01-02-do-mot-lan.md`.
 - Buổi đo so sánh với nhóm người làm thủ công (F24 T034, tuần 27/12–02/01).
 
 **Luật "xong Spec Kit là xong sản phẩm".** Mọi tính năng, kể cả GĐ2+, đều có spec và task. Phần phụ thuộc bên

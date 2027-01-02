@@ -14,13 +14,13 @@ Các số này đo trên dữ liệu tổng hợp do AI hỗ trợ viết; đi�
 
 ## 2. Đánh giá kết quả
 
-Theo Bảng 4.7, M3 và M4 đạt theo phép đo đã đặt. M1 đạt với cổng web, nhập hộ và phát lại; các kênh nhắn tin mới chạy với máy chủ giả lập. M5 đạt theo kiểm tra kết nối nhưng chưa có biên bản rút dây mạng thật. M2 mới đạt trong mẫu. M6 đạt một phần: dữ liệu giữ riêng đã có và đã đóng băng, nhưng chưa được chấm.
+Theo Bảng 4.8, M3 và M4 đạt theo phép đo đã đặt. M1 đạt với cổng web, nhập hộ và phát lại; các kênh nhắn tin mới chạy với máy chủ giả lập. M5 đạt theo kiểm tra kết nối nhưng chưa có biên bản rút dây mạng thật. M2 mới đạt trong mẫu: trên tập giữ riêng, hệ thống xếp P1 ngay 19/22 và 11/19 sự vụ P1, dưới mục tiêu 95% (mục 4.4.8). M6 đạt một phần: tập giữ riêng đã chấm đúng một lần và công bố, nhưng nhãn chưa có người thứ hai rà.
 
 Hai chỉ số còn thấp có nguyên nhân rõ. Độ đúng mức là 0,675 vì 10 tin bị xếp thừa lên P1, 14 tin được chuyển cho người duyệt và bị tính là sai, và 1 tin P3 được xếp P2. Recall gộp trùng là 0,59 vì thiết kế chấp nhận hai thẻ cho một hộ hơn là nhập hai hộ làm một. Cả hai là đánh đổi có chủ ý theo hướng an toàn, và cái giá là người trực phải đọc nhiều hơn.
 
 ## 3. Hạn chế
 
-Hạn chế lớn nhất nằm ở đánh giá. Mọi số đo đều trên dữ liệu tổng hợp; tin và nhãn do AI sinh, chưa có người làm cứu hộ rà. Người thật trong cơn hoảng loạn viết khác mô hình, nên tỷ lệ bỏ sót trên tin thật nhiều khả năng cao hơn 8,3%. Nhóm chưa có đường chuẩn người làm tay để so sánh, chưa phỏng vấn cán bộ xã và chưa có ai ngoài nhóm dùng thử; quy trình hiện nay ở Chương 1 dựng lại từ văn bản và báo chí.
+Hạn chế lớn nhất là quy tắc chưa đọc tốt tin lạ: kết quả trên tập giữ riêng không đạt ngưỡng an toàn. Hạn chế thứ hai nằm ở đánh giá. Mọi số đo đều trên dữ liệu tổng hợp; tin và nhãn do AI sinh, chưa có người làm cứu hộ rà. Người thật trong cơn hoảng loạn viết khác mô hình, nên tỷ lệ bỏ sót trên tin thật nhiều khả năng cao hơn 8,3%. Nhóm chưa có đường chuẩn người làm tay để so sánh, chưa phỏng vấn cán bộ xã và chưa có ai ngoài nhóm dùng thử; quy trình hiện nay ở Chương 1 dựng lại từ văn bản và báo chí.
 
 Về chức năng, hệ thống chưa nối thật với Zalo, nhà mạng hay tổng đài 112, 113; tin trả lời người dân mới nằm trong hộp thư đi. Vị trí thường chỉ biết tới xã, nên ảnh vệ tinh chưa giúp tăng độ tin cậy cho sự vụ nào của S1. Thời gian đi của xe lấy từ bảng đường tính sẵn và chưa tránh vùng ngập; của ca nô là ước tính theo đường chim bay. Màn của đội cần kết nối tới bàn trực. Đồng bộ nhiều xã lên tỉnh chưa có. Trọng số và ngưỡng xếp mức do nhóm đặt, chưa hiệu chỉnh cùng cán bộ.
 
@@ -39,7 +39,7 @@ Bảng KL.1: Đối chiếu kế hoạch với tình trạng ngày 02/01/2027
 | Việc đã hứa | Tình trạng | Còn lại |
 |---|---|---|
 | Phân quyền (F26), ba chế độ vận hành (F19), lệnh leo thang lên cấp trên (F01) | Xong; đăng nhập theo tài khoản không bật khi trình diễn | — |
-| Kịch bản S2, S4 và tập ca giữ riêng | Đã sinh, đóng băng ngày 24/12/2026 | Người gán nhãn thứ hai làm xong, rồi chấm đúng một lần |
+| Kịch bản S2, S4 và tập ca giữ riêng | Đã chấm một lần ngày 02/01/2027, không đạt ngưỡng an toàn | Người thứ hai rà nhãn; sửa quy tắc sau Chung kết và đo trên tập mới |
 | Đường chuẩn người làm tay (F24) | Chưa đo | Cần người ngoài nhóm tham gia |
 | Kỹ năng và sức chứa của đội (F14) | Xong | — |
 | Điểm nguy cơ theo xã (F22), tuyến tránh ngập (F23) | Đã có mã, không bật khi trình diễn | Đo tác động trước khi bật |
@@ -48,7 +48,7 @@ Bảng KL.1: Đối chiếu kế hoạch với tình trạng ngày 02/01/2027
 | Gói cài ngoại tuyến cho máy dự phòng (F27) | Dựng được, mở được trong môi trường giả lập đã ngắt mạng | Thử trên máy thứ hai thật |
 | Ba lượt diễn tập rút dây mạng, đóng băng mã | Chưa làm | Đóng băng ngày 05/01, diễn tập trước ngày thi [Mục tiêu] |
 
-Việc quan trọng nhất còn lại là chấm tập giữ riêng. Khi có kết quả, nhóm công bố dù số đẹp hay xấu, kèm số ca và khoảng tin cậy.
+Việc quan trọng nhất còn lại là có người rà nhãn tập giữ riêng, rồi sửa khâu đọc tin sau Chung kết và đo lại trên một tập mới mà người sửa chưa thấy.
 
 ### Thí điểm có kiểm soát
 

@@ -7,7 +7,7 @@ Chung kết HUIT SSIIC 2026 · 08/01/2027, 07:30–11:30, Hội trường C (the
 51 câu giám khảo có thể hỏi: câu 1–39 theo năm nhóm tiêu chí ở `03-goi-y-chuan-bi.md` mục 1 và nhóm câu khó, câu 40–51 về phần làm thêm sau Vòng Loại. Mỗi câu trả lời 2–4 câu, nói trong khoảng 30 giây. Dòng **Bằng chứng** chỉ tệp giám khảo mở được để kiểm.
 
 > **Cập nhật ngày 25/12/2026 và 02/01/2027 (Claude, Minh chưa rà).** Mọi câu đã đối chiếu với mã ở commit `0e337cf2`; ngày 02/01 sửa câu 11, 19, 26, 27, 31, 40, 41, 43, 44, 47 theo các màn hình mới. Số đo S1 cập nhật ngày 02/01/2027 ở `0915a53c`, số ca kiểm thử ở `92343919`, khớp báo cáo Chung kết. Số của ngày 10/12 và 11/12 chỉ
-> còn giữ ở chỗ kể lại việc đã làm. Kết quả trên tập giữ riêng chưa có: chỗ nào cần thì ghi "(điền sau lần đo một lần)".
+> còn giữ ở chỗ kể lại việc đã làm. Kết quả trên tập giữ riêng đo ngày 02/01/2027 ở `a3017d8c`: câu 49.
 
 ## Quy ước
 
@@ -203,7 +203,7 @@ Chính sách ở ADR-0007: trong `backend/` và `web/` mặc định dùng giấ
 
 ### 26. Còn gì chưa làm?
 
-Tính đến 02/01/2027: nhãn chưa có người thứ hai rà; tập giữ riêng đã đóng băng nhưng chưa đo; Zalo, Telegram, SMS mới chạy với máy chủ giả lập; đọc giọng nói có mã nhưng bản demo không bật mô hình nào; tuyến tránh ngập mới thử với bộ định tuyến giả lập; bàn 113 là mô phỏng; số theo xã lấy từ một bàn trực, chưa đồng bộ nhiều xã; DPIA chưa được duyệt; chưa có xã nào dùng thử. Mã đóng băng ngày 05/01/2027; sau đó chỉ sửa lỗi chặn demo.
+Tính đến 02/01/2027: nhãn chưa có người thứ hai rà; tập giữ riêng đã đo một lần, không đạt ngưỡng an toàn (câu 49); Zalo, Telegram, SMS mới chạy với máy chủ giả lập; đọc giọng nói có mã nhưng bản demo không bật mô hình nào; tuyến tránh ngập mới thử với bộ định tuyến giả lập; bàn 113 là mô phỏng; số theo xã lấy từ một bàn trực, chưa đồng bộ nhiều xã; DPIA chưa được duyệt; chưa có xã nào dùng thử. Mã đóng băng ngày 05/01/2027; sau đó chỉ sửa lỗi chặn demo.
 
 **Bằng chứng:** `docs/tong-the/05-lo-trinh.md` mục 3; `eval/FROZEN.md`, `eval/PROTOCOL.md` mục 2.1; `backend/tests/test_channel_adapters.py`; `specs/020-voice-intake/tasks.md`; `specs/023-flood-aware-routing/spec.md` (bảng Hiện trạng); runbook mục 9.
 
@@ -245,7 +245,7 @@ Chạy thật trên máy: tiếp nhận, trích xuất bằng quy tắc, ngườ
 
 ### 32. Recall P1 bằng 1,0, sao lại nói chưa phải độ chính xác thật? Kế hoạch đo đúng là gì?
 
-Vì đó là số trong mẫu: S1 do đội tự làm, chỉ có 22 tin P1 thuộc 14 sự vụ P1, nhãn do AI đề xuất chưa có người rà, và bộ quy tắc được chỉnh trên chính tập này. Con số chỉ nói: trên S1, hệ thống không bỏ sót P1 nào. Để đo đúng, đội giữ riêng một số tập không ai được xem khi chỉnh luật, đóng băng mã băm từ 24/12, viết giao thức trước, và chỉ đo đúng một lần sau khi chốt luật. Kết quả: (điền sau lần đo một lần). Hai điểm yếu còn lại: nhãn chưa có người thứ hai, và tin vẫn là tổng hợp.
+Vì đó là số trong mẫu: S1 do đội tự làm, chỉ có 22 tin P1 thuộc 14 sự vụ P1, nhãn do AI đề xuất chưa có người rà, và bộ quy tắc được chỉnh trên chính tập này. Con số chỉ nói: trên S1, hệ thống không bỏ sót P1 nào. Để đo đúng, đội giữ riêng một số tập không ai được xem khi chỉnh luật, đóng băng mã băm từ 24/12, viết giao thức trước, và chỉ đo đúng một lần sau khi chốt luật. Kết quả thấp hơn S1 rõ rệt: 19/22 sự vụ P1 được xếp P1 ngay ở S2, 11/19 ở S4 (đo một lần trên tập giữ riêng; nhãn do AI gán, chưa có người thứ hai rà; câu 49). Hai điểm yếu còn lại: nhãn chưa có người thứ hai, và tin vẫn là tổng hợp.
 
 Đã có một phép thử khắt khe hơn S1: 240 tin do hai mô hình AI viết mà không được xem luật, chấm đúng một lần ngày 25/12. Trên 120 ca cấp cứu, bộ quy tắc còn xếp 23 ca xuống P2 hoặc P3 (19%, khoảng tin cậy 95% từ 13% tới 27%); bản trước đó là 44 ca. Nói thẳng con số này khi được hỏi "tin lạ thì sao": đó là lý do người trực vẫn xem mọi tin.
 
@@ -351,9 +351,20 @@ Hiện có một bảng chỉ đọc: mỗi xã một hàng, bao nhiêu sự v�
 
 ### 49. Kết quả trên tập giữ riêng là bao nhiêu?
 
-(điền sau lần đo một lần)
+Không đạt, và đội công bố nguyên. Số dưới đây đo một lần trên tập giữ riêng; nhãn do AI gán, chưa có người thứ hai rà.
 
-**Bằng chứng:** `eval/PROTOCOL.md` mục 2.1; `eval/FROZEN.md`; `eval/measure_once.py`.
+| | S2, bão Yagi (22 sự vụ P1) | S4, ngập Hà Nội (19 sự vụ P1) | Mục tiêu |
+|---|---|---|---|
+| Xếp P1 ngay | 19 (86,4%) | 11 (57,9%) | ≥ 95% |
+| Chuyển người trực | 2 (chỉ quy tắc: 1) | 7 (chỉ quy tắc: 4) | |
+| Bị xếp thấp | 1 (chỉ quy tắc: 2) | 1 (chỉ quy tắc: 4) | ≤ 5% |
+| Gộp trùng, F1 theo cặp | 61,1% | 13,5% | ≥ 85% |
+
+Lần đo còn chạm điều kiện dừng an toàn: năm tin P1 thật mang cờ nghi mà không được xếp P1. Cả năm đều chuyển người trực, không tin nào bị xếp P2 hay P3; lỗi là quy tắc không đọc ra dấu hiệu nguy hiểm. Giao thức bảo dừng công bố khi gặp việc này; trưởng nhóm quyết vẫn công bố kèm cảnh báo.
+
+Nói thẳng khi bị hỏi tiếp: quy tắc khớp với S1 hơn là với tin lạ. Máy không được tin một mình: 39 trong 41 sự vụ P1 lên đầu hàng hoặc tới tay người trực, 2 sự vụ vẫn bị xếp thấp, nên người trực phải đọc mọi tin. Đội không sửa luật rồi đo lại trên tập này; bản sửa sau Chung kết cần tập mới.
+
+**Bằng chứng:** `eval/results/2027-01-02-do-mot-lan.md`; `eval/results/2027-01-02-do-mot-lan/README.md` (mã `a3017d8c`, `rules-2027.01.02.4`); `eval/PROTOCOL.md` mục 2.1 và 6; `eval/FROZEN.md`; `eval/measure_once.py`.
 
 ### 50. Sao không giao luôn đội gần nhất cho nhanh?
 
@@ -382,7 +393,7 @@ Chưa cái nào nối với nhà cung cấp thật. Zalo, Telegram và SMS có b
 - "Đã nối 113", "công an nhận được tin": bàn 113 là mô phỏng.
 - "Tỉnh đang xem trực tiếp", "các xã đồng bộ với nhau": chưa làm.
 - "Hệ thống tự học": máy chỉ ghi nhãn cho người xem.
-- Kết quả trên tập giữ riêng, khi chưa có lần đo một lần.
+- Số trên tập giữ riêng mà không kèm câu "đo một lần trên tập giữ riêng; nhãn do AI gán, chưa có người thứ hai rà", hoặc bỏ qua việc đã chạm điều kiện dừng an toàn (câu 49).
 - "Tuân thủ đầy đủ Luật Bảo vệ dữ liệu cá nhân" hay "tuân thủ Luật AI", "đã đọc toàn văn luật".
 - "Đội tự viết toàn bộ mã": trái với `docs/KHAI-BAO-SU-DUNG-AI.md`.
 - "Bộ dữ liệu cầu cứu tiếng Việt đầu tiên": chưa kiểm chứng, nhãn chưa rà.

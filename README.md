@@ -83,7 +83,9 @@ Kịch bản S1 (77 tin tổng hợp, bám trận lũ 19–21/11/2025 ở phía 
 
 **Đọc số này cho đúng.** S1 là tập đã dùng để viết quy tắc, và nhãn do AI đề xuất, chưa có người rà. Đây chưa phải độ chính xác ngoài đời.
 Khi thử 240 tin mới do hai mô hình AI viết riêng để làm khó hệ thống (không được xem quy tắc; nhãn cũng do AI đặt, chưa có người rà), quy tắc vẫn xếp thấp 23 trong 120 tin khẩn cấp và báo thừa
-17 trong 80 tin vô hại. Tập giữ riêng chính thức sẽ được chấm đúng một lần, sau khi khóa quy tắc: xem [`eval/PROTOCOL.md`](eval/PROTOCOL.md).
+17 trong 80 tin vô hại.
+
+**Trên tập giữ riêng, kết quả thấp hơn và không đạt ngưỡng an toàn** (đo một lần trên tập giữ riêng; nhãn do AI gán, chưa có người thứ hai rà). Sự vụ nguy hiểm tính mạng được xếp P1 ngay: 19/22 ở kịch bản bão Yagi, 11/19 ở kịch bản ngập Hà Nội, mục tiêu 95%. Chuyển người trực 2 và 7, xếp thấp 1 và 1. Gộp trùng F1 0,61 và 0,14. Lần đo đã chạm điều kiện dừng; nguyên nhân và bảng đầy đủ ở [`eval/results/2027-01-02-do-mot-lan.md`](eval/results/2027-01-02-do-mot-lan.md).
 
 ## Có gì trong kho mã
 

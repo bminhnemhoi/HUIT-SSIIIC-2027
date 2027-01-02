@@ -119,7 +119,7 @@ APPROVED_TEMPLATES: dict[str, str] = {tid: tpl.body_vi for tid, tpl in CATALOGUE
 
 
 # F16 (data-model.md mục 4): câu trả về trên trang tra cứu sau khi người báo bấm "Tôi đã an toàn" hoặc "Tôi vẫn còn nguy
-# hiểm". Hiện ngay trên trang, không gửi qua kênh, nên không có dòng tin tự động; cùng quy trình duyệt với mẫu ở trên.
+# hiểm". Hiện ngay trên trang, không gửi qua kênh, nên không có dòng tin tự động. Vai A duyệt nguyên văn cả năm câu ngày 02/01/2027.
 REPLY_ACK: dict[str, str] = {
     "DA_GHI_AN_TOAN": "Đã ghi nhận bạn an toàn. Cảm ơn bạn đã báo lại.",
     "DA_DUA_LAI_HANG_DOI": (

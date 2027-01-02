@@ -102,9 +102,9 @@ Chỉ nói "máy này đã rút mạng" khi đã rút dây và tắt Wi-Fi thậ
 
 > Lỗi gộp nhầm hai nhà, trên tập mới, từ mười bốn trên mười sáu cặp còn không cặp nào. Chạy bảy mươi hai giờ mô phỏng không mạng, không mất tin nào.
 
-> Tập giữ riêng thì {{GIU_RIENG}}. Nhóm chấm đúng một lần và công bố dù kết quả thế nào.
+> Tập giữ riêng thì không đạt. Chấm đúng một lần, máy xếp P1 ngay {{GIU_RIENG}}; mục tiêu là chín mươi lăm phần trăm. Hai sự vụ vẫn bị xếp thấp, nên người trực phải đọc mọi tin. Nhãn do AI gán, chưa có người thứ hai rà.
 
-Đã chấm tập giữ riêng thì thay câu cuối bằng kết quả, nói cả hai cột và số ca.
+Giám khảo hỏi thêm về tập giữ riêng: trả lời theo câu 49 của bộ hỏi đáp, nói cả cột chỉ quy tắc và việc đã chạm điều kiện dừng an toàn. Không nói số này mà bỏ câu về nhãn.
 
 ## Slide 9 · Định hướng (8:15–9:00)
 
