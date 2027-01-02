@@ -300,7 +300,8 @@ test("loi dien giai canh bang lenh", async ({ page, request }) => {
     });
     await page.reload();
     await expect(why).toContainText(shown);
-    expect(await orders.innerText()).toBe(before);
+    // Phương án có thể về trước danh sách sự vụ: chờ dòng lệnh có tên xã rồi mới so.
+    await expect.poll(() => orders.innerText()).toBe(before);
     await page.unrouteAll({ behavior: "ignoreErrors" });
   }
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
