@@ -6,7 +6,7 @@ các biến thể người dân hay gõ: hoa thường, có dấu hoặc không,
 tiếp nhận thật (``CommandCenter.accept``), như tin bot nhận được. Đạt nghĩa là câu được định tuyến đúng sự vụ, hoặc hệ
 thống hỏi lại để chọn mã phiếu, và không sinh sự vụ mới, tin mới hay lần gộp nào.
 
-Các câu ngoài danh sách (chờ Q5, Vai C và Luân) đo riêng ở ``test_reply_outside_the_keyword_list``, không tính vào
+Các câu ngoài danh sách lúc đo (nay một phần đã vào danh sách, Q5) đo riêng ở ``test_reply_outside_the_keyword_list``, không tính vào
 SC-004.
 
 SC-005: bộ nối giả lập lỗi tạm thời đúng 20% lượt gửi (bộ sinh số ngẫu nhiên có hạt giống cố định), tin "đội đang tới"
@@ -140,7 +140,7 @@ def test_sc004_two_open_incidents_ask_then_route(center, clock, text, pick, code
     assert _snapshot(center) == before
 
 
-# Ngoài danh sách từ khóa (chờ Q5): không tính vào SC-004. Câu không được hiểu là câu trả lời thì đi qua cổng tiếp nhận
+# Ngoài danh sách từ khóa lúc đo SC-004: không tính vào SC-004. Câu nào đã nhận theo Q5: test_reply_keywords_q5.py. Câu không được hiểu là câu trả lời thì đi qua cổng tiếp nhận
 # như tin thường; điều phải giữ là nó vào đúng sự vụ của người báo, không sinh sự vụ mới.
 OUTSIDE_THE_LIST = [
     "Còn nha",
