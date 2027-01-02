@@ -3,7 +3,7 @@ Bản nháp do trợ lý AI soạn từ báo cáo Chung kết (`bao-cao/src/`), 
 # Kịch bản nói Chung kết HUIT SSIIC 2026 · Đội DT38
 
 - Slide: `SlideChungKet_DT38.pptx`, dựng bằng `python build_slides_chung_ket.py` trong thư mục này. Lời của từng slide dưới đây được chép vào ghi chú (notes) của slide tương ứng: sửa lời ở tệp này rồi chạy lại.
-- Thời lượng cho phép: 7–10 phút trình bày kèm demo, sau đó 3–5 phút hỏi đáp. Kịch bản này dài **9:20** [Mục tiêu], gồm **4:00 demo**. Chưa ai bấm giờ thật.
+- Thời lượng cho phép: 7–10 phút trình bày kèm demo, sau đó 3–5 phút hỏi đáp. Kịch bản này dài **9:25** [Mục tiêu], gồm **4:00 demo**. Chưa ai bấm giờ thật.
 - Người nói dưới đây là **đề xuất**, giữ như Vòng Loại: {{SV1}} nói slide 1, 2, 9, 10 và điều phối hỏi đáp; {{SV4}} nói slide 3 tới 8. Người thao tác chỉ bấm theo runbook mục 5.
 - Số đo viết dạng `KHOA` trong ngoặc nhọn kép lấy từ bảng `DO` ở đầu `build_slides_chung_ket.py`.
 - Slide phụ lục 1–4 chỉ mở khi được hỏi. Trên PowerPoint: gõ số trang rồi Enter (11, 12, 13, 14).
@@ -15,13 +15,13 @@ Bản nháp do trợ lý AI soạn từ báo cáo Chung kết (`bao-cao/src/`), 
 | 1 | Mở đầu | {{SV1}} | 0:20 | 0:20 |
 | 2 | Bài toán | {{SV1}} | 0:50 | 1:10 |
 | 3 | Giải pháp | {{SV4}} | 0:45 | 1:55 |
-| 4 | Kiến trúc và công nghệ | {{SV4}} | 0:40 | 2:35 |
-| 5 | Demo trực tiếp | {{SV4}} nói, Người thao tác bấm | 4:00 | 6:35 |
-| 6 | Chức năng làm thêm | {{SV4}} | 0:25 | 7:00 |
-| 7 | Kết quả chính | {{SV4}} | 0:45 | 7:45 |
-| 8 | Các phép đo khác | {{SV4}} | 0:30 | 8:15 |
-| 9 | Định hướng | {{SV1}} | 0:45 | 9:00 |
-| 10 | Kết | {{SV1}} | 0:20 | 9:20 |
+| 4 | Kiến trúc và công nghệ | {{SV4}} | 0:35 | 2:30 |
+| 5 | Demo trực tiếp | {{SV4}} nói, Người thao tác bấm | 4:00 | 6:30 |
+| 6 | Chức năng làm thêm | {{SV4}} | 0:25 | 6:55 |
+| 7 | Kết quả chính | {{SV4}} | 0:40 | 7:35 |
+| 8 | Các phép đo khác | {{SV4}} | 0:45 | 8:20 |
+| 9 | Định hướng | {{SV1}} | 0:45 | 9:05 |
+| 10 | Kết | {{SV1}} | 0:20 | 9:25 |
 
 **Khi trễ giờ.** Xong demo mà đồng hồ đã quá 7:00 thì bỏ slide 6, và ở slide 8 chỉ nói câu về tập giữ riêng. Slide 7 không bỏ. Demo hỏng quá 30 giây thì chuyển video dự phòng (runbook mục 7).
 
@@ -55,9 +55,9 @@ Năm tin này là dữ liệu tổng hợp, viết theo các lời kêu cứu đ
 
 > Ô màu chàm là phần của con người. Chưa có người chỉ huy duyệt thì chưa đội nào có lệnh. Không chắc thì máy hỏi người, không đoán. Và chỉ con người hạ được P1.
 
-## Slide 4 · Kiến trúc và công nghệ (1:55–2:35)
+## Slide 4 · Kiến trúc và công nghệ (1:55–2:30)
 
-**Người nói:** {{SV4}} · **Thời lượng:** 0:40
+**Người nói:** {{SV4}} · **Thời lượng:** 0:35
 
 > Toàn bộ chạy trên một laptop, kể cả bản đồ. Máy chủ viết bằng Python, FastAPI và LangGraph. Giao diện dùng Next.js và MapLibre.
 
@@ -65,7 +65,7 @@ Năm tin này là dữ liệu tổng hợp, viết theo các lời kêu cứu đ
 
 > Mô hình ngôn ngữ là tùy chọn. Hôm nay nhóm không bật.
 
-## Slide 5 · Demo trực tiếp (2:35–6:35)
+## Slide 5 · Demo trực tiếp (2:30–6:30)
 
 **Người nói:** {{SV4}} nói, Người thao tác bấm · **Thời lượng:** 4:00
 
@@ -80,15 +80,15 @@ Bảy bước, lời nói và cách lui của từng bước ở runbook mục 5
 
 Chỉ nói "máy này đã rút mạng" khi đã rút dây và tắt Wi-Fi thật (runbook mục 3). Chưa rút thì nói "chế độ Offline, không yêu cầu nào ra khỏi máy".
 
-## Slide 6 · Phần làm thêm sau Vòng Loại (6:35–7:00)
+## Slide 6 · Phần làm thêm sau Vòng Loại (6:30–6:55)
 
 **Người nói:** {{SV4}} · **Thời lượng:** 0:25
 
 > Sau Vòng Loại, nhóm làm tiếp phần sau khi giao lệnh. Đội im lặng thì bàn trực được nhắc, và chỉ huy thu hồi được lệnh. Việc an ninh chuyển sang bàn 113, hiện là bản mô phỏng. Hết buổi diễn tập, máy tự liệt kê chỗ mình sai.
 
-## Slide 7 · Kết quả chính (7:00–7:45)
+## Slide 7 · Kết quả chính (6:55–7:35)
 
-**Người nói:** {{SV4}} · **Thời lượng:** 0:45
+**Người nói:** {{SV4}} · **Thời lượng:** 0:40
 
 > Con số nhóm quan tâm nhất là số ca cấp cứu bị bỏ sót. Trên một trăm hai mươi tin cấp cứu viết theo lời kể thường ngày, tỷ lệ này giảm từ ba mươi bảy phần trăm xuống tám phần trăm.
 
@@ -96,17 +96,17 @@ Chỉ nói "máy này đã rút mạng" khi đã rút dây và tắt Wi-Fi thậ
 
 > Các tin này do AI viết và nhãn chưa có người rà. Trên tin thật, nhóm nghĩ tỷ lệ bỏ sót sẽ cao hơn con số này.
 
-## Slide 8 · Các phép đo khác (7:45–8:15)
+## Slide 8 · Các phép đo khác (7:35–8:20)
 
-**Người nói:** {{SV4}} · **Thời lượng:** 0:30
+**Người nói:** {{SV4}} · **Thời lượng:** 0:45
 
-> Lỗi gộp nhầm hai nhà, trên tập mới, từ mười bốn trên mười sáu cặp còn không cặp nào. Chạy bảy mươi hai giờ mô phỏng không mạng, không mất tin nào.
+> Trên tập mới, gộp nhầm hai nhà từ mười bốn trên mười sáu cặp còn không cặp nào. Bảy mươi hai giờ mô phỏng không mạng, không mất tin nào.
 
-> Tập giữ riêng thì không đạt. Chấm đúng một lần, máy xếp P1 ngay {{GIU_RIENG}}; mục tiêu là chín mươi lăm phần trăm. Hai sự vụ vẫn bị xếp thấp, nên người trực phải đọc mọi tin. Nhãn do AI gán, chưa có người thứ hai rà.
+> Tập giữ riêng thì không đạt. Chấm một lần, máy xếp P1 ngay {{GIU_RIENG}}; mục tiêu là chín mươi lăm phần trăm. Hai sự vụ bị xếp thấp, nên người trực vẫn phải đọc mọi tin. Nhãn do AI gán, chưa có người thứ hai rà.
 
 Giám khảo hỏi thêm về tập giữ riêng: trả lời theo câu 49 của bộ hỏi đáp, nói cả cột chỉ quy tắc và việc đã chạm điều kiện dừng an toàn. Không nói số này mà bỏ câu về nhãn.
 
-## Slide 9 · Định hướng (8:15–9:00)
+## Slide 9 · Định hướng (8:20–9:05)
 
 **Người nói:** {{SV1}} · **Thời lượng:** 0:45
 
@@ -116,7 +116,7 @@ Giám khảo hỏi thêm về tập giữ riêng: trả lời theo câu 49 của
 
 > Nhóm ước tính một tỉnh tốn tám mươi tới một trăm bốn mươi triệu đồng một năm cho hạ tầng và AI, chưa gồm nhân sự.
 
-## Slide 10 · Kết (9:00–9:20)
+## Slide 10 · Kết (9:05–9:25)
 
 **Người nói:** {{SV1}} · **Thời lượng:** 0:20
 
