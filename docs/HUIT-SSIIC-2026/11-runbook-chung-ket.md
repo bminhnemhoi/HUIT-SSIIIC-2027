@@ -1,14 +1,15 @@
 # Runbook demo Chung kết 08/01/2027
 
-> Tài liệu nội bộ của đội Kairos, viết ngày 25/12/2026 trên commit `0e337cf2`, sửa theo lượt bấm thử ở `adfe03b3`. Bản 12/12 (`08-runbook-demo.md`) giữ làm lịch sử.
+> Tài liệu nội bộ của đội Kairos, viết ngày 25/12/2026 trên commit `0e337cf2`, sửa ngày 02/01/2027 theo bản ghép (PR #276): mục 6.3 tới 6.9 nay
+> bấm trên web. Bản 12/12 (`08-runbook-demo.md`) giữ làm lịch sử.
 >
 > - **Cách chạy** (Vai A chốt ngày 25/12/2026): một laptop có tên, chạy thẳng bằng `uv` và `pnpm`, OFFLINE, không Docker. Điện thoại qua mạng
 >   LAN chỉ là phần thêm. Laptop demo: `____________________`. Laptop dự phòng: `____________________`.
 > - **Bộ quy tắc và người đọc thứ hai** (Vai A chốt ngày 25/12/2026, `infra/offline/demo.env`). Người đọc thứ hai là bộ phân loại thống kê
 >   học từ tin do AI viết; nó chỉ chuyển một tin P3 sang người trực, không đặt và không hạ mức. Không có mô hình ngôn ngữ; muốn xem thì trình diễn riêng.
 >   Các số ghi ở mục 10 đo trước khi bật người đọc thứ hai: chạy lại ở mục 2 bước 3 rồi mới nói.
-> - Đường chính và các đường ngắn trên web đã được trình duyệt tự động bấm hết ngày 25/12, trên máy chủ thật ở chế độ OFFLINE
->   (`web/e2e/final-rehearsal.spec.ts`; cách chạy ở mục 10). **Chưa có người nào bấm tay.** Chỗ nào còn nhãn **(chưa bấm thử)** thì máy
+> - Đường chính và các đường ngắn trên web đã được trình duyệt tự động bấm hết ngày 02/01/2027, trên máy chủ thật ở chế độ OFFLINE
+>   (`web/e2e/final-rehearsal.spec.ts`, ba ca; cách chạy ở mục 10). **Chưa có người nào bấm tay.** Chỗ nào còn nhãn **(chưa bấm thử)** thì máy
 >   cũng chưa bấm.
 > - Lệnh viết cho PowerShell trên Windows, chạy từ thư mục gốc repo.
 > - Nhãn [Mục tiêu]: con số mong muốn, chưa đo.
@@ -25,7 +26,7 @@
 | Bàn trực | http://127.0.0.1:3000, vai **Người chỉ huy** |
 | Cổng người dân | http://127.0.0.1:3000/gui-yeu-cau, cửa sổ hẹp bên phải |
 | Đường chính | Phát S1 → mở một P1 → tin của giám khảo → sự vụ gộp → phương án → đội nhận → kiểm tra chuỗi |
-| Số nói được | 77 tin thành 59 sự vụ, 22 P1; không P1 nào của S1 bị xếp thấp khi tin đến. S1 là tập phát triển |
+| Số nói được | 77 tin thành 59 sự vụ, 21 P1, 15 chờ người duyệt; không P1 nào của S1 bị xếp thấp khi tin đến. S1 là tập phát triển |
 | Dữ liệu rối | Diễn tập → **Dừng** → **Làm mới dữ liệu demo** → **Làm mới dữ liệu**, phát lại (khoảng 65 giây) |
 | Backend treo | Cửa sổ 1: `Ctrl+C`, chạy lại. Dữ liệu còn nguyên, trang tự nối lại |
 | Quá 30 giây chưa phục hồi | Mở `demo-du-phong-08-01.webm` (Hiếu quay 30/12, 78 giây, giao diện trước bản ghép 31/12; [biên bản](12-kiem-chung-30-12.md)) |
@@ -43,6 +44,9 @@ Chung kết ngày 08/01/2027, 07:30–11:30. Mỗi đội 10–15 phút: 7–10 
 | Chất lượng kỹ thuật, độ hoàn thiện | Tin gõ tại chỗ đi trọn đường (bước 3 tới 6), rút mạng vẫn chạy, chuỗi nhật ký (bước 7) |
 | Khả thi, giá trị, hướng phát triển | Các đường ngắn ở mục 6: thu hồi lệnh, bàn 113 mô phỏng, tổng quan tỉnh, chạy 72 giờ |
 | Trình bày, demo, vấn đáp | Nói giới hạn trước khi bị hỏi (mục 9), phiếu `10-hoi-dap-van-dap.md` |
+
+**Slide:** `trinh-bay/SlideChungKet_DT38.pptx`, lời nói từng trang ở `trinh-bay/kich-ban-noi-chung-ket.md`. Bốn trang phụ lục ở cuối chỉ mở khi được
+hỏi.
 
 **Phân vai.** *Người thao tác* chỉ bấm và gõ. *Người trình bày* nói, mời giám khảo đọc tin. *Người trực máy* nhìn cửa sổ lệnh,
 bấm giờ, đếm 30 giây khi có sự cố và mở video dự phòng trên laptop thứ hai. Tên từng người ghi tay: `________ / ________ / ________`.
@@ -137,7 +141,7 @@ $env:NEXT_TELEMETRY_DISABLED = "1"
 pnpm start -H 127.0.0.1                     # http://127.0.0.1:3000; cảnh báo "standalone" là vô hại
 ```
 
-**Cửa sổ 3, lệnh diễn.** Dùng cho các bước chưa có màn hình (mục 6).
+**Cửa sổ 3, lệnh diễn.** Dự phòng khi web hỏng, và cho hai việc chưa có màn hình: nhãn từ việc người trực (6.8), tin SMS giả lập (6.12).
 
 ```powershell
 cd backend
@@ -202,8 +206,8 @@ kể cả khi người nhà nói vẫn khỏe. Hết thuốc bệnh mạn tính 
 
 ## 6. Đường ngắn cho phần hỏi đáp
 
-Mỗi đường dưới một phút, trừ chỗ có ghi. Chỗ ghi **chỉ có API** nghĩa là web chưa có màn; dùng cửa sổ 3. Mã sự vụ là mã sáu ký tự
-trên màn Bàn trực. Lệnh chỉ nối tới máy này và từ chối chạy khi máy chủ báo dữ liệu không phải tổng hợp.
+Mỗi đường dưới một phút, trừ chỗ có ghi. **Việc khác** là nút **⋯** cuối thanh bên trái. Mã sự vụ là mã sáu ký tự trên màn Bàn trực.
+Lệnh ở cửa sổ 3 chỉ nối tới máy này và từ chối chạy khi máy chủ báo dữ liệu không phải tổng hợp.
 
 ### 6.1. Gộp và gắn cờ
 
@@ -231,42 +235,41 @@ Phút tới nơi, nói đúng như màn hình: "Ca nô: đường chim bay nhân
 không vào tới nơi thì dòng lệnh ghi còn cách bao xa." Bản demo không tự tìm đường vòng; vẽ một vùng chặn thì các lệnh cắt qua nó có cảnh báo.
 Hỏng thì: nói từ ảnh chụp phương án.
 
-### 6.3. Đội im lặng, thu hồi lệnh (**thu hồi: chỉ có API**)
+### 6.3. Đội im lặng, thu hồi lệnh
 
-Dùng ngay phương án vừa duyệt ở đường chính:
+Dùng ngay phương án vừa duyệt ở đường chính. Điều động, mục **Lệnh đã giao**:
 
-```powershell
-buoc lenh                                                      # chọn một mã "chờ đội bấm Nhận"
-buoc thu-hoi MÃ --ly-do "Đội chưa bấm Nhận, gọi không được"    # cán bộ trực bị từ chối 403, người chỉ huy làm được
-buoc goi-doi MÃ --duoc                                         # đội liên lạc lại được
-```
+1. Chọn một lệnh ghi "chờ đội bấm Nhận", bấm **Thu hồi lệnh**, ghi lý do `Đội chưa bấm Nhận, gọi không được`, bấm **Thu hồi lệnh**. Hộp xác nhận nói rõ
+   hậu quả: thẻ của đội hết hiệu lực, sự vụ giữ mức ưu tiên và về hàng chờ. Bấm **Thu hồi lệnh** lần nữa.
+2. Cán bộ trực không thấy nút này; chỉ người chỉ huy thu hồi được.
+3. Khi có báo động im lặng, hàng lệnh có **Chưa gọi được** và **Đã liên lạc được đội**. Ghi kết quả gọi thì báo động đổi theo.
 
-Hiện ra: sự vụ giữ mức P1, về hàng chờ; đội vừa bị thu hồi không được đề xuất lại cho đúng sự vụ này tới khi có tin của đội.
-Lệnh mà đội đã bấm Nhận thì không thu hồi được (409): phải gọi đội.
+Đội vừa bị thu hồi không được đề xuất lại cho đúng sự vụ này tới khi có tin của đội. Lệnh mà đội đã bấm Nhận thì không thu hồi được: phải gọi đội.
 
 Muốn thấy báo động "Đội im lặng" nổi lên trên bàn trực (khoảng một phút): làm mới dữ liệu, phát S1 ở **600×**, **Số tin tối đa** 20. Khi được 12 tin
 (khoảng 37 giây) thì đề xuất và phê duyệt. Vài giây sau báo động hiện ra. Đường này xóa dữ liệu của đường chính nên để sau cùng.
 Nói: "Im lặng không có nghĩa là đội đã đi. Hệ thống nhắc, người chỉ huy quyết." Ngưỡng 10 phút và 30 phút là [Mục tiêu].
-Hỏng thì: đọc hai dòng trong nhật ký quyết định, mục đội im lặng và thu hồi lệnh.
+Hỏng thì: `buoc lenh`, rồi `buoc thu-hoi MÃ --ly-do "…"` hoặc `buoc goi-doi MÃ --duoc`.
 
-### 6.4. Bàn 113 mô phỏng (**chỉ có API**)
+### 6.4. Bàn 113 mô phỏng
 
 1. Cổng người dân: `Có người lạ phá cửa trộm đồ nhà dân đi sơ tán ở thôn Mỹ Xuân xã Hòa Thịnh, gọi 0900000123`. Ghi lại mã phiếu.
-2. `buoc ban-113 MÃ --viec trom_cuop`. Màn in đúng bảy trường sẽ gửi; cán bộ trực tự duyệt bị từ chối; gõ `DUYET` thì bàn mô phỏng nhận
-   thẻ và trả mã `MP-113-…`.
-3. `buoc ban-113 MÃ --viec sap_nha`: hệ thống trả lời việc này của 114, không gửi.
+2. Bàn trực, vai **Cán bộ trực xã**: mở sự vụ, **⋯** → **Chuyển 113, 114, 115**, nơi nhận **Công an 113**. Tờ này để người trực tự gọi.
+3. Mở **Gửi kèm thẻ điện tử (mô phỏng)**. Chọn việc "sập nhà": hệ thống trả lời việc này của 114, không gửi. Chọn "trộm cướp": hiện đúng bảy
+   dòng sẽ gửi, không có số điện thoại. Bấm **Đề nghị gửi thẻ mô phỏng**.
+4. Đổi vai **Người chỉ huy**. Điều động, mục **Chờ người có thẩm quyền**: **Duyệt và gửi thẻ**, xác nhận.
+5. **Việc khác** → **Bàn 113 (mô phỏng)**: gói vừa tới, mã tiếp nhận `MP-113-…`, bên nhận đọc được gì.
 
 Bản không cần máy chủ: `uv run --no-sync python -m cuunan.interop` trong `backend` (khoảng nửa phút).
-Trên web chỉ có tờ bàn giao để người trực tự gọi: nút **⋯** → **Chuyển 113, 114, 115**.
 Nói: "Đây là bàn mô phỏng do đội dựng. 113 thật chưa nối và chưa biết việc này. Hệ thống không thay 112, 113, 114, 115."
-Hỏng thì: mở tờ bàn giao trên web.
+Hỏng thì: `buoc ban-113 MÃ --viec trom_cuop`.
 
-### 6.5. Báo cáo sau buổi diễn tập (**chỉ có API**)
+### 6.5. Báo cáo sau buổi diễn tập
 
-`buoc bao-cao`, hoặc `buoc bao-cao --ra bao-cao-buoi.md` để có tệp đầy đủ. Phải phát lại một kịch bản trước, nếu không máy trả 404.
-Chỉ vào ba chỗ: P1 bị xếp thấp (0 trên 16 ở lần chạy 25/12), gộp nhầm (1 cặp), bỏ sót tin cùng nhà (16 cặp).
+Diễn tập, sau khi phát xong: **Xem báo cáo**. **Tải báo cáo** ra tệp đầy đủ. Chưa phát kịch bản nào thì màn nói rõ là chưa có.
+Chỉ vào ba chỗ: P1 bị xếp thấp (0 trên 16 sự vụ), gộp nhầm hai hộ (1 cặp tin), bỏ sót tin cùng hộ (16 cặp tin, 4 cặp đã có cờ). Số ngày 02/01/2027.
 Nói: "Máy tự chấm mình sau mỗi buổi tập, kể cả chỗ sai. Đây là số của buổi tập trên S1, không phải hiệu quả cứu nạn thật."
-Hỏng thì: mở tệp đã lưu tối trước.
+Hỏng thì: mở tệp đã tải tối trước, hoặc `buoc bao-cao`.
 
 ### 6.6. Chạy OFFLINE 72 giờ
 
@@ -281,27 +284,28 @@ uv run --no-sync python -m cuunan.replay.autonomy --hours 6 --per-hour 4
 
 Dòng cuối phải là "ĐẠT". Nói: "Đồng hồ chạy nhanh, người và đội do chương trình đóng vai. Chưa ai cắm máy 72 giờ thật."
 
-### 6.7. Tổng quan cấp tỉnh (**chỉ có API**)
+### 6.7. Tổng quan theo xã
 
-`buoc tinh`: số sự vụ mở, P1, P1 chưa có đội theo từng xã. Chỉ đọc. Trang `/tinh` trên web là bản trình diễn với số mô phỏng, không lấy từ
-API này. **(chưa bấm thử)**
+**Việc khác** → **Tổng quan theo xã** (`/tinh`): số sự vụ mở, P1, P1 chưa có đội của từng xã, xã quá tải viền đỏ. Số lấy từ chính bàn trực đang chạy. Chỉ đọc.
 Nói: "Đây là một bàn trực đếm theo xã. Đồng bộ nhiều xã về tỉnh chưa làm, mới có bản thiết kế."
+Hỏng thì: `buoc tinh`.
 
-### 6.8. Nhãn từ việc người trực đã làm (**chỉ có API**)
+### 6.8. Nhãn từ việc người trực đã làm (**chỉ có lệnh**)
 
 Trước đó cần ít nhất một lần đổi mức, gọi lại hoặc đội báo kết quả. `buoc nhan` in số nhãn theo loại.
 Nói: "Người trực sửa thì máy ghi lại để đội xem. Không luật hay trọng số nào tự đổi."
 
-### 6.9. Một đợt điểm danh an toàn (**chỉ có API; để sau cùng vì phải làm mới dữ liệu**)
+### 6.9. Một đợt điểm danh an toàn (**để sau cùng vì phải làm mới dữ liệu**)
 
-1. Diễn tập → **Làm mới dữ liệu demo**.
-2. `diemdanh --tu-dau`, gõ `DUYET` khi được hỏi. Mất khoảng 2 giây chờ máy.
-3. Kết quả với hạt giống mặc định 2026, thôn 1 tới 4 xã Hòa Thịnh: 24 hộ, 15 hộ nhận tin; 10 tự báo an toàn, 2 cần giúp và thành sự vụ, 1 trả lời
-   khác, **11 chưa rõ** (2 im lặng, 9 không nhận được tin).
+1. Diễn tập → **Làm mới dữ liệu demo**. Chọn S1, tốc độ **600×**, **Bắt đầu phát**. Ở tốc độ này câu trả lời giả tới trong vài giây.
+2. **Việc khác** → **Điểm danh an toàn** → **Soạn đợt mới**: xã Hòa Thịnh, thôn 1 tới 4, **Xem trước người nhận**. Trong vùng có 24 hộ, 15 hộ nhận tin,
+   9 hộ chưa có số nên phải có người tới hỏi.
+3. **Duyệt và gửi** (chỉ người chỉ huy), rồi **Cho hộ giả trả lời (mô phỏng)**. Các ô số đổi theo từng câu trả lời.
+4. Được vài câu trả lời thì **Đóng đợt**: hộ chưa trả lời vẫn là chưa rõ tình trạng.
 
 Nói: "Nhà im lặng nằm trong danh sách phải có người tới, không bao giờ được tính là an toàn. Tin gửi và câu trả lời đều do bộ giả lập sinh."
-Chạy không có `--tu-dau` sau khi phát S1 thì đồng hồ đi như thật: đóng đợt sau 5 giây thì chưa nhà nào kịp trả lời, cả 24 hộ là chưa rõ.
-Hỏng thì: đọc bảng kết quả ở mục này.
+Số trả lời thay đổi theo lúc đóng đợt, nên đọc số trên màn, đừng học thuộc.
+Hỏng thì: `diemdanh --tu-dau` ở cửa sổ 3, gõ `DUYET` khi được hỏi.
 
 ### 6.10. "Sửa nhật ký thì sao?"
 
@@ -373,13 +377,14 @@ Ngày 25/12 mới kiểm một phần: máy chủ chấp nhận trang ở địa
 
 - **Dữ liệu tổng hợp.** Tin, đội, hộ dân và số `0900000xxx` do đội soạn, có AI hỗ trợ. Không có dữ liệu người thật.
 - **S1 là tập phát triển**, nhãn chưa được người thứ hai rà. Số trên S1 không phải kết quả đánh giá độc lập. Kết quả tập giữ riêng: (điền sau lần đo một lần).
-- **Máy còn sai.** Trên S1, 8 trong 10 cờ nghi trùng là báo thừa; 6 trong 25 tin trùng vừa không gộp vừa không có cờ; một phần ba số tin máy xếp P1 không
-  phải P1 theo nhãn.
+- **Máy còn sai.** Trên S1, 8 trong 10 cờ nghi trùng là báo thừa; 6 trong 25 tin trùng vừa không gộp vừa không có cờ; 10 trong 32 tin máy xếp P1 không
+  phải P1 theo nhãn. Trên 240 tin lời thường do AI viết, còn 10 trong 120 tin cấp cứu rơi xuống P2 hoặc P3.
 - **Danh tính là danh tính demo**, chọn ở thanh trên. Chế độ đăng nhập có trong mã (`CUUNAN_AUTH_MODE=login`) nhưng demo không bật.
-- **Chưa có màn hình:** thu hồi lệnh, "Đã liên lạc được", bàn 113 mô phỏng, tổng quan tỉnh từ API, báo cáo sau buổi, nhãn, điểm danh.
+- **Chưa có màn hình:** nhãn từ việc người trực, tin SMS giả lập. Bàn 113, điểm danh và số theo xã có màn nhưng là mô phỏng trên một máy.
 - **Mới có bản thiết kế, chưa dựng:** tổng đài tự động (F31), đồng bộ hai chiều xã với tỉnh (F34), ứng dụng cài cho đội hiện trường (F29), gói Indonesia (F43).
 - **Chưa nối kênh thật:** SMS, 112, 113, 114, 115 đều là mô phỏng hoặc tờ bàn giao cho người gọi.
-- **Vùng ngập là hình minh họa.** Giờ tới nơi là ước lượng.
+- **Vùng ngập là ảnh vệ tinh thật nhưng chỉ một thời điểm** (Copernicus EMSR848, lũ tháng 11/2025), không phải nước lúc này. Chỗ ảnh không chụp tới thì ghi
+  "chưa biết có ngập". Mưa theo giờ và lớp nguy cơ theo xã là số dựng. Giờ tới nơi là ước lượng.
 - **Gói Docker:** xem dưới.
 
 Không nói: "AI quyết định", "chính xác 100%", "đã triển khai", "chưa ai làm". Nói: "chúng tôi không tìm thấy … trong phạm vi đã tìm".
@@ -389,6 +394,16 @@ giây trên một máy ảo Ubuntu. Lỗi khởi động trên Windows đã sử
 đủ ba lượt trên laptop demo trước 05/01.
 
 ## 10. Biên bản chạy thử
+
+### Trên trình duyệt, 02/01/2027
+
+Cùng cách chạy như lượt 25/12 ở dưới, trên bản ghép `580021ae` kèm các sửa hiển thị cùng ngày.
+
+| Bộ | Kết quả |
+|---|---|
+| Đường chính (mục 5) | Đạt, 1 phút 21 giây, trong đó 61 giây chờ S1 phát xong; không có yêu cầu nào ra ngoài |
+| Đường ngắn 6.1, 6.2, 6.4 (tờ bàn giao), 6.10, 6.11 và **Đổi mức** | Đạt, 19 giây |
+| Đường ngắn 6.3, 6.4 (thẻ điện tử), 6.5, 6.7, 6.9 | Đạt, 30 giây |
 
 ### Trên trình duyệt, 25/12/2026
 
@@ -435,15 +450,15 @@ nối mạng**, nên đây không thay cho lượt rút mạng.
 | `cuunan.interop`; `autonomy --hours 6 --per-hour 4` | Đúng kịch bản, 33 giây; "ĐẠT", 19 giây, 0 kết nối ra ngoài |
 | SMS giả lập | Thành sự vụ P1, hai tin trả lời |
 
-Số của S1 (`cuunan-replay --provider none --json`, commit `adfe03b3`, 25/12/2026, tập phát triển, nhãn chưa rà):
+Số của S1 (`cuunan-replay --provider none --json`, commit `0915a53c`, 02/01/2027, tập phát triển, nhãn chưa rà):
 
 | Chỉ số | Giá trị |
 |---|---|
 | Tin, sự vụ của máy, sự vụ theo nhãn | 77, 59, 52 |
-| P1 khi tin đến: recall, precision | 1,0 và 0,667 |
-| P1 theo sự vụ: recall, precision | 1,0 và 0,727 |
+| P1 khi tin đến: recall, precision | 1,0 và 0,688 |
+| P1 theo sự vụ: recall, precision | 1,0 và 0,762 |
 | Gộp theo cặp tin: precision, recall | 0,958 và 0,59 |
 | 25 tin trùng | 17 gộp, 2 gắn cờ, 6 sót; 10 cờ, 8 cờ thừa |
 | Nhóm dễ tổn thương, F1 | 0,896 |
 | Đúng xã | 0,955 |
-| Nhật ký | 632 bản ghi, hợp lệ |
+| Nhật ký | 630 bản ghi, hợp lệ |

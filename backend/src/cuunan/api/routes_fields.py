@@ -31,6 +31,11 @@ class EditFieldsIn(BaseModel):
         max_length=5,
         description='trường có cờ "đọc lại" mà người trực đã đọc lại với người gọi và thấy đúng (F20)',
     )
+    confirmed_marks: dict[RereadField, str] = Field(
+        default_factory=dict,
+        max_length=5,
+        description="dấu `reread_marks` của chi tiết sự vụ lúc người trực đọc lại, cho từng trường ở `confirmed`; lệch thì 409",
+    )
     reason: str = Field(min_length=3, max_length=500)
 
 
@@ -50,4 +55,5 @@ def edit_fields(
         vulnerable=body.vulnerable,
         hazards=body.hazards,
         confirmed=body.confirmed,
+        marks=body.confirmed_marks,
     )

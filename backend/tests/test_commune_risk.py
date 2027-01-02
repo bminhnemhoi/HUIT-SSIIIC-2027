@@ -10,6 +10,7 @@ import copy
 import csv
 import importlib.util
 import json
+import shutil
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import ModuleType
@@ -862,6 +863,29 @@ def test_static_layer_never_touches_triage(settings, data_dir, in_triage):
     without = run()
     static.write_text(STATIC.read_text(encoding="utf-8"), encoding="utf-8")
     assert run() == without
+
+
+def test_static_layer_leaves_the_whole_s1_replay_unchanged(settings, tmp_path):
+    """AC-F22-05 đúng câu chữ: phát trọn S1 ở OFFLINE hai lần, có và không có tệp lớp; U, mức, sáu tiêu chí và số bản ghi
+    nhật ký của mọi sự vụ giống hệt nhau."""
+    scenario = load_scenario(REPO / "data", "S1-dong-dak-lak-2025-11")
+    ref = tmp_path / "s1" / "reference"
+    shutil.copytree(REF, ref)
+
+    def run() -> tuple[list[tuple], int]:
+        c = CommandCenter(settings.model_copy(update={"data_dir": ref.parent}), use_configured_client=False)
+        status = ReplayRunner(c).run_sync(scenario)
+        assert (status.sent, status.errors) == (77, [])
+        rows = []
+        for inc in c.store.incidents.values():
+            d = inc.triage
+            rows.append((inc.state, d and (d.urgency, d.category, d.criteria, d.rule_hits)))
+        return rows, len(c.ledger)
+
+    with_layer = run()
+    (ref / STATIC.name).unlink()
+    assert len(with_layer[0]) > 50
+    assert run() == with_layer
 
 
 def test_invalid_snapshot_is_rejected_not_crashing(client_for, data_dir):

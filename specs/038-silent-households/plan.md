@@ -34,7 +34,7 @@ khi F27 bật Postgres thì thêm ba bảng `household`, `household_status_event
 **Kiểm thử (Testing)**: pytest `backend/tests/test_households_models.py`, `test_households_registry.py`,
 `test_households_status.py`, `test_households_review.py`, `test_households_check.py`, `test_households_sync.py`,
 `test_households_coverage.py`, `test_households_silence.py`, `test_households_link.py`, `test_households_api.py`,
-`test_households_perf.py` (đều mới); Playwright `web/e2e/silence-map.spec.ts` (mới); hồi quy
+`test_households_perf.py` (đều mới); Playwright `web/e2e/households.spec.ts` (mới); hồi quy
 `backend/tests/test_center_flow.py::test_ledger_has_one_entry_per_transition`,
 `backend/tests/test_center_flow.py::test_tick_raises_p1_alert_and_stale`, `backend/tests/test_replay.py::test_s1_scenario_safety_bar`.
 Không cần ca promptfoo vì F38 không dùng LLM
@@ -83,7 +83,7 @@ qua `transition()` và bộ quy tắc của F11 (AG2, I7); không tên, không s
 | CC-04 | IV | Ưu tiên và phân công do quy tắc hoặc solver quyết, LLM chỉ trích xuất và diễn giải? | ĐẠT | F38 không dùng LLM; mức của sự vụ kiểm tra do bộ quy tắc của F11 (`backend/tests/test_households_check.py::test_check_incident_priority_from_rules`, T018); thứ tự hàng rà soát là khóa xếp tất định (T013) |
 | CC-05 | V | Tác dụng phụ qua Policy Guardian, sau `interrupt()`, có khóa idempotency? | ĐẠT | F38 không gửi tin; điều đội cho sự vụ kiểm tra đi qua cổng duyệt và POL-004 của F14; bấm kiểm tra hai lần không tạo trùng (`backend/tests/test_households_check.py::test_second_check_reuses_open_incident`, T019) |
 | CC-06 | VI | Mỗi quyết định sinh đúng một bản ghi nhật ký, chuỗi băm không đứt? | ĐẠT | Mỗi sự kiện trạng thái hộ một `HOUSEHOLD:STATUS`; gắn, gỡ, yêu cầu kiểm tra, đóng đợt mỗi việc một bản ghi (data-model.md mục 5); `backend/tests/test_households_status.py::test_status_event_append_only_and_logged` (T008) kiểm chuỗi băm |
-| CC-07 | VII | Chạy OFFLINE, có nhãn nguồn và nhãn chế độ, số chưa đo có [Mục tiêu]? | ĐẠT | Sổ hộ nạp từ tệp cục bộ; kiểm bằng `web/e2e/silence-map.spec.ts` (T034) chặn mạng ngoài; lớp số nhà và sổ hộ mang nhãn "tổng hợp"; mọi ngưỡng có [Mục tiêu] |
+| CC-07 | VII | Chạy OFFLINE, có nhãn nguồn và nhãn chế độ, số chưa đo có [Mục tiêu]? | ĐẠT | Sổ hộ nạp từ tệp cục bộ; kiểm bằng `web/e2e/households.spec.ts` (T034) chặn mạng ngoài; lớp số nhà và sổ hộ mang nhãn "tổng hợp"; mọi ngưỡng có [Mục tiêu] |
 | CC-08 | VIII | Không dữ liệu cá nhân thô ra API nước ngoài hay vào nhật ký? | ĐẠT | Sổ hộ không có tên, số thô; điểm hàng rà soát và bản đồ chỉ trả trường cho phép (`backend/tests/test_households_api.py::test_household_views_hide_identity`, T009); cờ sức khỏe chỉ cho `truc_xa`, `chi_huy` và đội được giao |
 | CC-09 | IX | Không phụ thuộc mới thuộc nhóm giấy phép bị cấm? | ĐẠT | Không thêm phụ thuộc; `tools/check_licenses.py` trong CI |
 | CC-10 | X | Không dùng mã, dữ liệu, thuật ngữ của công trình tham khảo; đã khai báo AI? | ĐẠT | Mã, dữ liệu hộ tổng hợp và câu chữ do đội viết; khai báo ở `docs/KHAI-BAO-SU-DUNG-AI.md` (T053) |
@@ -133,7 +133,7 @@ data/scenarios/S1-dong-dak-lak-2025-11/households.json, building_cells.json  # (
 web/src/components/map/silence-layers.tsx      # (mới) lớp vùng im lặng, tầng hộ
 web/src/components/console/household-status-form.tsx  # (mới) biểu mẫu ghi tình trạng hộ
 web/src/components/console/incident-detail.tsx # hộp chọn hộ khi gắn không chắc
-web/e2e/silence-map.spec.ts                    # (mới)
+web/e2e/households.spec.ts                    # (mới)
 ```
 
 **Bố cục thực tế (cập nhật 18/12/2026, Claude, Minh chưa rà)**: F12 (T043, T046, T047) đã dựng sổ hộ trước F38, ở

@@ -1508,7 +1508,7 @@ def test_semantic_pair_reaches_border():
     assert decision.kind == MatchKind.CO
     (flag,) = decision.candidates
     assert (flag.incident_id, flag.kind) == (inc.incident_id, FlagKind.VUNG_BIEN)
-    assert any("giống nghĩa" in r for r in flag.reasons)
+    assert any(re.search(r"giống nghĩa [01],\d\d \(", r) for r in flag.reasons)
 
 
 def test_semantic_alone_never_merges():

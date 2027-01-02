@@ -19,7 +19,7 @@ MAX_STATED = 500
 # "Ba" còn là cha ("ba mẹ con đang kẹt", "ba cháu"): chỉ nhận trước các chữ không đi được với nghĩa cha.
 _WORDS = {"bốn": "4", "năm": "5", "sáu": "6", "bảy": "7", "tám": "8", "chín": "9", "mười": "10"}
 _WORD_NUMBER = re.compile(
-    rf"(?<![0-9] )(?<!mấy )(?<!mỗi )(?<!cả )(?<!hằng )(?<!nhiều )(?<!bao )\b({'|'.join(_WORDS)})\b"
+    rf"\b(?<![0-9] )(?<!mấy )(?<!mỗi )(?<!cả )(?<!hằng )(?<!nhiều )(?<!bao )({'|'.join(_WORDS)})\b"
     r"|\b(ba)\b(?= (?:đứa|chị em|anh em|cha con|bố con|người lớn|sinh viên|cụ|khách))"
 )
 # "ông Bảy vợ chồng già", "chị Hai mẹ con": tên gọi theo thứ tự sinh, không phải số người ("ong ba" không dấu là ông bà)

@@ -2,7 +2,7 @@
 
 L0 trích xuất có kiểu (nlp/, extraction/: bộ quy tắc luôn chạy, LLM tùy chọn phải qua schema Pydantic và kiểm tra
 ngữ nghĩa); L1 quy tắc tất định (geo/, fusion/, triage/: sàn P1 R_TINH_MANG_*, điểm U, từ chối tự quyết);
-L2 bộ giải (dispatch/: VROOM giải theo tầng, P1 trước rồi P2); L3 cổng luật chính sách (policy/); L4 người duyệt
+L2 bộ giải (dispatch/: VROOM giải theo tầng, P1 trước rồi P2, sau đó chỉnh theo giờ tới nơi); L3 cổng luật chính sách (policy/); L4 người duyệt
 (interrupt() trong graph/pipelines.py); L5 nhật ký chuỗi băm (ledger/). Mọi khối ghi nhật ký (đường chấm xám).
 """
 
@@ -52,9 +52,9 @@ c.node("rules", XA, 130, "Trích xuất<BR/>bằng quy tắc", html=True, **SYS)
 c.node("schema", XB, 130, "Schema +<BR/>kiểm tra<BR/>ngữ nghĩa", html=True, **SYS)
 c.node("geo", X1, 180, "Giải địa danh", **SYS)
 c.node("dedup", X1, 222, "Gộp trùng", **SYS)
-c.node("floor", X1, 266, "Sàn P1 và<BR/>điểm U", html=True, **SYS)
+c.node("floor", X1, 266, "Sàn P1, P2<BR/>và điểm U", html=True, **SYS)
 c.node("abstain", X1, 322, "Từ chối<BR/>tự quyết", html=True, **SYS)
-c.node("vroom", X2, 266, "VROOM<BR/>theo tầng:<BR/>P1 trước,<BR/>P2 sau", html=True, **SYS)
+c.node("vroom", X2, 266, "VROOM<BR/>P1 trước,<BR/>P2 sau; chỉnh<BR/>giờ tới nơi", html=True, **SYS)
 GATE_W = 56
 c.node(
     "gate",

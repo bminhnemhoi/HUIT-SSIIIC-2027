@@ -103,6 +103,22 @@ test("nhan thoi gian, thieu doi, leo thang va chuyen giao", async ({ page, reque
     expect(codes.some((c) => text.includes(c)), `Thông báo "${text}" không nêu mã phiếu nào chưa có đội`).toBe(true);
   });
 
+  await test.step("tom tat: bon con so moi so mot hang, ke ca 17/19", async () => {
+    const stats = page.getByRole("region", { name: "Tóm tắt điều động" }).locator("dd");
+    await expect(stats).toHaveCount(4);
+    const boxes = await stats.evaluateAll((els) =>
+      els.map((el) => ({
+        text: el.textContent,
+        lines: el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight),
+        spill: el.scrollWidth - el.clientWidth,
+      })),
+    );
+    for (const b of boxes) {
+      expect(b.lines, `"${b.text}" bị gãy dòng`).toBeLessThan(1.5);
+      expect(b.spill, `"${b.text}" tràn khỏi ô`).toBeLessThanOrEqual(0);
+    }
+  });
+
   await test.step("AC-F14-12: moi thoi gian la uoc tinh, noi ro cach tinh", async () => {
     const orders = page.getByRole("list", { name: "Các lệnh phân công đề xuất" });
     await expect(orders.getByText("ước tính", { exact: true })).toHaveCount(plan.assignments.length);
@@ -159,6 +175,15 @@ test("nhan thoi gian, thieu doi, leo thang va chuyen giao", async ({ page, reque
       );
     await expect.poll(async () => (await handed()).map((e) => e.payload.target)).toEqual(["114"]);
     expect((await incident(request, second.incident_id)).state).toBe("TRIAGED"); // vẫn theo dõi tới khi đóng
+  });
+
+  await test.step("man bao cao: nhat ky neu ten doi, khong in ma doi", async () => {
+    const teams = await get<{ team_id: string; name: string }[]>(request, "/api/teams");
+    await page.goto("/bao-cao");
+    const line = page.getByRole("listitem").filter({ hasText: "solver đề xuất đội" });
+    await expect(line.first()).toBeVisible();
+    await expect(line.filter({ hasText: new RegExp(teams.map((t) => t.team_id).join("|")) })).toHaveCount(0);
+    await expect(page.getByText(/Thời điểm: \d\d:\d\d ngày \d\d\/\d\d\/\d{4} \(giờ Việt Nam\)/)).toBeVisible();
   });
 
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);

@@ -296,7 +296,7 @@ def test_pending_message_shows_its_exact_words_to_the_commander(client, monkeypa
     items = client.get("/api/policy/pending", headers=CHI_HUY).json()
     messages = [p for p in items if p["action"] == "GUI_TIN_DAN"]
     assert messages
-    assert [p["body_vi"] for p in items if p["action"] == "XUAT_BAO_CAO"] == [None]
+    assert [p["preview"] for p in items if p["action"] == "XUAT_BAO_CAO"] == [None]
 
     first = messages[0]
     ok = client.post(
@@ -304,7 +304,7 @@ def test_pending_message_shows_its_exact_words_to_the_commander(client, monkeypa
     )
     assert ok.status_code == 200
     sent = client.get("/api/outbox", headers=CHI_HUY).json()
-    assert [m["body_vi"] for m in sent] == [first["body_vi"]]
+    assert [m["body_vi"] for m in sent] == [first["preview"]["body_vi"]]
 
 
 def test_pending_api(client):

@@ -440,3 +440,26 @@ test("su vu toi luc trang vua mo", async ({ page, request }) => {
   await expect(page.locator('[data-id="inc-luc-mo"]')).toBeVisible({ timeout: 5_000 });
   await page.unrouteAll({ behavior: "ignoreErrors" }); // trang không chờ lượt đọc bị giữ 1 giây ở trên
 });
+
+test("hang loc muc uu tien hien tron bon muc khi so dem co hai chu so", async ({ page, request }) => {
+  const external = await blockExternal(page);
+  // Đúng bốn số đếm sau khi phát hết S1.
+  const counts = { P1: 21, CHO_NGUOI_DUYET: 15, P2: 12, P3: 11 } as const;
+  const incidents = (Object.keys(counts) as (keyof typeof counts)[]).flatMap((priority) =>
+    Array.from({ length: counts[priority] }, (_, i) =>
+      makeIncident(`inc-${priority}-${i}`, `${priority.slice(0, 2)}${String(i).padStart(4, "0")}`, { priority }),
+    ),
+  );
+  await mockRestart(request, incidents);
+  await page.goto("/");
+  const row = page.getByRole("group", { name: "Lọc theo mức ưu tiên" });
+  await expect(row.getByRole("button")).toHaveCount(4);
+  await expect(row.getByRole("button").last()).toHaveText(/P3\s*11/);
+  for (const width of [1280, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect
+      .poll(() => row.evaluate((el) => el.scrollWidth - el.clientWidth), { message: `Hàng lọc bị cắt ở bề rộng ${width}` })
+      .toBeLessThanOrEqual(0);
+  }
+  expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
+});

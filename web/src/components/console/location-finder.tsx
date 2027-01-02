@@ -14,6 +14,7 @@ import { ApiError, describeError } from "@/lib/api/client";
 import { useGeoPlace, useHealth, useLocationAction, useLocationCandidates } from "@/lib/api/queries";
 import type { GeoCandidate, IncidentDetail } from "@/lib/api/types";
 import { RESOLUTION_VI } from "@/lib/vocab";
+import { send } from "@/lib/late-reply";
 import { ErrorNotice } from "./error-notice";
 import { Chip } from "./marks";
 
@@ -53,7 +54,8 @@ export function LocationFinder({ detail, onApplied }: { detail: IncidentDetail; 
   const inactiveReason = data ? (data.geo_active ? null : data.geo_reason_vi) : geo && !geo.active ? geo.reason : null;
 
   const use = (c: GeoCandidate) =>
-    setLoc.mutate(
+    send(
+      setLoc,
       {
         id,
         body: {
@@ -68,11 +70,12 @@ export function LocationFinder({ detail, onApplied }: { detail: IncidentDetail; 
         },
       },
       {
-        onSuccess: () => {
-          onApplied?.();
+        confirm: () =>
           toast.success("Đã đặt vị trí theo gợi ý", {
             description: `${c.label} · ${RESOLUTION_VI[c.resolution]}. Sự vụ được xếp lại mức.`,
-          });
+          }),
+        close: () => {
+          onApplied?.();
           setConfirming(null);
           place.reset();
           setSearch("");

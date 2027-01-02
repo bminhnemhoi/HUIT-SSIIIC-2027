@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { useEditIncidentFields } from "@/lib/api/gd1-queries";
 import type { EditFieldsIn } from "@/lib/api/gd1-types";
 import type { Hazard, IncidentDetail, Vulnerable } from "@/lib/api/types";
+import { send } from "@/lib/late-reply";
 import { cn } from "@/lib/utils";
 import { HAZARD_VI, VULNERABLE_VI } from "@/lib/vocab";
 import { ErrorNotice } from "./error-notice";
@@ -102,11 +103,12 @@ export function EditFieldsForm({ detail, done }: { detail: IncidentDetail; done:
     if (peopleChanged) body.people_count = parsedPeople;
     if (hazardsChanged) body.hazards = hazards;
     if (vulnerableChanged) body.vulnerable = vulnerable;
-    m.mutate(
+    send(
+      m,
       { id: detail.incident_id, body },
       {
-        onSuccess: () => {
-          toast.success("Đã sửa thông tin, máy xếp lại mức");
+        confirm: () => toast.success("Đã sửa thông tin, máy xếp lại mức"),
+        close: () => {
           setReason("");
           done();
         },

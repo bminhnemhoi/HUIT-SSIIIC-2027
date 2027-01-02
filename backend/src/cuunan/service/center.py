@@ -21,7 +21,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Any, Literal, NoReturn
 
 from langchain_core.runnables import RunnableConfig
 from pydantic import BaseModel, Field, ValidationError
@@ -636,7 +636,7 @@ P1_OVERDUE_VI = "P1 quá {minutes} phút chưa có đội: cần điều động
 # P1 đang chờ người xem lại (REVIEW, ví dụ gọi lại báo thông tin sai; lần giữ P1 không đưa sự vụ vào đây) không rơi
 # khỏi điều động: đội solver chọn cho nó không được đề xuất cho sự vụ khác trong phương án này.
 P1_WAITING_REVIEW_VI = (
-    "P1 đang chờ người trực xem lại nên chưa được đề xuất. Đội {team} được giữ cho sự vụ này, không giao cho sự vụ"
+    "P1 đang chờ người trực xem lại nên chưa được đề xuất. {team} được giữ cho sự vụ này, không giao cho sự vụ"
     " khác trong phương án. Xem lại sự vụ (giữ hoặc đổi mức) rồi đề xuất lại."
 )
 
@@ -2781,13 +2781,15 @@ class CommandCenter:
         scope = self.scope_of(actor) if self.scope_of is not None else None
         return scope.team_id if scope is not None else None
 
-    def _deny_card(self, op: str, actor: Actor, card: TaskCard | None, why: str) -> None:
+    def _deny_card(
+        self, op: str, actor: Actor, card: TaskCard | None, why: str, *, incident_id: str | None = None
+    ) -> None:
         """Đúng vai mà sai đội, hoặc thẻ không còn hiệu lực: một ``AUTH:TU_CHOI`` cùng dạng với nút "Đã kiểm tra"."""
         self.ledger.append(
             actor_kind=actor.kind,
             actor_id=actor.actor_id,
             action=DENIAL_ACTION,
-            incident_id=card.incident_id if card is not None else None,
+            incident_id=card.incident_id if card is not None else incident_id,
             payload={
                 "op": op,
                 "role": actor.role.value if actor.role else None,
@@ -2899,7 +2901,8 @@ class CommandCenter:
             card = self._card(card_id)
             # Đội xét theo tài khoản: ``team_id`` là người gọi tự gửi
             self.check_scope("household.mark_checked", actor, card.incident_id)
-            if card.team_id != team_id:
+            if card.team_id != (self._team_of(actor) or team_id):
+                self._deny_card("household.mark_checked", actor, card, "sai_doi")
                 raise TeamActionError(
                     "TEAM:KHONG_DUNG_DOI", "Thẻ này của đội khác. Liên hệ bàn trực nếu cần.", 403
                 )
@@ -2915,7 +2918,7 @@ class CommandCenter:
             return self.households.mark_checked_by_team(
                 household_id,
                 card.incident_id,
-                team_id,
+                self._team_of(actor) or team_id,
                 actor,
                 card_team_id=card.team_id,
                 card_revoked=card.status == "thu_hoi",
@@ -3931,6 +3934,74 @@ class CommandCenter:
             self.store.emit("policy.decided", now, {"action_id": action_id, "status": status})
             return item
 
+    def _pending_message(self, item: PendingPolicyAction) -> tuple[CitizenMessage, str]:
+        """Tin của một mục ``GUI_TIN_DAN`` và sự vụ nhận nó. Bản xem trước và lần gửi cùng dựng ở đây nên không lệch nhau."""
+        payload = item.action.payload
+        inc = self.incident(str(item.action.incident_id))
+        ticket = payload.get("ticket_code") or inc.ticket_code or ""
+        if (now_at := self._feedback_incident(ticket)) is not None:  # đã gộp hay tách trong lúc chờ duyệt
+            inc = self.incident(now_at)
+        own = next(
+            (
+                m
+                for rid in inc.report_ids
+                if (m := self.store.messages.get(rid)) is not None
+                and self._receipt_for(rid).ticket_code == ticket
+            ),
+            None,
+        )
+        to = own
+        if to is None:  # mã cấp cho sự vụ tách ra (F09): người nhận là người báo của tin mở sự vụ đó
+            holder = self.store.incidents.get(self.store.tickets.get(ticket, ""))
+            to = holder.requests[0] if holder is not None and holder.requests else None
+        msg = CitizenMessage(
+            ticket_code=ticket,
+            contact_ref=to.contact_ref if to else None,  # không rõ chủ mã thì không gửi cho ai khác
+            channel=to.channel if to else Channel.WEB,
+            template_id=payload["template_id"],
+            body_vi=payload["body_vi"],  # đúng câu người chỉ huy đã thấy khi duyệt
+        )
+        return msg, inc.incident_id
+
+    def pending_preview(self, item: PendingPolicyAction, actor: Actor) -> dict[str, Any] | None:
+        """(Dưới khóa kho) Nội dung sẽ rời hệ thống nếu mục được duyệt (F18 T063), theo đúng quyền ở nơi nội dung đó vốn
+        hiện: tin gửi dân theo ``outbox.read``, thẻ đối tác theo F36 và phần che của đánh giá độc lập (F13).
+
+        ``None`` khi mục không còn chờ, người gọi không có quyền, loại việc không có bản xem trước, hoặc không dựng được
+        nội dung. Không bao giờ có khóa liên lạc hay số điện thoại.
+        """
+        if item.status != "CHO":
+            return None
+        kind = item.action.action
+        try:
+            if kind == "GUI_TIN_DAN" and is_allowed("outbox.read", actor):
+                msg, _ = self._pending_message(item)
+                pushed = msg.channel in _REPLY_CHANNELS and msg.contact_ref is not None
+                by_sms = pushed and (msg.channel == Channel.SMS or self._can_sms(msg.contact_ref))
+                return {
+                    "kind": kind,
+                    "template_id": msg.template_id,
+                    "ticket_code": msg.ticket_code,
+                    "channel": msg.channel.value,
+                    "pushed": pushed,  # False: tin chỉ nằm ở hộp thư đi, không kênh nào đẩy tới máy người báo
+                    "body_vi": msg.body_vi,
+                    "sms": sms_text(msg) if by_sms else None,  # kênh SMS, hoặc dự phòng khi kênh chính hỏng
+                }
+            if kind == "GUI_DOI_TAC" and is_allowed("interop.send.propose", actor):
+                card = self.interop.card(str(item.action.payload.get("handoff_id")), actor)
+                shown = {
+                    "partner_name_vi",
+                    "simulated",
+                    "card_version",
+                    "fields",
+                    "hidden_fields",
+                    "data_drift",
+                }
+                return {"kind": kind, **card.model_dump(mode="json", include=shown)}
+        except (NotFoundError, ValueError):
+            log.exception("không dựng được bản xem trước của mục %s", item.action_id)
+        return None
+
     def _run_pending(
         self, item: PendingPolicyAction, approver: Actor
     ) -> tuple[dict[str, Any], tuple[str, str] | None]:
@@ -3944,33 +4015,10 @@ class CommandCenter:
             xml, meta = self._release_cap(approver, extra, payload.get("communes"))
             return meta, ("application/xml", xml)
         if action.action == "GUI_TIN_DAN" and action.incident_id is not None:
-            inc = self.incident(action.incident_id)
-            ticket = payload.get("ticket_code") or inc.ticket_code or ""
-            if (now_at := self._feedback_incident(ticket)) is not None:  # đã gộp hay tách trong lúc chờ duyệt
-                inc = self.incident(now_at)
-            own = next(
-                (
-                    m
-                    for rid in inc.report_ids
-                    if (m := self.store.messages.get(rid)) is not None
-                    and self._receipt_for(rid).ticket_code == ticket
-                ),
-                None,
-            )
-            to = own
-            if to is None:  # mã cấp cho sự vụ tách ra (F09): người nhận là người báo của tin mở sự vụ đó
-                holder = self.store.incidents.get(self.store.tickets.get(ticket, ""))
-                to = holder.requests[0] if holder is not None and holder.requests else None
-            msg = CitizenMessage(
-                ticket_code=ticket,
-                contact_ref=to.contact_ref if to else None,  # không rõ chủ mã thì không gửi cho ai khác
-                channel=to.channel if to else Channel.WEB,
-                template_id=payload["template_id"],
-                body_vi=payload["body_vi"],  # đúng câu người chỉ huy đã thấy khi duyệt
-            )
+            msg, incident_id = self._pending_message(item)
             extra = {"pending_action_id": item.action_id, "approved_by": approver.actor_id}
             asked = PolicyDecision(Verdict.HOI_NGUOI, tuple(item.rules))
-            self._deliver(msg, inc.incident_id, asked, extra)
+            self._deliver(msg, incident_id, asked, extra)
             return {"template_id": msg.template_id}, None
         if action.action == "GUI_DOI_TAC":  # F36: duyệt chỉ ghi thẻ là đã duyệt; ``interop.pump`` gửi sau
             return self.interop.approved(item, approver), None
@@ -5577,7 +5625,7 @@ class CommandCenter:
                 "incident_id": inc.incident_id,
                 "plan_id": plan_id,
                 "team_id": team_id,
-                "message_vi": P1_WAITING_REVIEW_VI.format(team=team_id),
+                "message_vi": P1_WAITING_REVIEW_VI.format(team=self.store.teams[team_id].name),
             },
         )
 
@@ -5748,27 +5796,28 @@ class CommandCenter:
                     f"không đổi được đội: sự vụ {incident_id} đã tách cho nhiều đội, GĐ1 chưa đổi đội cho sự vụ "
                     "đã tách; bỏ duyệt lệnh này rồi đề xuất lại"
                 )
-            if team_id in helpers:
-                raise ValueError(
-                    f"không đổi được đội: đội {team_id} là đội hỗ trợ cho sự vụ {helpers[team_id]} trong phương án này"
-                )
             team = self.store.teams.get(team_id)
             if team is None:
                 raise ValueError(f"không đổi được đội: không có đội {team_id}")
+            # Người chỉ huy đọc câu này trên màn điều động nên câu nêu tên đội, không nêu mã.
+            if team_id in helpers:
+                raise ValueError(
+                    f"không đổi được đội: {team.name} là đội hỗ trợ cho sự vụ {helpers[team_id]} trong phương án này"
+                )
             if team.status != TeamStatus.SAN_SANG:
-                raise ValueError(f"không đổi được đội: đội {team_id} đang làm nhiệm vụ, chưa sẵn sàng")
+                raise ValueError(f"không đổi được đội: {team.name} đang làm nhiệm vụ, chưa sẵn sàng")
             if team_id in others:
                 raise ValueError(
-                    f"không đổi được đội: đội {team_id} đang được giữ cho phương án {others[team_id]} còn chờ duyệt"
+                    f"không đổi được đội: {team.name} đang được giữ cho phương án {others[team_id]} còn chờ duyệt"
                 )
             if team_id in held_here:
                 raise ValueError(
-                    f"không đổi được đội: đội {team_id} đang được giữ cho sự vụ P1 {held_here[team_id]} chờ người xem lại"
+                    f"không đổi được đội: {team.name} đang được giữ cho sự vụ P1 {held_here[team_id]} chờ người xem lại"
                 )
             clash = sorted(iid for iid, t in final.items() if t == team_id and iid != incident_id)
             if clash:
                 raise ValueError(
-                    f"không đổi được đội: đội {team_id} đã có lệnh khác được duyệt trong phương án này "
+                    f"không đổi được đội: {team.name} đã có lệnh khác được duyệt trong phương án này "
                     f"(sự vụ {', '.join(clash)}); đổi chéo hoặc bỏ duyệt lệnh kia trước"
                 )
 
@@ -6044,21 +6093,22 @@ class CommandCenter:
             # F26: sai vai ghi AUTH:TU_CHOI như bàn trực. GĐ0 chưa có danh sách thành viên đội nên chỉ kiểm vai; GĐ1
             # kiểm thêm người gọi thuộc đúng đội (phạm vi ``doi_minh``).
             self.check_role("team.update", actor, incident_id)
-            self.team_contact.pressed(self._team_of(actor) or team_id, status, actor)
+            own = self._team_of(actor)
+            if own is not None and own != team_id:
+                # Đội hỗ trợ cũng qua được phạm vi ``doi_minh``: đội xét theo tài khoản, không theo mã người gọi tự gửi
+                self._deny_card(
+                    "team.update",
+                    actor,
+                    self.store.cards.get(self.store.active_card_ids.get(incident_id, "")),
+                    "sai_doi",
+                    incident_id=incident_id,
+                )
+                self._refuse_wrong_team(inc, own)
+            self.team_contact.pressed(own or team_id, status, actor)
             if inc.assigned_team_id != team_id:
                 if inc.assigned_team_id is None:
                     raise TeamActionError(_TEAM_ACTION_WRONG_STEP, _TEAM_ACTION_ENDED)
-                if team_id in inc.support_team_ids and inc.state in _TEAM_BUSY_STATES:
-                    # F14 T027: chỉ lệnh chính chạy máy trạng thái (thiết kế Vai A duyệt 18/12/2026)
-                    raise TeamActionError(
-                        "TEAM:DOI_HO_TRO",
-                        f"Đội đang là đội hỗ trợ; tiến độ do đội chính {inc.assigned_team_id} báo. "
-                        "Liên hệ bàn trực nếu cần.",
-                        403,
-                    )
-                raise TeamActionError(
-                    "TEAM:KHONG_DUNG_DOI", "Nhiệm vụ này đã giao cho đội khác. Liên hệ bàn trực nếu cần.", 403
-                )
+                self._refuse_wrong_team(inc, team_id)
             if inc.state not in {S.ASSIGNED, S.EN_ROUTE}:
                 raise TeamActionError(_TEAM_ACTION_WRONG_STEP, _TEAM_ACTION_ENDED)
             helpers = list(inc.support_team_ids)  # F14 T027: nhả cùng lệnh chính
@@ -6117,6 +6167,20 @@ class CommandCenter:
             if client_action_id is not None:
                 presses.remember(incident_id, team_id, status, actor, client_action_id)
             return result
+
+    def _refuse_wrong_team(self, inc: Incident, team_id: str) -> NoReturn:
+        """403 cho đội không cầm lệnh chính của sự vụ, nói riêng khi đội đang đi hỗ trợ."""
+        if team_id in inc.support_team_ids and inc.state in _TEAM_BUSY_STATES:
+            # F14 T027: chỉ lệnh chính chạy máy trạng thái (thiết kế Vai A duyệt 18/12/2026)
+            raise TeamActionError(
+                "TEAM:DOI_HO_TRO",
+                f"Đội đang là đội hỗ trợ; tiến độ do đội chính {inc.assigned_team_id} báo. "
+                "Liên hệ bàn trực nếu cần.",
+                403,
+            )
+        raise TeamActionError(
+            "TEAM:KHONG_DUNG_DOI", "Nhiệm vụ này đã giao cho đội khác. Liên hệ bàn trực nếu cần.", 403
+        )
 
     def team_channel_reply(
         self,

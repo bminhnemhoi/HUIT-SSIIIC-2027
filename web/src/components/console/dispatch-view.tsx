@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { DataState } from "@/components/design/data-state";
+import { roughPlaceVi } from "@/components/map/geo";
 import { IncidentMap, type MapInset, type MapRoute } from "@/components/map/incident-map";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -54,6 +55,7 @@ import {
   type ConfirmCopy,
   type DispatchConfirmSnapshot,
 } from "./confirm-copy";
+import { send } from "@/lib/late-reply";
 import { ErrorNotice } from "./error-notice";
 import { HandoffCard } from "./handoff-card";
 import { QUIET, ReasonField, Submit } from "./incident-actions";
@@ -314,6 +316,17 @@ export function DispatchView() {
 }
 
 /** Thẻ tóm tắt: một câu lớn và bốn con số; khi chưa có phương án thì là nút đề xuất. */
+/** "17/19": mẫu số nhỏ hơn để bốn con số đứng trọn trên một hàng. */
+function Ratio({ value }: { value: string }) {
+  const [part, whole] = value.split("/");
+  return (
+    <>
+      {part}
+      {whole && <span className="text-ui-sm text-ink-soft">/{whole}</span>}
+    </>
+  );
+}
+
 function PlanSummary({
   plan,
   ready,
@@ -380,7 +393,9 @@ function PlanSummary({
       <dl className="mt-4 flex justify-between gap-3 border-t border-rule pt-4">
         {stats.map(([v, l]) => (
           <div key={l} className="min-w-0">
-            <dd className="num text-ui-2xl">{/^\d+$/.test(v) ? <CountUp value={Number(v)} /> : v}</dd>
+            <dd className="num text-ui-2xl whitespace-nowrap">
+              {/^\d+$/.test(v) ? <CountUp value={Number(v)} /> : <Ratio value={v} />}
+            </dd>
             <dt className="mt-1.5 text-xs leading-tight whitespace-nowrap text-ink-soft">{l}</dt>
           </div>
         ))}
@@ -669,6 +684,7 @@ function PlanSheet({
                     Đội chở {chosenTeam.capacity} người, sự vụ có {people} người
                   </p>
                 )}
+                {inc && roughPlaceVi(inc.location) && <p className="text-xs text-ink-soft">{roughPlaceVi(inc.location)}</p>}
                 {!changed && capWarn && (
                   <p className="flex items-start gap-1 text-xs font-medium text-ink">
                     <TriangleAlertIcon className="mt-0.5 size-3 shrink-0" aria-hidden />
@@ -1162,13 +1178,14 @@ function EscalateForm({ id, ticket, done }: { id: string; ticket: string; done: 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!valid || m.isPending) return;
-    // Sự vụ rời danh sách thiếu đội thì mẫu này bị gỡ trước khi `onSuccess` của `mutate` chạy: gắn vào lời hứa.
-    void m.mutateAsync({ id, reason: reason.trim() }).then(
-      () => {
-        toast.success("Đã chuyển lên cấp trên", { description: `Sự vụ ${ticket} đang chờ cấp trên hỗ trợ.` });
-        done();
+    send(
+      m,
+      { id, reason: reason.trim() },
+      {
+        confirm: () =>
+          toast.success("Đã chuyển lên cấp trên", { description: `Sự vụ ${ticket} đang chờ cấp trên hỗ trợ.` }),
+        close: done,
       },
-      () => undefined,
     );
   };
   return (

@@ -910,13 +910,7 @@ def location_candidates(
 
 
 # Hàng "Chờ người có thẩm quyền" (F18 T043, contracts/policy-api.md mục 3).
-def _pending_view(p: PendingPolicyAction, center: CommandCenter, viewer: Actor) -> dict[str, Any]:
-    payload = p.action.payload
-    # Người chỉ huy phải đọc đúng thứ sẽ gửi trước khi duyệt (F18 T045): nguyên văn tin gửi người dân, từng dòng của thẻ 113
-    # (thẻ nằm ở ``interop``, không chép vào hành động)
-    body = payload.get("body_vi")
-    if p.action.action == "GUI_DOI_TAC":
-        body = center.interop.text_of(str(payload.get("handoff_id")), viewer)
+def _pending_view(p: PendingPolicyAction, preview: dict[str, Any] | None = None) -> dict[str, Any]:
     return {
         "action_id": p.action_id,
         "action": p.action.action,
@@ -925,12 +919,12 @@ def _pending_view(p: PendingPolicyAction, center: CommandCenter, viewer: Actor) 
         "requested_at": p.requested_at.isoformat(),
         "expires_at": p.expires_at.isoformat() if p.expires_at else None,  # F18 T056
         "rules": [r.model_dump(mode="json") for r in p.rules],
-        "body_vi": body,
         "status": p.status,
         "decided_by": p.decided_by,
         "decided_at": p.decided_at.isoformat() if p.decided_at else None,
         "note": p.note,
         "result": p.result,
+        "preview": preview,  # F18 T063: chỉ khi còn chờ và người gọi có quyền đọc
     }
 
 
@@ -939,7 +933,7 @@ def policy_pending(center: CenterDep, actor: ActorDep) -> list[dict[str, Any]]:
     """Hành động cổng trả HOI_NGUOI, cũ trước mới sau. Mọi vai có danh tính xem được; chỉ người chỉ huy quyết."""
     with center.store.lock:  # F26 T022, T010: hành động gắn sự vụ ngoài phạm vi thì không hiện
         return [
-            _pending_view(p, center, actor)
+            _pending_view(p, center.pending_preview(p, actor))
             for p in center.pending_actions()
             if center.sees(actor, p.action.incident_id)
         ]
@@ -955,7 +949,7 @@ def policy_decide(
     """Duyệt (hành động chạy đúng một lần) hoặc từ chối (hủy). Vai khác: 403; mục đã quyết: 409; mã lạ: 404."""
     item = center.decide_pending(action_id, body.approve, body.note, actor)
     center.interop.pump()  # F36: thẻ vừa duyệt đi ngay, không đợi tick (30 giây)
-    return _pending_view(item, center, actor)
+    return _pending_view(item)
 
 
 @app.get("/api/policy/pending/{action_id}/result", dependencies=[Depends(require("report.view", read=True))])

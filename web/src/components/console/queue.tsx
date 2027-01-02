@@ -323,7 +323,7 @@ const QueueRow = memo(function QueueRow({
 });
 
 const CHIP =
-  "inline-flex h-7 shrink-0 items-center gap-1 rounded-full px-2 text-ui-sm transition-colors hover:bg-secondary aria-pressed:bg-select";
+  "inline-flex h-7 shrink-0 items-center gap-1 rounded-full px-1.5 text-ui-sm transition-colors hover:bg-secondary aria-pressed:bg-select";
 const ICON_BUTTON =
   "grid size-8 shrink-0 place-items-center rounded-control text-ink-soft transition-colors hover:bg-secondary hover:text-ink";
 
@@ -492,8 +492,8 @@ export const Queue = memo(function Queue({
           ) : (
             <>
               <div
-                // Cột hẹp hay số hai chữ số thì cuộn ngang: mức P3 không được mất khỏi hàng lọc.
-                className="flex min-w-0 items-center gap-0.5 overflow-x-auto [scrollbar-width:none]"
+                // Bốn mức với số đếm hai chữ số phải hiện trọn; dài hơn nữa thì cuộn ngang, không mức nào mất khỏi hàng lọc.
+                className="flex min-w-0 items-center overflow-x-auto [scrollbar-width:none]"
                 role="group"
                 aria-label="Lọc theo mức ưu tiên"
               >

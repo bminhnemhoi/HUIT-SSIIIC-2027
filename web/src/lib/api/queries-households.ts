@@ -216,6 +216,8 @@ export interface HouseholdMapProps {
   state: string;
   cannot_self_move: boolean;
   location_resolution?: string;
+  /** Hộ nằm ngoài vùng phủ của ảnh vệ tinh: chưa biết có ngập hay không. */
+  outside_image?: boolean;
 }
 
 export interface HouseholdMapCollection {

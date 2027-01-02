@@ -551,12 +551,13 @@ class HouseholdService:
         return self.coverage(viewer=actor).model_dump(mode="json")
 
     def map_view(self, actor: Actor) -> dict[str, Any]:
-        """Tầng hộ của bản đồ (AC-F38-08, AC-F38-18): điểm của hộ trong vùng ngập, tô theo trạng thái. Chỉ mã hộ, thôn,
-        số người, trạng thái, cờ không tự di chuyển được và độ phân giải; không tên, không số, không khóa liên lạc."""
+        """Tầng hộ của bản đồ (AC-F38-08, AC-F38-18): điểm của hộ trong vùng ngập, tô theo trạng thái. Hộ ngoài ảnh vệ
+        tinh cũng có mặt như ở hàng rà soát (``outside_image``): chưa biết có ngập thì không được giấu khỏi bản đồ. Chỉ mã
+        hộ, thôn, số người, trạng thái, cờ không tự di chuyển được và độ phân giải; không tên, không số, không khóa liên lạc."""
         self._c.check_role("household.view", actor)
         with self._c.store.lock:
             now = self._c.now()
-            flooded = self._flooded()
+            flooded, outside = self._flooded(), self._outside_image()
             features = [
                 {
                     "type": "Feature",
@@ -568,10 +569,11 @@ class HouseholdService:
                         "state": self._effective(h.household_id, now).value,
                         "cannot_self_move": h.cannot_self_move,
                         "location_resolution": h.location_resolution,
+                        "outside_image": h.household_id in outside,
                     },
                 }
                 for h in sorted(self._households.values(), key=lambda h: h.household_id)
-                if flooded[h.household_id]
+                if (flooded[h.household_id] or h.household_id in outside)
                 and h.lat is not None
                 and h.lon is not None
                 and self._c.sees_commune(actor, h.commune_code)  # F26 FR-012

@@ -109,7 +109,7 @@ lưu bền điểm lưu và kho bằng SQLite, khóa chống lặp, tiếp tục
 ### Cài đặt
 
 - [x] T022 [US4] [GĐ1] [Vai B] [~1.5h] Thêm lọc theo lý do và `POST /api/needs-review/{item_id}/rerun` (chạy lại luồng tiếp nhận với mã luồng mới, giữ tin gốc) — backend/src/cuunan/api/main.py — DoD: T020, T021 xanh — bằng chứng: backend/tests/test_needs_review_api.py::test_filter_by_reason, backend/tests/test_needs_review_api.py::test_rerun_replaces_entry_and_logs_actor; xanh trên CI của feat/khung-du-an ở 9a32c5b
-- [ ] T023 [US4] [GĐ1] [Vai D] [~2h] Màn "Cần người xem" trên bàn trực: danh sách, lý do, số lần thử, lọc, nút chạy lại — web/src/components/console/needs-review-view.tsx — DoD: kiểm thử trình duyệt ở T026 xanh
+- [x] T023 [US4] [GĐ1] [Vai D] [~2h] Màn "Cần người xem" trên bàn trực: danh sách, lý do, số lần thử, lọc, nút chạy lại — web/src/components/console/needs-review-view.tsx — DoD: kiểm thử trình duyệt ở T026 xanh — bằng chứng: `web/e2e/needs-review.spec.ts` (máy chủ thật, 02/01/2027, mô hình cục bộ giả)
 
 ---
 
@@ -131,7 +131,7 @@ lưu bền điểm lưu và kho bằng SQLite, khóa chống lặp, tiếp tục
 
 ## Phase 8: Hoàn thiện và việc chung (Polish & Cross-Cutting Concerns)
 
-- [ ] T026 [GĐ1] [Vai D] [~1.5h] Viết kiểm thử trình duyệt màn "Cần người xem": danh sách, lọc, chạy lại — web/e2e/needs-review.spec.ts — DoD: chạy với máy chủ thật ở OFFLINE; chặn mọi yêu cầu ra ngoài như smoke.spec.ts
+- [x] T026 [GĐ1] [Vai D] [~1.5h] Viết kiểm thử trình duyệt màn "Cần người xem": danh sách, lọc, chạy lại — web/e2e/needs-review.spec.ts — DoD: chạy với máy chủ thật ở OFFLINE; chặn mọi yêu cầu ra ngoài như smoke.spec.ts — bằng chứng: `web/e2e/needs-review.spec.ts` ca "danh sach, mo su vu va doc lai" (máy chủ thật, 02/01/2027, mô hình cục bộ giả)
 - [x] T027 [GĐ0] [Vai A] [~0.5h] Cập nhật khai báo dùng AI cho spec, plan và tasks của F03 — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng cho F03 ghi phần trợ lý AI soạn và vai đã rà soát — Cập nhật 23/12 (Claude, Minh chưa rà): có dòng F03 ở mục 2.1; dòng spec nháp nêu rõ plan và tasks soạn bằng Opus 5.5 — bằng chứng: `docs/KHAI-BAO-SU-DUNG-AI.md`
 - [ ] T028 [GĐ0] [Vai E] [~0.5h] Chạy phần GĐ0 của quickstart ở chế độ OFFLINE — specs/003-supervisor-graph/quickstart.md — DoD: bước 1 và 2 đạt — Cập nhật 24/12: bước 1 đạt; bước 2 chờ buổi diễn tập rút mạng.
 - [x] T029 [GĐ1] [Vai E] [~1h] Chạy phần GĐ1 của quickstart sau User Story 2, 3 và 4 — specs/003-supervisor-graph/quickstart.md — DoD: bước 3 đến 5 đạt — Cập nhật 24/12: bước 3, 4 đạt; bước 5 chờ tệp `web/e2e/needs-review.spec.ts` (Vai D). — Cập nhật 25/12 (Claude, Minh chưa rà): bước 5 đạt — bằng chứng: `web/e2e/needs-review.spec.ts`, hai ca với máy chủ thật ở OFFLINE và mô hình cục bộ giả

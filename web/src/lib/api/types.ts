@@ -160,7 +160,7 @@ export type BlindLevel = "P1" | "P2" | "P3";
  */
 export type BaseAccuracy =
   | { measured: false; label_vi: string }
-  | { measured: true; accuracy: number; measured_on: string; n: number };
+  | { measured: true; accuracy: number; measured_on: string; n: number; /** Câu phải kèm mỗi khi trích số. */ notice_vi: string };
 
 /**
  * Khối `blind` trong chi tiết sự vụ, chỉ có khi người xem đã đánh giá độc lập (F13 T).
@@ -289,6 +289,8 @@ export interface IncidentRequest {
   voice_count?: number;
   /** Nguyên văn tin đã che số điện thoại, chỉ có ở chi tiết sự vụ (F12 T026). Backend cũ không gửi. */
   text?: string | null;
+  /** F06 T030: cụm từ khóa đã khôi phục dấu, máy đọc theo quy tắc. Nguyên văn không đổi. Chỉ có ở chi tiết sự vụ. */
+  normalised?: { key_phrases: { surface: string; restored: string }[]; source: ResultSource } | null;
   /** F07 T045: nguồn từng trường đọc được từ tin; rỗng khi máy chủ đã khởi động lại. */
   provenance?: FieldProvenance[];
 }
@@ -334,6 +336,8 @@ export interface IncidentDetail extends IncidentView {
   blind?: IncidentBlind | null;
   /** F01: các lần đội của lệnh cũ báo muộn. Backend cũ không gửi. */
   late_reports?: LateReport[];
+  /** F20: dấu của thứ đang hiện ở mỗi trường còn cờ "Đọc lại"; xác nhận phải gửi kèm, lệch thì máy chủ trả 409. */
+  reread_marks?: Partial<Record<string, string>>;
 }
 
 export interface Team {
@@ -374,7 +378,7 @@ export interface Assignment {
 }
 
 /** Lý do sự vụ chưa có đội (F14 data-model `UnassignedReason`); `THIEU_KY_NANG` từ GĐ1. */
-export type UnassignedReason = "THIEU_DOI" | "NGOAI_DIA_BAN" | "NGOAI_TAM_VOI" | "THIEU_KY_NANG";
+export type UnassignedReason = "THIEU_DOI" | "NGOAI_DIA_BAN" | "NGOAI_TAM_VOI" | "THIEU_KY_NANG" | "KHONG_TOI_DUOC";
 
 export interface DispatchPlan {
   plan_id: string;

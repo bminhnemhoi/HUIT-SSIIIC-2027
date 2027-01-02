@@ -88,6 +88,7 @@ import {
   householdClusterIcon,
   householdIcon,
   householdLayers,
+  householdsNoteVi,
   parseHouseholdClusterImage,
   silenceHatch,
   silenceLayers,
@@ -741,7 +742,7 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
           if (m.queryRenderedFeatures(e.point, { layers: clickable }).length) return;
           const f = e.features?.[0];
           const p = f?.properties as
-            | { household_id?: string; thon?: string; state?: string; members?: number; cannot_self_move?: boolean }
+            | { household_id?: string; thon?: string; state?: string; members?: number; cannot_self_move?: boolean; outside_image?: boolean }
             | undefined;
           if (!p?.household_id) return;
           const el = document.createElement("div");
@@ -754,6 +755,11 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
             p.cannot_self_move ? " · không tự di chuyển được" : ""
           }`;
           el.appendChild(state);
+          if (p.outside_image) {
+            const unseen = document.createElement("div");
+            unseen.textContent = "Ngoài ảnh vệ tinh, chưa biết có ngập";
+            el.appendChild(unseen);
+          }
           popup.setLngLat(e.lngLat).setDOMContent(el).addTo(m);
         };
         m.on("mousemove", HH_POINT_LAYER, householdHover);
@@ -1154,7 +1160,7 @@ export const IncidentMap = memo(function IncidentMap(props: IncidentMapProps) {
             ? "Đang tải…"
             : households.isError
               ? errorText(households.error)
-              : `${households.data?.features.length ?? 0} hộ trong vùng ngập · nguồn: sổ hộ của xã`,
+              : householdsNoteVi(households.data?.features ?? []),
         silenceNote: !showSilence
           ? "Đang tắt"
           : silence.isPending

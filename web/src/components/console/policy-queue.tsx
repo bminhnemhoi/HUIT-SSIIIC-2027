@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { toast } from "sonner";
 import { DataState } from "@/components/design/data-state";
 import { SimulatedLabel } from "@/components/design/labels";
@@ -14,12 +14,16 @@ import {
   useDecidePending,
   usePendingDocument,
   usePolicyPending,
+  type MessagePreview,
+  type PartnerPreview,
   type PendingAction,
   type PendingStatus,
 } from "@/lib/api/queries-policy";
 import { fmtDurationLong, fmtTime, minutesBetween } from "@/lib/format";
 import { roleLabel, useIdentity } from "@/lib/identity";
+import { approveBlockedVi } from "@/lib/policy-queue";
 import { saveFile } from "@/lib/save-file";
+import { CHANNEL_VI } from "@/lib/vocab";
 import { ConfirmDialog } from "./confirm-dialog";
 import { ErrorNotice } from "./error-notice";
 
@@ -152,6 +156,8 @@ function PendingRow({ item, now, canDecide }: { item: PendingAction; now: string
   const inc = useIncidents().data?.find((i) => i.incident_id === item.incident_id);
   const [asking, setAsking] = useState<"approve" | "reject" | null>(null);
   const [note, setNote] = useState("");
+  const blocked = approveBlockedVi(item);
+  const blockedId = useId();
   const left = now && item.expires_at ? minutesBetween(now, item.expires_at) : null;
   const decide = async (approve: boolean) => {
     try {
@@ -178,11 +184,7 @@ function PendingRow({ item, now, canDecide }: { item: PendingAction; now: string
           </Link>
         </p>
       )}
-      {item.body_vi && (
-        <blockquote aria-label="Nội dung sẽ gửi" className="mt-1 rounded-control bg-secondary px-3 py-2 whitespace-pre-line">
-          {item.body_vi}
-        </blockquote>
-      )}
+      {item.preview && <PendingPreview preview={item.preview} />}
       <ul aria-label="Vì sao phải hỏi" className="mt-1 text-ink-soft">
         {item.rules.map((r) => (
           <li key={r.rule_id}>
@@ -195,9 +197,20 @@ function PendingRow({ item, now, canDecide }: { item: PendingAction; now: string
         {item.expires_at && `, hết hạn lúc ${fmtTime(item.expires_at)}`}
         {left != null && ` (còn ${fmtDurationLong(left)})`}
       </p>
+      {canDecide && blocked && (
+        <p id={blockedId} className="mt-1 text-ink-soft">
+          {blocked}
+        </p>
+      )}
       {canDecide && (
         <div className="mt-2 flex gap-2">
-          <Button variant="outline" className="h-10 flex-1" onClick={() => setAsking("approve")}>
+          <Button
+            variant="outline"
+            className="h-10 flex-1"
+            disabled={blocked !== null}
+            aria-describedby={blocked ? blockedId : undefined}
+            onClick={() => setAsking("approve")}
+          >
             {copy.approve}
           </Button>
           <Button variant="outline" className="h-10" onClick={() => setAsking("reject")}>
@@ -215,7 +228,7 @@ function PendingRow({ item, now, canDecide }: { item: PendingAction; now: string
           owner={roleLabel("chi_huy")}
           onConfirm={() => decide(asking === "approve")}
         >
-          {item.body_vi && <p className="rounded-control bg-secondary px-3 py-2 whitespace-pre-line">{item.body_vi}</p>}
+          {item.preview && <PendingPreview preview={item.preview} />}
           <p>
             {asking === "approve"
               ? copy.consequence
@@ -232,6 +245,47 @@ function PendingRow({ item, now, canDecide }: { item: PendingAction; now: string
         </ConfirmDialog>
       )}
     </li>
+  );
+}
+
+const QUOTE = "mt-1 rounded-control bg-secondary px-3 py-2 whitespace-pre-line";
+
+/** Nguyên văn thứ sẽ rời hệ thống nếu duyệt (F18 T063). Máy chủ dựng bằng đúng hàm lúc gửi. */
+function PendingPreview({ preview: v }: { preview: MessagePreview | PartnerPreview }) {
+  const titleId = useId();
+  if (v.kind === "GUI_DOI_TAC") {
+    return (
+      <div role="group" aria-labelledby={titleId} className="mt-1">
+        <p id={titleId} className="text-ink-soft">
+          Nội dung thẻ gửi {v.partner_name_vi}, bản {v.card_version}
+        </p>
+        <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-control bg-secondary px-3 py-2">
+          {v.fields.map((f) => (
+            <div key={f.name} className="contents">
+              <dt className="text-ink-soft">{f.label_vi}</dt>
+              <dd className="min-w-0 break-words tabular">{f.value_vi}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    );
+  }
+  const bySms = v.channel === "sms" && v.sms !== null;
+  return (
+    <div role="group" aria-labelledby={titleId} className="mt-1">
+      <p id={titleId} className="text-ink-soft">
+        {v.pushed
+          ? `Tin gửi người báo có mã ${v.ticket_code} qua ${CHANNEL_VI[v.channel]}`
+          : `Tin cho người báo có mã ${v.ticket_code}, chỉ lưu ở hộp thư đi vì không có kênh gửi tới máy họ`}
+      </p>
+      <p className={QUOTE}>{bySms ? v.sms : v.body_vi}</p>
+      {!bySms && v.sms !== null && (
+        <>
+          <p className="mt-2 text-ink-soft">Nếu kênh trên hỏng, SMS gửi bản này</p>
+          <p className={QUOTE}>{v.sms}</p>
+        </>
+      )}
+    </div>
   );
 }
 

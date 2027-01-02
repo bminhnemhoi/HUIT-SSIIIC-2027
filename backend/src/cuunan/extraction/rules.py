@@ -19,7 +19,9 @@ from dataclasses import dataclass, field
 from functools import cache
 
 from cuunan.domain.enums import Hazard, SenderKind, Vulnerable, WaterTrend
+from cuunan.extraction.cannot_move import cannot_move
 from cuunan.extraction.casual_typing import spell_out
+from cuunan.extraction.chat_layout import typed_runs, usual_breaks, with_guessed_breaks
 from cuunan.extraction.closed import (
     clauses_without_commas,
     closing_covers,
@@ -57,6 +59,7 @@ from cuunan.extraction.settled import (
 from cuunan.extraction.situation import Shelter, general_notice, read_shelter, without_advice
 from cuunan.extraction.transcript import read_turns, strip_call_annotations
 from cuunan.extraction.unresponsive import BREATHLESS_FOR_FUN, unresponsive
+from cuunan.extraction.word_order import usual_order
 from cuunan.nlp.normalize import folding_each_text_once, normalize_for_match, strip_invisible
 
 _NOT_SUBJECT = r"\b" + NOT_SUBJECT  # hỏi ranh giới từ trước: loại nhanh các vị trí giữa từ
@@ -86,7 +89,11 @@ _NOT_FOUND_THING = (
 _TREE = r"cay\b(?! (xang|quat|atm)\b)"
 
 # "cây đổ đè lên mái bếp": cây ở trên mái, không phải người
-_FELL_ONTO = r"(?<!de )(?<!do )(?<!nga )(?<!roi )(?<!rot )(?<!sap )(?<!dap )(?<!bay )"
+_FELL_ONTO = (
+    r"(?<!de )(?<!do )(?<!nga )(?<!roi )(?<!rot )(?<!sap )(?<!dap )(?<!bay )"
+    # chằng chống nhà: "phủ bạt lên mái", "chất bao cát lên mái", "lợp tôn lên mái"
+    r"(?<!phu bat )(?<!che bat )(?<!tam bat )(?<!cang bat )(?<!keo bat )(?<!bao cat )(?<!bo cat )(?<!lop ton )(?<!tam ton )"
+)
 _FLOODED_AWAY = rf"{_NOT_SUBJECT}\b{_PERSON}{_PERSON_MODS}( (truot|te|nga|hut|sa)( chan)?)? (bi )?(nuoc|lu|nuoc lu|dong nuoc|dong lu) cuon\b(?! cuon)"
 _PERSON_IN_FLOOD = re.compile(
     _FLOODED_AWAY + r"(?! (mat |troi )*(xe|ghe|do|nha|cua|heo|lon|ga|vit|trau|lua|dep|dien thoai)\b)"
@@ -125,7 +132,7 @@ HAZARD_PATTERNS: dict[Hazard, re.Pattern[str]] = {
         r"\b(bam|om|du)( (vao|lay|duoc|chat))* (cay|cot|(than|canh|ngon|goc) cay|(tru|coc) dien|coc (tre|go))\b",
         r"\b(bam|om) (duoc |vao |lay |chat )?(tru (dien|cong|cau)|lan can|goc cay|bui tre|thanh cau|day phao)\b",
         r"\bket thang may\b",
-        r"\bkhong (ra|thoat|chay) (duoc|ra duoc|kip)\b",
+        r"\bkhong (ra|thoat|chay)( (ra|khoi|ngoai|nha))* (duoc|kip)\b",
         r"\bkhong (the )?(ra ngoai|thoat ra|di ra) duoc\b",
         r"\bchua (thoat|chay) ra (ngoai )?(duoc|kip)\b",
         r"\bchay( \w+){0,4} khong kip\b",
@@ -196,6 +203,7 @@ HAZARD_PATTERNS: dict[Hazard, re.Pattern[str]] = {
         r"\blen con (hen|suyen|dau tim|dong kinh|co giat)\b",
         r"\bchan thuong\b",
         r"\bkho tho\b",
+        r"\btho (kho (lam|qua|khan)|(rat|qua) kho)\b",
         r"\bnoi khong ra hoi\b",
         r"\btho (doc|rit|gap|khong noi|khong duoc|khong ra hoi|thoi thop|hon hen)\b",
         r"\bngop( tho)?\b",
@@ -302,6 +310,9 @@ VULNERABLE_PATTERNS: dict[Vulnerable, re.Pattern[str]] = {
         r"\b(ba|ong) (noi|ngoai|cu|co)\b",
         r"\bcu (ong|ba)\b",
         r"\b(ong ba|bo me) (gia|lon tuoi|yeu)\b",
+        # kể bằng chân yếu thay cho tuổi: "chân bà yếu lắm", "ông bà ở nhà một mình, chân yếu"
+        r"\bchan (ong|ba|cu|me|ma|noi|ngoai|bo|cha|tia)( \w+)? yeu\b(?! tay\b)",
+        r"\b(ong|ba|cu|me|ma|noi|ngoai|bo|cha|tia)( \w+){0,6} chan (cang |tay )?yeu\b(?! tay\b)",
         r"\b(elderly|grand(ma|pa|mother|father|parents?))\b",
         r"\bold (man|woman|lady|people)\b",
     ),
@@ -538,7 +549,8 @@ _VICTIM = _rx(
 # "nước lên tới cổ" / "ngập quá đầu": người không lội ra được. Dạng gấp "toi co" cũng là "tôi có", "den dau" là
 # "đến đâu", nên chỉ nhận khi có dấu và có "nước"/"ngập" đứng trước ("chạy đến đầu thôn" không phải nước sâu).
 # Từ ghép không phải độ sâu tới cổ/quá đầu: "cổ chân", "cổ tay", "đầu gối", "đầu ngõ", "đầu thôn", "đầu năm"...
-_NECK = r"(?:cổ(?!\s+(?:chân|tay))|cằm|vai|miệng(?!\s+(?:cống|giếng|hố|hầm|bể|mương|hang|cầu)))"
+_NECK_MARKED = r"cổ(?!\s+(?:chân|tay))|cằm|miệng(?!\s+(?:cống|giếng|hố|hầm|bể|mương|hang|cầu))"
+_NECK = rf"(?:{_NECK_MARKED}|vai)"
 _HEAD = (
     r"đầu(?!\s+(?:gối|ngõ|hẻm|kiệt|làng|xóm|thôn|ấp|bản|phố|đường|cầu|dốc|hồi|tiên|năm|tháng|tuần|buổi|mùa|nguồn"
     r"|sông|suối|kênh|mương|cống|đập|đê|bờ|hàng|ruộng|vườn|bãi|khu|tổ|xã|lối|ngách|cổng|bên|kia|này|đó))"
@@ -546,6 +558,11 @@ _HEAD = (
 _DIACRITIC_DEEP = re.compile(
     r"\b(?:nước|ngập)(?:\s+(?:đã|đang|lên|dâng|ngập|vô|vào|rồi|cao|sâu))*\s+(?:tới|đến|ngang|quá|qua|lên)\s+"
     rf"(?:{_NECK}|{_HEAD})\b|\bngập\s+(?:{_NECK}|{_HEAD})\b"
+    # "cổ", "đầu" có dấu thì hết mơ hồ, nên các từ đứng trước gõ thiếu dấu vẫn nhận ("nuoc dang tới cổ"). "vai" thì không:
+    # "ngap toi vai nha" là "tới vài nhà"
+    r"|\b(?:nước|nuoc|nc|ngập|ngap)(?:\s+(?:đã|da|đang|dang|lên|len|dâng|ngập|ngap|vô|vo|vào|vao|rồi|roi|cao|sâu|sau))*"
+    r"\s+(?:tới|toi|đến|den|ngang|quá|qua|lên|len)\s+"
+    rf"(?:{_NECK_MARKED}|{_HEAD})\b|\bngap\s+(?:{_NECK_MARKED}|{_HEAD})\b"
 )
 # Cũng các độ sâu đó khi gõ KHÔNG dấu. "co" còn là "có", "dau" còn là "đâu", "cam" còn là "cám (ơn)", nên giữa "nuoc" và
 # "toi" chỉ được có từ chỉ nước lên ("nuoc uong toi co roi" thì không), và sau đó phải hết vế hoặc là "roi", "luon"...
@@ -634,6 +651,10 @@ _NOT_LOST_THING = re.compile(_LOST_THING)
 _CARRIED_OFF = _rx(
     rf"{_SOMEONE}( (vua|moi|da))* bi cuon\b(?! cuon){_LOST_THING}",
     rf"\b(khong|chua) (thay|tim thay|tim duoc|tim ra) {_PERSON}( (?!(noi|tra|tra loi)\b)\w+)?{_NOT_TO_BE_FOUND}",
+    # "cháu không thấy đâu", "thằng nhỏ đâu không thấy", "mấy đứa nhỏ, giờ không thấy đứa nào"
+    rf"{_SOMEONE}( (gio|nay|luc nay))* (khong|chua) thay dau\b(?! (la|co|vao|duong|nua dau))",
+    rf"{_SOMEONE}( (gio|nay))* dau (roi )?(khong|chua) thay\b(?! (ve viec|duong))",
+    r"\b(khong|chua) thay (dua|nguoi|chau|em) nao\b(?! (toi|den|vao|ra|tra|noi|giup|cuu|can|bi|xuong|o|di|qua|lam|goi))",
 )
 # "bò" cùng dạng gấp với "bố": gõ có dấu thì bỏ hẳn, gõ không dấu chỉ bỏ "trau bo"
 _CATTLE, _CATTLE_PLAIN = re.compile(r"\b(con |trau )?bo\b"), re.compile(r"\btrau bo\b")
@@ -744,7 +765,7 @@ _MEDICAL_ACCENTED = re.compile(
 _LABOUR_ACCENTED = re.compile(r"\b(?:sắp|rặn)\s+đẻ\b|\bđẻ\s+rơi\b|\bv[ởỡ]\s+ối\b|\bb[ểễ]\s+ối\b")
 # "xỉu" còn là lời nói quá: "cười xỉu", "ngon xỉu", "muốn xỉu luôn", "em xỉu". Phải là té, bị, sắp xỉu, hoặc nói ai xỉu
 _FAINTED = re.compile(
-    r"\b(?:bị|té|ngã|ngất|sắp|vừa|mới|đã|nằm|lăn\s+ra)\s+xỉu\b|\bxỉu\s+(?:tại|giữa|mất|hồi|từ|lúc)\b|(?<!cười )(?<!ngon )(?<!đẹp )\bxỉu\s+rồi\b"
+    r"\b(?:bị|té|ngã|ngất|sắp|vừa|mới|đã|nằm|lăn\s+ra)\s+xỉu\b|\bxỉu\s+(?:tại|giữa|mất|hồi|từ|lúc)\b|\b(?<!cười )(?<!ngon )(?<!đẹp )xỉu\s+rồi\b"
     r"|\b(?:ông|bà|ba|má|mẹ|bố|cha|vợ|chồng|cụ|nội|ngoại|cháu|bé)(?:\s+(?:em|tôi|tui|mình|nội|ngoại|cháu|con))?\s+xỉu\b"
 )
 _FAINTED_PLAIN = re.compile(r"\b(bi|sap|vua|ngat|te|nga) xiu\b")
@@ -825,6 +846,7 @@ _OVERHEAD = _rx(
     r"\b(nuoc|ngap)( (?!(chua|khong|cach)\b)\w+){0,4} lut (het |qua |ca |mat )?(dau|nha|mai|noc)\b(?! goi)",
     r"\b(qua|cao hon|sau hon|khoi|hon) dau (nguoi|nguoi lon)\b",
     r"\b(nuoc|ngap)( (?!(chua|khong|cach)\b)\w+){0,4} (toi|den|sat|gan|cham) (sat |cham )?(mai|noc)\b(?! (moi|se|tu)\b)",
+    r"\bnuoc( (?!(chua|khong|cach)\b)\w+){0,2} (phu|lap|trum|lem|liem|map me|mem)( (kin|het|qua|toi|gan|sat))* (mai|noc)\b",
 )
 _TOMORROW = re.compile(
     r"\b(?:sáng|ngày|trưa|chiều|tối|đêm)\s+mai\b|\b(?:ngay|sang|trua|chieu) mai (?=moi|se)"
@@ -1044,6 +1066,11 @@ _PREGNANT_PAIN = re.compile(r"(?<!khong )(?<!chua )(?<!het )\b(dau bung|bung dau
 _GRANDFATHER_IN_HUE = re.compile(
     r"\bôn(?= (?:nhà|nội|ngoại|em|tui|tôi|mệ|đi|bị|té|đang|ở|nằm|già|cụ|đau|mệt|xỉu)\b)", re.IGNORECASE
 )
+# Đồ bị cuốn cùng dạng gấp với người: "chậu" và "cháu", "bè" và "bé", "bờ" và "bố", "vỏ" và "vợ", "bã" và "bà"
+_SWEPT_THINGS = re.compile(
+    r"(\b(?:cuốn|trôi)(?:\s+(?:trôi|đi|mất|hết|luôn|cả|mấy|hai|ba|bốn|\d+|cái|chiếc))*\s+)(?:chậu|bè|bờ|vỏ|vó|bã|mạ(?=\s+non))\b",
+    re.IGNORECASE,
+)
 _NUOC_IN_DIALECT = re.compile(r"\bnác\b", re.IGNORECASE)  # tiếng Nghệ Tĩnh, Quảng Bình
 # "còn sống" có chữ "còn" (cắt vế) và "sống" (cùng dạng gấp với "sông"): đổi sang từ không mơ hồ
 _FOUND_ALIVE = re.compile(
@@ -1068,7 +1095,7 @@ def _nfc_lower(text: str) -> str:
 # Có người lên cao hay ở gần cột điện mà không phải vì nước: lời dặn ("đừng bám vào cột điện"; "không bám được" thì không
 # phải lời dặn), người đang sửa mái, thợ điện, vật nuôi. Đọc trên bản còn dấu: "đừng" cùng dạng gấp với "đứng".
 _NOT_TAKING_REFUGE = re.compile(
-    r"(?<!đang )(?<!dang )\b(?:không|khong|đừng|dung|cấm|tránh|chớ)(?:\s+(?:nên|nen|được|duoc|có|co|lại|lai|ai))*"
+    r"\b(?<!đang )(?<!dang )(?:không|khong|đừng|dung|cấm|tránh|chớ)(?:\s+(?:nên|nen|được|duoc|có|co|lại|lai|ai))*"
     r"\s+(?:chạm|cham|bám|bam|ôm|om|đu|dựa|dua|sờ|so|leo|đứng|đến|den|tới|toi|đụng)"
     r"(?:\s+(?:tay|gần|gan|vào|vao|lên|len|lấy|lay|trên|tren|sát|sat|các|cac|mấy|may))*"
     r"\s+(?:cột|cot|trụ|tru|cọc|coc|cây|cay|dây|day|tủ|tu)\b(?!(?:\s+\w+){0,2}\s+(?:được|duoc|nổi|noi|nữa|nua|kịp|kip)\b)"
@@ -1177,7 +1204,10 @@ def _scan(
     ):
         clean = _TOMORROW.sub(" qqq ", _LOOK_ALIKE.sub(" qqq ", _NOT_TAKING_REFUGE.sub(" qqq ", orig)))
         if len(_ACCENTED_WORD.findall(orig)) >= 3:  # tin gõ có dấu: "mau" là nhanh, không phải "máu"
-            clean = _TILL_MAI.sub(_drop_till_tomorrow, _QUICKLY.sub(" qqq ", clean))
+            clean = "".join(
+                run if run.isascii() else _TILL_MAI.sub(_drop_till_tomorrow, _QUICKLY.sub(" qqq ", run))
+                for run in typed_runs(clean)
+            )
         t = normalize_for_match(clean)
     said, said_t = orig, t
     if (known := common_people(clean)) != clean:
@@ -1287,6 +1317,8 @@ def _scan(
     if _SNAKEBITE.search(orig) or _SNAKEBITE_PLAIN.search(unaccented):
         _add(hazards, Hazard.CAP_CUU_Y_TE)
     vulnerable = [vu for vu, rx in VULNERABLE_PATTERNS.items() if rx.search(said_t)]
+    if cannot_move(said, said_t):
+        _add(vulnerable, Vulnerable.NAM_LIET)
     if _WEEDKILLER.search(orig) or _WEEDKILLER_PLAIN.search(unaccented) or _fumes_indoors(t_hz):
         _add(hazards, Hazard.CAP_CUU_Y_TE)
     if (_LABOUR_ACCENTED.search(orig) or _LABOUR_PLAIN.search(plain)) and "me tron con vuong" not in t:
@@ -1575,13 +1607,28 @@ def _read_done(f: RuleFindings, orig: str, t_safe: str) -> None:
 
 @folding_each_text_once()
 def analyse(text: str) -> RuleFindings:
+    first = _analyse(text)
+    if _is_p1(first.hazards) or (broken := with_guessed_breaks(text)) == text:
+        return first
+    # tin viết liền không dấu câu: đọc lại với dấu ngắt đoán. Chỗ ngắt là đoán nên lượt này không tự xếp P1, chỉ đưa người đọc
+    second = _analyse(broken)
+    if _is_p1(second.hazards) and not second.says_already_safe:
+        first.life_threat_unclear, first.told_as_over = True, False
+        first.hits.append("doc_lai:khong_dau_cau")
+    return first
+
+
+def _analyse(text: str) -> RuleFindings:
     # F20: chú thích của tổng đài không phải lời người gọi; câu hỏi của tổng đài viên chỉ tính khi người gọi xác nhận
     text = read_turns(strip_call_annotations(text))
-    text = _BLANKS.sub(" ", text)  # hai dấu cách, dấu cách cứng: nhiều mẫu chỉ nhận đúng một dấu cách
+    text = _BLANKS.sub(
+        " ", usual_breaks(unicodedata.normalize("NFC", text))
+    )  # hai dấu cách, dấu cách cứng: nhiều mẫu chỉ nhận đúng một dấu cách
     text, unread_glued = spell_out(unicodedata.normalize("NFC", text))
+    text = usual_order(text)
     text = lying_outside(_NO_NGHE_TINH.sub("không", text))
     text = _NO_THEN_THERE_IS.sub(r"\1 qqq\2", text)
-    text = _GRANDFATHER_IN_HUE.sub("ông", text)
+    text = _SWEPT_THINGS.sub(r"\1thau", _GRANDFATHER_IN_HUE.sub("ông", text))
     text = _FOUND_ALIVE.sub(r"\1bình an", _NUOC_IN_DIALECT.sub("nước", text))
     whole = _nfc_lower(text)
     t_whole = normalize_for_match(text)

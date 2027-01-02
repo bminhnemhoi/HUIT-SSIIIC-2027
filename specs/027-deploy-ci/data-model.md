@@ -98,10 +98,12 @@ backend (ruff, pyright, pytest, replay S1)
 giấy phép phụ thuộc (ADR-0007)
 web (lint, typecheck, build)
 quét bí mật (gitleaks)
+đánh giá trích xuất (quy tắc)
+web e2e (Playwright, máy chủ giả)
+cấu trúc spec (Spec Kit, FEATURES.md mục 5)
 ```
 
-GĐ1 thêm job đánh giá (T053), job kiểm thử trình duyệt (job của F12) và `cấu trúc spec (Spec Kit, FEATURES.md mục 5)` khi lệnh kiểm
-spec toàn kho thoát 0 (T054). `test_required_checks_match_ci_jobs` khẳng định mỗi dòng
+Bốn dòng đầu là GĐ0 (T022). Ba dòng sau là GĐ1: job đánh giá (T053), job kiểm thử trình duyệt (của F12) và job kiểm spec (T054). `test_required_checks_match_ci_jobs` khẳng định mỗi dòng
 khớp đúng một `jobs.<id>.name` trong `ci.yml`.
 
 ## 6. Chuyển trạng thái

@@ -5,6 +5,7 @@ Duyệt chỉ ở hàng "Chờ người có thẩm quyền" sẵn có. Việc kh
 
 from __future__ import annotations
 
+import re
 from datetime import timedelta
 
 import pytest
@@ -137,6 +138,8 @@ def test_preview_lists_exact_fields_and_needs_approver(center, operator, command
     seen = center.interop.preview(incident_id, THEFT, operator)
     assert seen.can_send
     assert [f.name for f in seen.fields] == list(HandoffBody.model_fields)
+    where = next(f for f in seen.fields if f.name == "location")
+    assert re.search(r"sai số khoảng \d\.\d{3} m\)$", where.value_vi), "số nghìn viết theo lối Việt"
     assert center.store.partner_handoffs == {}, "xem trước không ghi gì"
     assert center.pending_actions() == []
     card = center.interop.propose(incident_id, THEFT, operator)[0]

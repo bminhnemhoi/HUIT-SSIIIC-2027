@@ -46,7 +46,7 @@ def enrich_detail(
 
 
 def normalised_view(text: str) -> dict[str, Any] | None:
-    """Bản chuẩn hóa của F06 cạnh văn bản tin (``specs/006-vietnamese-nlp/contracts/incident-detail-text.md``).
+    """Bản chuẩn hóa của F06 cạnh văn bản tin (``specs/006-vi-text-normalise/contracts/incident-detail-text.md``).
 
     Vị trí ``start``, ``end`` trỏ vào chính ``text`` đang hiện: ``normalise`` bỏ khoảng trắng đầu, nên cộng lại phần đó.
     Văn bản ở kho đã qua NFC và bỏ ký tự vô hình lúc tiếp nhận, nên ngoài khoảng trắng đầu không có chỗ lệch nào khác.

@@ -234,7 +234,10 @@ test("doi truong dang nhap thi bam xem duoc so nguoi bao", async ({ page, reques
   await mockAuth(request, { mode: "login" });
   await page.goto("/dang-nhap?tiep=/doi");
   await signIn(page, "doi-truong-a");
-  await page.getByRole("radiogroup", { name: "Đội của bạn" }).getByRole("radio", { name: /Đội xuồng/ }).first().click();
+  // Tài khoản đã gắn đội: mở ra là đúng đội mình, không chọn được đội khác.
+  const own = page.getByRole("radiogroup", { name: "Đội của bạn" }).getByRole("radio");
+  await expect(own).toHaveCount(1);
+  await expect(own).toBeChecked();
   const contact = page.getByRole("article", { name: `Nhiệm vụ ${inc.ticket_code}` }).getByRole("region", { name: "Liên lạc" });
   await expect(contact.getByText("Gọi qua bàn trực")).toHaveCount(0);
   await expect(page.getByText("0900000111")).toHaveCount(0);

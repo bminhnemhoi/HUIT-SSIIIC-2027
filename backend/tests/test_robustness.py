@@ -139,3 +139,39 @@ def test_no_p1_message_is_lost_by_dropping_accents_or_teencode(name, level):
         if m.lost
     ]
     assert lost == []
+
+
+# ------------------------------------------------------------------ thói quen nhắn tin
+
+
+def test_habits_count_both_directions_against_the_message_itself():
+    """Mức giả: tin có gạch ngang thì P3, tin có biểu tượng thì P1, còn lại theo chữ "cứu"."""
+
+    def level(text: str) -> str:
+        if " - " in text:
+            return "P3"
+        return "P1" if "🆘" in text or "cứu" in text else "P2"
+
+    got = robustness.measure_habits(["cứu với, nước lên", "xin gạo, xin nước", "xin gạo, xin nước"], level)
+    dash, icons = got["Gạch ngang thay dấu câu"], got["Thêm biểu tượng"]
+    assert dash["roi"] == [("cứu với, nước lên", "P3")]
+    assert dash["len_p1"] == []
+    assert icons["len_p1"] == [("xin gạo, xin nước", "P2")]
+    assert (icons["p1"], icons["khac"]) == (1, 1)
+    assert "| Gạch ngang thay dấu câu | 1/1 | 0/1 | 0/1 |" in robustness.render_habits(got)
+
+
+def test_habits_never_open_a_held_out_or_once_only_file():
+    names = [p.name for p in robustness.development_cases()]
+    assert "tiep-nhan.yaml" in names
+    assert not [n for n in names if n.startswith("giu-rieng") or "-kiem" in n]
+
+
+def test_habits_exit_code_reports_a_lost_p1(tmp_path, monkeypatch, capsys):
+    cases = tmp_path / "ca.yaml"
+    cases.write_text("- description: A-1\n  vars: {text: 'cứu với, nước lên'}\n", encoding="utf-8")
+    monkeypatch.setattr(robustness, "reader", lambda *_a, **_k: lambda t: "P3" if " - " in t else "P1")
+    assert robustness.main(["--habits", "--cases", str(cases)]) == 1
+    monkeypatch.setattr(robustness, "reader", lambda *_a, **_k: lambda t: "P1")
+    assert robustness.main(["--habits", "--cases", str(cases)]) == 0
+    assert "1 tệp ca phát triển, 1 tin khác nhau" in capsys.readouterr().out

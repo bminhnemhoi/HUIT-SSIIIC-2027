@@ -10,6 +10,7 @@ import {
   householdAlone,
   householdLayers,
   householdShape,
+  householdsNoteVi,
   parseHouseholdClusterImage,
   silenceLayers,
   silenceSourceVi,
@@ -33,6 +34,19 @@ describe("householdAlone — hộ luôn đứng riêng (AC-F38-18)", () => {
 
   test("trạng thái khác thì không đứng riêng dù có người không tự di chuyển", () => {
     assert.equal(householdAlone({ state: "da_so_tan", cannot_self_move: true }), false);
+  });
+});
+
+describe("householdsNoteVi — dòng chú giải của tầng hộ", () => {
+  const at = (outside_image) => ({ properties: { outside_image } });
+  test("hộ ngoài ảnh vệ tinh đếm riêng, không gọi là trong vùng ngập", () => {
+    assert.equal(
+      householdsNoteVi([at(false), at(true), at(undefined), at(true), at(true)]),
+      "2 hộ trong vùng ngập, 3 hộ ngoài ảnh vệ tinh chưa biết có ngập · nguồn: sổ hộ của xã",
+    );
+  });
+  test("không có hộ ngoài ảnh thì không nhắc tới ảnh", () => {
+    assert.equal(householdsNoteVi([at(false)]), "1 hộ trong vùng ngập · nguồn: sổ hộ của xã");
   });
 });
 

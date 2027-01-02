@@ -1,11 +1,11 @@
-# Bước CI bắt buộc trước khi gộp vào nhánh được bảo vệ (F27 T022, T054, AC-F27-09): feat/khung-du-an và main.
+# Bước CI bắt buộc trước khi gộp vào feat/khung-du-an và main (F27 T022, T054, AC-F27-09, AC-F27-17).
 # Mỗi dòng là TÊN HIỂN THỊ của một job trong .github/workflows/ci.yml (jobs.<id>.name), đúng chuỗi GitHub dùng làm
 # ngữ cảnh trạng thái khi bật bảo vệ nhánh. backend/tests/test_infra_config.py::test_required_checks_match_ci_jobs
-# kiểm mỗi dòng khớp đúng một job; đổi tên job trong ci.yml thì sửa cả tệp này và cài lại bảo vệ nhánh.
-# Bốn dòng đầu là GĐ0 (T022), ba dòng sau là GĐ1 (T054). Lệnh cài cả bảy: specs/027-deploy-ci/quickstart.md mục 6.
+# kiểm mỗi dòng khớp đúng một job; đổi tên job trong ci.yml thì sửa cả tệp này, ruleset-bao-ve-nhanh.json và nhập lại ruleset.
+# Chia job theo ma trận thì giữ một job gộp mang đúng tên cũ (`backend`, `e2e` đang làm vậy), nếu không PR sẽ chờ mãi một bước không còn tồn tại.
 #
-# Kiểm bảo vệ đang bật (Vai A cài; tệp này không tự bật gì):
-#   gh api repos/bminhnemhoi/HUIT-SSIIIC-2027/branches/feat%2Fkhung-du-an/protection --jq '.required_status_checks.contexts'
+# Tệp này không tự bật gì. Vai A nhập .github/ruleset-bao-ve-nhanh.json (specs/027-deploy-ci/quickstart.md mục 6). Kiểm:
+#   gh api "repos/bminhnemhoi/HUIT-SSIIIC-2027/rules/branches/feat%2Fkhung-du-an" --jq '.[].type'
 backend (ruff, pyright, pytest, replay S1)
 giấy phép phụ thuộc (ADR-0007)
 web (lint, typecheck, build)

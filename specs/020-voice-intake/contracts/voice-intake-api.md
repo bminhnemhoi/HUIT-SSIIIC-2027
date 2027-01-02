@@ -57,7 +57,8 @@ thân yêu cầu thay cho `multipart/form-data`, vì `python-multipart` chưa c�
 
 Mỗi phần tử `requests[]` (`backend/src/cuunan/service/views.py:50-67`) thêm `transcript` (dạng ở `transcript-format.md` mục
 3) hoặc `null`, và `reread` (danh sách cờ, có thể rỗng). Sự vụ có cờ vị trí đang mở thêm `callback_questions`: bốn câu cố định
-"Ai đang gặp nạn?", "Ở đâu, gần mốc nào?", "Mấy người?", "Nguy hiểm gì ngay lúc này?". Không thêm trường quyết định mức.
+"Ai đang gặp nạn?", "Ở đâu, gần mốc nào?", "Mấy người?", "Nguy hiểm gì ngay lúc này?". Trường còn cờ mở có thêm một dấu trong `reread_marks` (băm giá trị
+hiện tại và nội dung cờ), gửi lại khi xác nhận để không xác nhận nhầm giá trị vừa đổi. Không thêm trường quyết định mức.
 
 ## 5. Phần thêm của `GET /health`
 

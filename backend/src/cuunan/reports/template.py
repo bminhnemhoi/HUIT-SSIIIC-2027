@@ -4,7 +4,8 @@ Mẫu là một tệp JSON: tiêu đề, các mục theo thứ tự với câu c
 
 - ``{khoa}``: một số của bảng số (``sitrep_numbers``), ví dụ ``{p1_unassigned}``;
 - ``{bang.KHOA}``: một ô của bảng đếm (``by_priority``, ``by_state``, ``by_commune``, ``vulnerable``), thiếu thì 0;
-- ``{list:bang}``: cả bảng đếm thành danh sách "tên số"; bảng rỗng thì ghi "chưa có" (AC-F17-04).
+- ``{list:bang}``: cả bảng đếm thành danh sách "tên số"; bảng rỗng thì ghi "chưa có" (AC-F17-04). Danh sách xã viết
+  "tên: số", vì tên xã có thể tận cùng bằng số ("Xã Phú Hòa 1: 5", không phải "Xã Phú Hòa 1 5").
 
 Tiêu đề chỉ có ``{area}``. Chỗ điền trỏ tới khóa không có bị từ chối ngay lúc nạp (``TemplateError``), không bao giờ in ra
 một câu sai hay một chỗ trống. Văn chỉ lấy số từ bảng số, nên bộ kiểm số R7 luôn qua với văn mẫu.
@@ -132,7 +133,8 @@ def _render_list(table: str, values: dict[str, int]) -> str:
     items = sorted(values.items(), key=lambda kv: -kv[1]) if by_count else list(values.items())
     if limit is not None:
         items = items[:limit]
-    return sep.join(f"{labels.get(k, k)} {v}" for k, v in items) or NONE_VI
+    join = ": " if table == "by_commune" else " "
+    return sep.join(f"{labels.get(k, k)}{join}{v}" for k, v in items) or NONE_VI
 
 
 def _fill(text: str, numbers: dict[str, Any]) -> str:

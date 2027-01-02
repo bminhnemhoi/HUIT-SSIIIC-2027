@@ -148,14 +148,16 @@ công đúng nguyên văn (T011).
 
 **Lý do**: ADR-0007 yêu cầu ghi công trên giao diện với dữ liệu CC BY 4.0; đề án mục 5.6 liệt kê điều khoản của các nguồn.
 
-**Bảng nguồn** (theo đề án mục 5.6, chưa mở lại trang gốc trong lần soạn này):
+**Bảng nguồn** (cập nhật 02/01/2027, Claude, Minh chưa rà). Kết luận giấy phép lấy từ F10 T029 và
+`docs/minh-bach/ghi-cong.md`, không kiểm lại ở đây:
 
-| Nguồn | Dùng ở F22 | Điều khoản | Việc |
-|---|---|---|---|
-| Open-Meteo (qua F10) | p | CC BY 4.0; miễn phí cho dùng phi thương mại | Ghi công; Vai A xác nhận điều khoản gói miễn phí cho cuộc thi |
-| Google Flood Forecasting | Không, trừ khi Vai A quyết | CC BY 4.0; có danh sách chờ | Câu hỏi mở |
-| Copernicus GFM, EMSR848 | Đối chứng sau sự kiện | Điều khoản Copernicus, ghi công | Không làm đầu vào |
-| Bản tin khí tượng thủy văn | Không ở GĐ1 | Nhập tay | Để thí điểm |
+| Nguồn | Dùng ở F22 | Điều khoản | Câu ghi công | Kết luận |
+|---|---|---|---|---|
+| Open-Meteo (qua F10) | p | CC BY 4.0, API miễn phí chỉ cho dùng phi thương mại (F10 T029; `specs/010-evidence-credibility/research.md` R-05) | "Weather data by Open-Meteo.com" kèm liên kết https://open-meteo.com/ | **Được dùng.** Lớp đang chạy lấy mưa dựng (`rainfall_s1_tong_hop.json`), ghi "tổng hợp của đội"; đổi sang mưa thật thì trường `attribution` của tệp phải mang đúng câu này |
+| Google Flood Forecasting | Không | CC BY 4.0; có danh sách chờ | Không cần | **Không dùng ở Chung kết**: chưa xin quyền truy cập và mã không gọi nguồn này. Muốn dùng khi thí điểm thì Vai A quyết lại |
+| Copernicus EMSR848 (Sentinel-1) | Đối chứng sau sự kiện | Điều khoản Copernicus EMS bản sửa 07/06/2023, đọc 31/12/2026 | "Ngập: Copernicus EMSR848" ở ô ghi công của bản đồ | **Không làm đầu vào** của điểm nguy cơ |
+| Ranh giới xã COD-AB của OCHA | Hình đa giác của lớp | CC BY-IGO 3.0 | "Ranh giới: OCHA, Cục Đo đạc, Bản đồ và Thông tin địa lý Việt Nam (CC BY-IGO 3.0)" | **Đang dùng**, câu hiện khi lớp bật |
+| Bản tin khí tượng thủy văn | Không ở GĐ1 | Nhập tay | Không áp dụng | Để thí điểm |
 
 ## R-10 Bậc hiển thị, màu, vị trí lớp
 
@@ -207,6 +209,10 @@ kết quả của hệ thống.
 - **Không thấy lợi trên S1**: 6 sự vụ đổi mức. Ba ca P3 lên P2, trong đó nhãn của hai ca là P3. Ba ca P2 chuyển sang chờ người
   duyệt, nhãn là P2, P2 và P3. Đúng mức lúc tin đến giảm từ 0,584 xuống 0,571; đúng mức sau tin cuối giảm từ 0,532 xuống
   0,494 (`cuunan-replay --provider none --json`, tắt lớp ở `097310a9`, bật lớp ở `737f74f4`). Người trực có thêm 3 ca phải xem.
+- **Đo lại ngày 02/01/2027** ở commit `0915a53c` (bộ luật `rules-2027.01.02.2`, lớp ngập vệ tinh thật), cùng lệnh: đúng mức lúc tin
+  đến 0,675 khi tắt, 0,636 khi bật, 0,623 ở trần; ca chờ người duyệt 15, 17, 17; recall P1 theo sự vụ vẫn 1,0, U tăng nhiều nhất
+  13,6, không hành động nào sinh thêm. Bốn sự vụ đổi mức: hai ca P2 sang chờ người duyệt (nhãn P2), hai ca P3 lên P2 (nhãn P3). Lớp
+  vẫn không có lợi trên S1, nên `commune_risk_in_triage` giữ mặc định tắt.
 - **Điểm xã thường chạm trần**: 540 trong 680 lần chấm (gồm cả chấm lại định kỳ) có điểm xã đúng bằng 1, vì (1 + n) tăng
   nhanh theo số sự vụ đang mở trong xã. Khi đã chạm trần, điểm không còn phân biệt được xã nặng với xã nhẹ. Công thức ở R-03
   giữ nguyên trong lần này; có đổi dạng của n hay không là việc của Vai A.

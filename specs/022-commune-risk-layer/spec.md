@@ -432,15 +432,15 @@ admin_aliases.csv, flood_zones.geojson, teams.json; bản đồ chỉ có năm n
 |---|---|---|---|
 | AC-F22-01 | Đạt | Cập nhật 24/12, với mưa do đội dựng (mưa thật chờ T029 của F10): `backend/tests/test_commune_risk.py::test_every_s1_commune_scored_with_version_and_time` | — |
 | AC-F22-02 | Đạt | Cập nhật 23/12 (cờ `commune_risk_in_triage` mặc định tắt): `backend/tests/test_commune_risk.py::test_risk_rise_changes_only_worsening_criterion`, `backend/tests/test_commune_risk.py::test_risk_change_triggers_no_action` | — |
-| AC-F22-03 | Chưa | — | T004, T005, T006, T007, T008 |
-| AC-F22-04 | Chưa | — | T005, T008, T009 |
-| AC-F22-05 | Một phần | Cập nhật 25/12 (Claude, Minh chưa rà): `backend/tests/test_commune_risk.py::test_static_layer_never_touches_triage` (mức, sáu tiêu chí, nhật ký giống hệt khi có hay không có tệp lớp; chạy ba tin, chưa chạy trọn S1); lớp trên bản đồ chưa có nên chưa kiểm được nút bật tắt | T005, T008, T009 |
-| AC-F22-06 | Một phần | Backend đủ: `backend/tests/test_commune_risk.py::test_snapshot_rejects_score_outside_unit_interval`, `backend/tests/test_commune_risk.py::test_snapshot_rejects_commune_outside_province`, `backend/tests/test_commune_risk.py::test_snapshot_requires_version_and_data_time`, `backend/tests/test_commune_risk.py::test_invalid_snapshot_is_rejected_not_crashing` (điểm đọc trả `tu_choi` kèm lý do, không vẽ một phần); còn thiếu dòng báo ở bàn trực (đối chiếu 19/12/2026, Claude, Minh chưa rà) | T009 |
+| AC-F22-03 | Đạt | Trên màn hình: ca "lop nguy co minh hoa" `web/e2e/commune-risk.spec.ts` (02/01/2027, Claude, Minh chưa rà) | — |
+| AC-F22-04 | Đạt | Trên màn hình: ca "lop nguy co minh hoa" `web/e2e/commune-risk.spec.ts` (02/01/2027, Claude, Minh chưa rà) | — |
+| AC-F22-05 | Đạt | Cập nhật 25/12 (Claude, Minh chưa rà): `backend/tests/test_commune_risk.py::test_static_layer_never_touches_triage` (ba tin, cả khi điểm xã bật); trọn S1 hai lần, 77 tin: `backend/tests/test_commune_risk.py::test_static_layer_leaves_the_whole_s1_replay_unchanged`; trên màn hình: ca "lop nguy co minh hoa" (bật tắt không ghi gì) `web/e2e/commune-risk.spec.ts` (02/01/2027, Claude, Minh chưa rà) | — |
+| AC-F22-06 | Đạt | Backend đủ: `backend/tests/test_commune_risk.py::test_snapshot_rejects_score_outside_unit_interval`, `backend/tests/test_commune_risk.py::test_snapshot_rejects_commune_outside_province`, `backend/tests/test_commune_risk.py::test_snapshot_requires_version_and_data_time`, `backend/tests/test_commune_risk.py::test_invalid_snapshot_is_rejected_not_crashing` (điểm đọc trả `tu_choi` kèm lý do, không vẽ một phần); trên màn hình: ca "lop bi tu choi" `web/e2e/commune-risk.spec.ts` (02/01/2027, Claude, Minh chưa rà) | — |
 | AC-F22-07 | Đạt | Cập nhật 24/12: `backend/tests/test_commune_risk.py::test_formula_clips_and_keeps_components`, `backend/tests/test_commune_risk.py::test_score_validator_checks_the_formula` | — |
 | AC-F22-08 | Đạt | Cập nhật 24/12: `backend/tests/test_commune_risk.py::test_uncovered_commune_in_built_layer_is_no_data`, `backend/tests/test_commune_risk.py::test_uncovered_commune_is_no_data_not_zero`, `backend/tests/test_commune_risk.py::test_no_data_commune_scores_by_water_trend`; điểm đọc trả bậc `chua_co_du_lieu`: `backend/tests/test_commune_risk.py::test_computed_layer_exposes_components` | — |
 | AC-F22-09 | Đạt | Cập nhật 24/12: `backend/tests/test_commune_risk.py::test_resolved_rejected_and_reshare_leave_one_open_case`, `backend/tests/test_commune_risk.py::test_open_count_excludes_closed_and_reshare` | — |
 | AC-F22-10 | Đạt | Cập nhật 24/12: `backend/tests/test_commune_risk.py::test_snapshot_load_writes_one_ledger_entry` (gồm khởi động lại), `backend/tests/test_commune_risk.py::test_same_version_with_other_content_is_refused_after_restart` | — |
-| AC-F22-11 | Một phần | Cập nhật 24/12, phần tính và phần ghi trong tệp đủ: `backend/tests/test_commune_risk.py::test_p_kind_marked_approx_without_ensemble`, `backend/tests/test_commune_risk.py::test_ensemble_p_is_the_share_of_members_over_threshold`; còn chữ "xấp xỉ" trên cửa sổ chi tiết | T021, T023 |
+| AC-F22-11 | Đạt | Cập nhật 24/12, phần tính và phần ghi trong tệp đủ: `backend/tests/test_commune_risk.py::test_p_kind_marked_approx_without_ensemble`, `backend/tests/test_commune_risk.py::test_ensemble_p_is_the_share_of_members_over_threshold`; trên màn hình: ca "lop da tinh" `web/e2e/commune-risk.spec.ts` (02/01/2027, Claude, Minh chưa rà) | — |
 | AC-F22-12 | Đạt | Cập nhật 23/12 (cờ `commune_risk_in_triage` mặc định tắt): `backend/tests/test_commune_risk.py::test_risk_drop_never_lowers_p1` | — |
 | AC-F22-13 | Đạt | Cập nhật 23/12 (cờ `commune_risk_in_triage` mặc định tắt): `backend/tests/test_commune_risk.py::test_worsening_is_max_of_trend_and_commune_score`, `backend/tests/test_commune_risk.py::test_rising_water_keeps_its_own_r`; chênh U không quá 15 vì trọng số R là 0,15: `backend/tests/test_commune_risk.py::test_risk_rise_changes_only_worsening_criterion` | — |
 | AC-F22-14 | Đạt | Cập nhật 23/12 (cờ `commune_risk_in_triage` mặc định tắt): `backend/tests/test_commune_risk.py::test_risk_never_touches_credibility_or_evidence` | — |
@@ -448,9 +448,9 @@ admin_aliases.csv, flood_zones.geojson, teams.json; bản đồ chỉ có năm n
 | AC-F22-16 | Đạt | Cập nhật 23/12 (cờ `commune_risk_in_triage` mặc định tắt): `backend/tests/test_commune_risk.py::test_expired_snapshot_falls_back_to_water_trend` | — |
 | AC-F22-17 | Đạt | Cập nhật 23/12 (cờ `commune_risk_in_triage` mặc định tắt): `backend/tests/test_commune_risk.py::test_risk_boost_never_lets_p2_outrank_p1`, nhờ phần chia tầng P1 của F14 | — |
 | AC-F22-18 | Đạt | Cập nhật 23/12 (cờ `commune_risk_in_triage` mặc định tắt): `backend/tests/test_commune_risk.py::test_triage_ledger_records_risk_source`, `backend/tests/test_commune_risk.py::test_risk_can_lift_p3_to_p2_with_reason` | — |
-| AC-F22-19 | Chưa | — | T021, T023 |
-| AC-F22-20 | Chưa | — | T021, T023 |
-| AC-F22-21 | Chưa | — | T021, T023 |
-| AC-F22-22 | Chưa | — | T022, T024, T025 |
-| AC-F22-23 | Chưa | — | T015, T021, T022 |
+| AC-F22-19 | Đạt | Trên màn hình: ca "lop da tinh" `web/e2e/commune-risk.spec.ts` (02/01/2027, Claude, Minh chưa rà) | — |
+| AC-F22-20 | Đạt | Trên màn hình: ca "xa chua co tin bao" `web/e2e/commune-risk.spec.ts` (02/01/2027, Claude, Minh chưa rà) | — |
+| AC-F22-21 | Đạt | Trên màn hình: ca "ngoai thoi han" `web/e2e/commune-risk.spec.ts` (02/01/2027, Claude, Minh chưa rà) | — |
+| AC-F22-22 | Đạt | Trên màn hình: ca "lop da tinh", "chua co ranh gioi xa" `web/e2e/commune-risk.spec.ts` (02/01/2027, Claude, Minh chưa rà) | — |
+| AC-F22-23 | Đạt | Trên màn hình: ca "o ONLINE lop van doc tu tep luu san" `web/e2e/commune-risk.spec.ts` (02/01/2027, Claude, Minh chưa rà) | — |
 | AC-F22-24 | Đạt | Cập nhật 23/12 (cờ `commune_risk_in_triage` mặc định tắt): `backend/tests/test_commune_risk.py::test_risk_can_lift_p3_to_p2_with_reason`, `backend/tests/test_commune_risk.py::test_risk_change_triggers_no_action` | — |

@@ -512,7 +512,7 @@ kho mã, chưa lặp lại): mô hình cục bộ cỡ nhỏ trả `live` rồi 
 | AC-F07-18 | Đạt | `backend/tests/test_needs_review.py::test_two_retries_then_needs_review` | — |
 | AC-F07-19 | Đạt | `backend/tests/test_llm_cache_s1.py::test_escalates_to_large_only_online` (báo cáo phát lại có tỷ lệ; mức 15% là `[Mục tiêu]`, chưa đo với mô hình thật) | — |
 | AC-F07-20 | Đạt | `backend/tests/test_center_flow.py::test_console_not_blocked_by_slow_llm` (cập nhật 23/12, Claude, Minh chưa rà) | — |
-| AC-F07-21 | Một phần | `backend/tests/test_extraction_service.py::test_model_only_value_flagged` | T045: hiện dấu trên chi tiết sự vụ (Vai D) |
+| AC-F07-21 | Đạt | `backend/tests/test_extraction_service.py::test_model_only_value_flagged`; trên màn hình: `web/e2e/smoke.spec.ts`, `web/test/provenance.test.mjs` (02/01/2027, Claude, Minh chưa rà) | — |
 | AC-F07-22 | Đạt | `backend/tests/test_extraction_service.py::test_ungrounded_address_hint_dropped` | — |
 | AC-F07-23 | Đạt | `backend/tests/test_everyday_emergencies.py::test_development_set_keeps_its_level`, `::test_where_somebody_lies_is_not_read_as_a_past_year` (25/12, Claude, Minh chưa rà) | Tin và nhãn do AI viết; chưa thử với tin thật |
 | AC-F07-24 | Đạt | `backend/tests/test_second_reader.py::test_an_alarm_only_ever_moves_p3_and_only_towards_a_person` (25/12, Claude, Minh chưa rà) | Mặc định tắt; Vai A cho bật ở Chung kết (25/12/2026) |

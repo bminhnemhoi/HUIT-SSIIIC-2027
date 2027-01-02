@@ -6,14 +6,14 @@ Chung kết HUIT SSIIC 2026 · 08/01/2027, 07:30–11:30, Hội trường C (the
 
 51 câu giám khảo có thể hỏi: câu 1–39 theo năm nhóm tiêu chí ở `03-goi-y-chuan-bi.md` mục 1 và nhóm câu khó, câu 40–51 về phần làm thêm sau Vòng Loại. Mỗi câu trả lời 2–4 câu, nói trong khoảng 30 giây. Dòng **Bằng chứng** chỉ tệp giám khảo mở được để kiểm.
 
-> **Cập nhật ngày 25/12/2026 (Claude, Minh chưa rà).** Mọi câu đã đối chiếu với mã ở commit `0e337cf2`; số đo S1 và số ca kiểm thử cập nhật ở `adfe03b3`. Số của ngày 10/12 và 11/12 chỉ
+> **Cập nhật ngày 25/12/2026 và 02/01/2027 (Claude, Minh chưa rà).** Mọi câu đã đối chiếu với mã ở commit `0e337cf2`; ngày 02/01 sửa câu 11, 19, 26, 27, 31, 40, 41, 43, 44, 47 theo các màn hình mới. Số đo S1 cập nhật ngày 02/01/2027 ở `0915a53c`, số ca kiểm thử ở `92343919`, khớp báo cáo Chung kết. Số của ngày 10/12 và 11/12 chỉ
 > còn giữ ở chỗ kể lại việc đã làm. Kết quả trên tập giữ riêng chưa có: chỗ nào cần thì ghi "(điền sau lần đo một lần)".
 
 ## Quy ước
 
 - **[Mục tiêu]**: chỉ tiêu hoặc ước tính chưa đo. **[S]**: nguồn thứ cấp, cần đối chiếu. **[nguồn, ngày]** đi sau số liệu bên ngoài.
-- **(S1, trong mẫu)**: số đo bằng `cuunan-replay --provider none --json` ngày 25/12/2026, commit `adfe03b3`, OFFLINE, chỉ bộ quy tắc, trên kịch bản tổng hợp S1 (77 tin, 52 sự vụ vàng). Nói số nào cũng nói kèm câu: *"Đây là số trong mẫu: S1 do đội tự làm, nhãn chưa có người rà độc lập (`CHUA_RA_SOAT`), bộ quy tắc được chỉnh trên chính tập nhỏ này. Số này cho thấy đường ống chạy đầu–cuối, không phải độ chính xác thực địa."*
-- **Kiểm thử**: ngày 25/12/2026, commit `adfe03b3`, thư mục `backend/tests` có 8.409 ca (`pytest --collect-only`, chỉ đếm, chưa phải số ca đạt). Số ca đạt lấy từ lần CI chạy trên bản chốt ngày 05/01. Đừng đọc số cũ 1.125.
+- **(S1, trong mẫu)**: số đo bằng `cuunan-replay --provider none --json` ngày 02/01/2027, commit `0915a53c`, OFFLINE, chỉ bộ quy tắc, trên kịch bản tổng hợp S1 (77 tin, 52 sự vụ vàng). Nói số nào cũng nói kèm câu: *"Đây là số trong mẫu: S1 do đội tự làm, nhãn chưa có người rà độc lập (`CHUA_RA_SOAT`), bộ quy tắc được chỉnh trên chính tập nhỏ này. Số này cho thấy đường ống chạy đầu–cuối, không phải độ chính xác thực địa."*
+- **Kiểm thử**: lượt CI 53179865256 ngày 02/01/2027, commit `92343919`: `backend/tests` có 9.592 ca, 9.545 đạt, 37 bỏ qua, 10 lỗi đã biết. Số ca đạt lấy từ lần CI chạy trên bản chốt ngày 05/01. Đừng đọc số cũ 1.125.
 - **Đường dẫn:** tính từ gốc repo. "Đề án" là `docs/DE-AN-SAN-PHAM.md`; Bằng chứng trỏ vào đề án thay cho bản mô tả trong `reports/`, vì `reports/` và `research_notes/` mang tên dự án tham khảo ban đầu (đã khai báo, xem câu 36).
 - Tối 07/01 chạy lại `cuunan-replay` trên bản đã chốt (runbook mục 2). Số nào khác bảng dưới thì sửa tài liệu này trước giờ thi.
 
@@ -23,15 +23,15 @@ Chung kết HUIT SSIIC 2026 · 08/01/2027, 07:30–11:30, Hội trường C (the
 |---|---|---|---|
 | Tin / sự vụ vàng / sự vụ hệ thống tạo | 77 / 52 / 59 | `messages`, `incidents_gold`, `incidents_system` | Gộp còn thiếu |
 | Recall P1 theo tin / theo sự vụ | 1,0 / 1,0 | `p1_recall`, `incident_p1_recall` | Không sót P1 nào trên S1 (theo nhãn: 22 tin P1, 14 sự vụ P1) |
-| Precision P1 theo tin / theo sự vụ | 0,667 / 0,727 | `p1_precision`, `incident_p1_precision` | Báo dư P1, có chủ ý |
-| Đúng mức ưu tiên | 0,662 | `urgency_accuracy` | 51/77 tin đúng mức; ca chuyển người tính là sai |
+| Precision P1 theo tin / theo sự vụ | 0,688 / 0,762 | `p1_precision`, `incident_p1_precision` | Báo dư P1, có chủ ý |
+| Đúng mức ưu tiên | 0,675 | `urgency_accuracy` | 52/77 tin đúng mức; ca chuyển người tính là sai |
 | Tỷ lệ tin chuyển người duyệt | 0,182 | `abstained_rate` | 14/77 tin |
 | Gộp trùng theo cặp P / R / F1 | 0,958 / 0,59 / 0,73 | `dedup_pairwise` | Ít gộp nhầm, sót nhiều cặp |
 | 25 tin trùng: gộp / gắn cờ / sót | 17 / 2 / 6 | `duplicate_handling` | 10 cờ, 8 cờ thừa |
 | Đúng xã mới / tin giải được mã xã | 0,955 / 0,857 | `location_commune_accuracy`, `location_resolved_rate` | 0,955 tính trên 67 tin có nhãn xã |
 | Tin sai hoặc lỗi thời được gắn cờ | 0,714 | `stale_flag_recall` | Trên 7 tin có nhãn sai hoặc lỗi thời |
 | Nguồn trích xuất | `rules`: 77 | `extraction_sources` | Không dùng LLM |
-| Nhật ký quyết định | 632 dòng, hợp lệ | `ledger_entries`, `ledger_valid` | Số dòng đổi theo phiên bản mã; trên bàn trực còn thêm dòng làm mới và bắt đầu phát |
+| Nhật ký quyết định | 630 dòng, hợp lệ | `ledger_entries`, `ledger_valid` | Số dòng đổi theo phiên bản mã; trên bàn trực còn thêm dòng làm mới và bắt đầu phát |
 
 Mã tính chỉ số: `backend/src/cuunan/replay/evaluate.py`. Các số đếm theo nhãn (22, 14, 67, 7) lấy từ `data/scenarios/S1-dong-dak-lak-2025-11/labels.jsonl`.
 
@@ -105,7 +105,7 @@ Phần lớn giá trị nằm ở quy trình: gộp trùng, máy trạng thái, 
 
 ### 11. Chống tin giả, tin đã cũ thế nào?
 
-Bằng đối chứng, không bằng máy dò văn bản AI, vì máy dò loại đó chỉ đạt AUROC 0,402–0,517 trên văn bản thảm họa [CrisisFake, arXiv:2609.35821]. Sự vụ chỉ được gắn "đã xác minh" khi có cuộc gọi lại thành công (bất biến I2); tin "đã an toàn" và bài đăng lại được gắn cờ; vùng ngập minh họa có trọng số 0 trong điểm tin cậy. Trên S1, hệ thống gắn cờ 0,714 số tin sai hoặc lỗi thời (S1, trong mẫu), nên vẫn cần người xem.
+Bằng đối chứng, không bằng máy dò văn bản AI, vì máy dò loại đó chỉ đạt AUROC 0,402–0,517 trên văn bản thảm họa [CrisisFake, arXiv:2609.35821]. Sự vụ chỉ được gắn "đã xác minh" khi có cuộc gọi lại thành công (bất biến I2); tin "đã an toàn" và bài đăng lại được gắn cờ; vùng ngập từ ảnh vệ tinh chỉ cộng vào điểm tin cậy khi vị trí của tin đủ chính xác, còn vùng ngập minh họa có trọng số 0. Trên S1, hệ thống gắn cờ 0,714 số tin sai hoặc lỗi thời (S1, trong mẫu), nên vẫn cần người xem.
 
 **Bằng chứng:** `backend/tests/test_state_machine.py::test_i2_confirmed_requires_successful_callback`; `backend/tests/test_evidence.py::test_illustrative_zone_adds_nothing_to_credibility`; trường `stale_flag_recall`.
 
@@ -151,15 +151,15 @@ Demo chạy trên một laptop với `CUUNAN_MODE=OFFLINE`; nền bản đồ PM
 
 ### 18. Kiểm thử bao nhiêu, kiểm những gì?
 
-Thư mục kiểm thử backend có 8.409 ca (đếm ngày 25/12/2026, commit `adfe03b3`); tất cả chạy dưới bộ chặn mạng, ca nào thử kết nối ra ngoài máy thì báo lỗi. Số ca đạt đọc từ lần CI trên bản chốt. Nhiều ca kiểm luật an toàn chứ không chỉ kiểm chạy được: hệ thống không hạ được P1, cán bộ trực không giao được đội, tin ngoài địa bàn không vào phương án, kể cả trên các chuỗi tin gộp và thao tác sinh ngẫu nhiên. Đội cũng cố ý làm hỏng mã để xem kiểm thử có đỏ không. Vài ca được đánh dấu "biết là chưa đạt", và nói thẳng: cờ nghi trùng trên S1 còn 25% sự vụ, mục tiêu 15%.
+Thư mục kiểm thử backend có 9.592 ca, 9.545 ca đạt ở lượt CI ngày 02/01/2027 (commit `92343919`); tất cả chạy dưới bộ chặn mạng, ca nào thử kết nối ra ngoài máy thì báo lỗi. Số ca đạt đọc từ lần CI trên bản chốt. Nhiều ca kiểm luật an toàn chứ không chỉ kiểm chạy được: hệ thống không hạ được P1, cán bộ trực không giao được đội, tin ngoài địa bàn không vào phương án, kể cả trên các chuỗi tin gộp và thao tác sinh ngẫu nhiên. Đội cũng cố ý làm hỏng mã để xem kiểm thử có đỏ không. Vài ca được đánh dấu "biết là chưa đạt", và nói thẳng: cờ nghi trùng trên S1 còn 25% sự vụ, mục tiêu 15%.
 
 **Bằng chứng:** `backend/tests/test_p1_floor.py::test_p1_never_drops_without_a_human_over_random_merge_and_operator_sequences`, `::test_p1_never_drops_without_a_human_over_all_orders_of_core_messages`; `backend/tests/test_replay.py::test_s1_scenario_safety_bar` và ca xfail của AC-F09-10 cùng tệp; `backend/tests/netguard.py` (cài trong `tests/conftest.py`); `.github/workflows/ci.yml` (ruff, pyright, pytest, web, phát lại S1, giấy phép, gitleaks).
 
 ### 19. Có đăng nhập, phân quyền không?
 
-Có hai chế độ. Mặc định là `demo`: vai trò chọn ở thanh trên được gửi qua header, không phải xác thực. Chế độ `login` lấy vai từ tài khoản cục bộ, có khóa khi nhập sai nhiều lần, và người của xã nào thấy sự vụ của xã đó (sự vụ chưa rõ xã thì xã nào cũng thấy); phía máy chủ đã có, trang đăng nhập trên web thì chưa, nên demo chạy chế độ `demo`. Ở cả hai chế độ, quyền được kiểm ở backend chứ không chỉ ẩn nút: thiếu danh tính nhận 401, cán bộ trực bấm phê duyệt nhận 403 theo POL-004, người khác chỉ huy xuất CAP nhận 403 theo POL-006.
+Có hai chế độ. Mặc định là `demo`: vai trò chọn ở thanh trên được gửi qua header, không phải xác thực. Chế độ `login` lấy vai từ tài khoản cục bộ, có khóa khi nhập sai nhiều lần, và người của xã nào thấy sự vụ của xã đó (sự vụ chưa rõ xã thì xã nào cũng thấy); trang đăng nhập và màn quản trị tài khoản đã có trên web. Demo vẫn chạy chế độ `demo` để đổi vai cho nhanh. Ở cả hai chế độ, quyền được kiểm ở backend chứ không chỉ ẩn nút: thiếu danh tính nhận 401, cán bộ trực bấm phê duyệt nhận 403 theo POL-004, người khác chỉ huy xuất CAP nhận 403 theo POL-006.
 
-**Bằng chứng:** `backend/tests/test_api.py::test_actions_need_identity_and_role`, `::test_cap_export_is_for_the_commander_only`; `backend/tests/test_auth_login.py::test_role_comes_from_the_account_not_the_header`; `backend/tests/test_auth_scope.py::test_commander_other_commune_denied`; `backend/src/cuunan/config.py` (`auth_mode`); `specs/026-auth-rbac/tasks.md` (T024, trang đăng nhập, còn mở).
+**Bằng chứng:** `backend/tests/test_api.py::test_actions_need_identity_and_role`, `::test_cap_export_is_for_the_commander_only`; `backend/tests/test_auth_login.py::test_role_comes_from_the_account_not_the_header`; `backend/tests/test_auth_scope.py::test_commander_other_commune_denied`; `backend/src/cuunan/config.py` (`auth_mode`); `web/e2e/login-live.spec.ts` (đăng nhập trên máy chủ thật).
 
 ## 4. Khả thi, giá trị ứng dụng & phát triển
 
@@ -203,13 +203,13 @@ Chính sách ở ADR-0007: trong `backend/` và `web/` mặc định dùng giấ
 
 ### 26. Còn gì chưa làm?
 
-Tính đến 25/12/2026: nhãn chưa có người thứ hai rà; tập giữ riêng đã đóng băng nhưng chưa đo; trang đăng nhập trên web chưa có; Zalo, Telegram, SMS mới chạy với máy chủ giả lập; giọng nói có mã nhưng chưa chọn mô hình; tuyến tránh ngập mới thử với bộ định tuyến giả lập; vài chức năng mới chỉ gọi được qua API (thu hồi lệnh, bàn 113 mô phỏng, tổng quan tỉnh, điểm danh, báo cáo sau buổi); DPIA chưa được duyệt; chưa có xã nào dùng thử. Mã đóng băng ngày 05/01/2027; sau đó chỉ sửa lỗi chặn demo.
+Tính đến 02/01/2027: nhãn chưa có người thứ hai rà; tập giữ riêng đã đóng băng nhưng chưa đo; Zalo, Telegram, SMS mới chạy với máy chủ giả lập; đọc giọng nói có mã nhưng bản demo không bật mô hình nào; tuyến tránh ngập mới thử với bộ định tuyến giả lập; bàn 113 là mô phỏng; số theo xã lấy từ một bàn trực, chưa đồng bộ nhiều xã; DPIA chưa được duyệt; chưa có xã nào dùng thử. Mã đóng băng ngày 05/01/2027; sau đó chỉ sửa lỗi chặn demo.
 
-**Bằng chứng:** `docs/tong-the/05-lo-trinh.md` mục 3; `eval/FROZEN.md`, `eval/PROTOCOL.md` mục 2.1; `backend/tests/test_channel_adapters.py`; `specs/020-voice-intake/tasks.md`; `specs/023-flood-aware-routing/spec.md` (bảng Hiện trạng); `specs/026-auth-rbac/tasks.md` (T024); runbook mục 9.
+**Bằng chứng:** `docs/tong-the/05-lo-trinh.md` mục 3; `eval/FROZEN.md`, `eval/PROTOCOL.md` mục 2.1; `backend/tests/test_channel_adapters.py`; `specs/020-voice-intake/tasks.md`; `specs/023-flood-aware-routing/spec.md` (bảng Hiện trạng); runbook mục 9.
 
 ### 27. Có 3 tháng và 100 triệu đồng thì nhóm làm gì tiếp?
 
-Ba tháng đầu: người thứ hai rà nhãn, đo người làm tay để so, phỏng vấn cán bộ, hoàn chỉnh DPIA và hồ sơ tự phân loại AI từ bản nháp đã có, dựng màn hình cho các chức năng mới có API, rồi xin một xã đồng ý diễn tập trên bàn [Mục tiêu]. Đội chưa có dự toán chi tiết; ước tính hạ tầng và AI cho một năm thí điểm một tỉnh là 80–140 triệu đồng, chưa gồm nhân sự [Mục tiêu].
+Ba tháng đầu: người thứ hai rà nhãn, đo người làm tay để so, phỏng vấn cán bộ, hoàn chỉnh DPIA và hồ sơ tự phân loại AI từ bản nháp đã có, thử bàn trực với cán bộ thật để sửa màn hình, rồi xin một xã đồng ý diễn tập trên bàn [Mục tiêu]. Đội chưa có dự toán chi tiết; ước tính hạ tầng và AI cho một năm thí điểm một tỉnh là 80–140 triệu đồng, chưa gồm nhân sự [Mục tiêu].
 
 **Bằng chứng:** `docs/DE-AN-SAN-PHAM.md` mục 11.1 (dòng GĐ1, GĐ2) và 10.3; `docs/tong-the/05-lo-trinh.md` mục 2.
 
@@ -237,7 +237,7 @@ Là dữ liệu tổng hợp và đội nói rõ như vậy. Kịch bản S1 có
 
 ### 31. Phần nào trong demo là thật, phần nào mô phỏng?
 
-Chạy thật trên máy: tiếp nhận, trích xuất bằng quy tắc, người đọc thứ hai (bộ soát thống kê), giải vị trí, gộp trùng, xếp mức, đề xuất và phê duyệt điều động, thu hồi lệnh, nhật ký, sitrep và CAP 1.2. Mô phỏng: dữ liệu đầu vào, đội cứu hộ, hộ dân và câu trả lời điểm danh, bàn 113, cổng SMS, trang tổng quan tỉnh trên web. Minh họa hoặc ước lượng: vùng ngập là 10 đa giác tổng hợp, giờ tới nơi của ca nô tính theo đường chim bay nhân 1,4, của xe theo bảng đường OpenStreetMap lưu sẵn với tốc độ giả định và chưa tránh vùng ngập; tệp CAP mang trạng thái `Exercise`. Video dự phòng chỉ dùng khi máy hỏng quá 30 giây.
+Chạy thật trên máy: tiếp nhận, trích xuất bằng quy tắc, người đọc thứ hai (bộ soát thống kê), giải vị trí, gộp trùng, xếp mức, đề xuất và phê duyệt điều động, thu hồi lệnh, nhật ký, sitrep và CAP 1.2. Mô phỏng: dữ liệu đầu vào, đội cứu hộ, hộ dân và câu trả lời điểm danh, bàn 113, cổng SMS. Vùng ngập là ảnh vệ tinh thật của trận lũ tháng 11/2025 (Copernicus EMSR848), nhưng chỉ một thời điểm, không phải nước lúc này. Minh họa hoặc ước lượng: mưa theo giờ của lớp nguy cơ theo xã là số dựng, giờ tới nơi của ca nô tính theo đường chim bay nhân 1,4, của xe theo bảng đường OpenStreetMap lưu sẵn với tốc độ giả định và chưa tránh vùng ngập; tệp CAP mang trạng thái `Exercise`. Video dự phòng chỉ dùng khi máy hỏng quá 30 giây.
 
 **Bằng chứng:** `docs/HUIT-SSIIC-2026/11-runbook-chung-ket.md` mục 6 và 9; `backend/tests/test_api.py::test_reports_and_ledger` (CAP `Exercise`); `backend/tests/test_channel_adapters.py`; `backend/src/cuunan/dispatch/matrix.py` (`ESTIMATE_SOURCE`), `data/reference/travel_time/README.md`; `backend/src/cuunan/extraction/asr.py` (chú thích đầu tệp).
 
@@ -251,15 +251,15 @@ Vì đó là số trong mẫu: S1 do đội tự làm, chỉ có 22 tin P1 thu�
 
 **Bằng chứng:** `eval/PROTOCOL.md` mục 2 và 2.1; `eval/FROZEN.md`; `eval/measure_once.py`, `backend/tests/test_measure_once.py`, `backend/tests/test_eval_frozen.py`; trường `p1_recall`, `incident_p1_recall`; `docs/KHAI-BAO-SU-DUNG-AI.md` mục 3; `specs/007-typed-extraction/research.md` R-10 (240 tin).
 
-### 33. Precision P1 chỉ 0,667, thấp hơn recall nhiều. Vì sao chấp nhận?
+### 33. Precision P1 chỉ 0,688, thấp hơn recall nhiều. Vì sao chấp nhận?
 
-Đó là lựa chọn có chủ ý: bỏ sót một P1 có thể mất người, còn báo dư P1 tốn thêm công của bàn trực. Một luật tính mạng khớp là đủ P1, kể cả khi độ tin cậy thấp (dấu hiệu chỉ từ bài chia sẻ lại thì chuyển người duyệt), và hệ thống không được tự hạ. Theo tin là 0,667, theo sự vụ là 0,727 (S1, trong mẫu); ở Vòng Loại là 0,55 và 0,667. Cái giá là khi thiếu đội, một phần đội có thể đi tới nơi không gấp bằng; vì vậy người trực hạ được P1 dư, có lý do, mỗi lần hạ vào nhật ký.
+Đó là lựa chọn có chủ ý: bỏ sót một P1 có thể mất người, còn báo dư P1 tốn thêm công của bàn trực. Một luật tính mạng khớp là đủ P1, kể cả khi độ tin cậy thấp (dấu hiệu chỉ từ bài chia sẻ lại thì chuyển người duyệt), và hệ thống không được tự hạ. Theo tin là 0,688, theo sự vụ là 0,762 (S1, trong mẫu); ở Vòng Loại là 0,55 và 0,667. Cái giá là khi thiếu đội, một phần đội có thể đi tới nơi không gấp bằng; vì vậy người trực hạ được P1 dư, có lý do, mỗi lần hạ vào nhật ký.
 
 **Bằng chứng:** trường `p1_precision`, `incident_p1_precision`; `docs/adr/0003-llm-khong-quyet-dinh-uu-tien-dieu-dong.md` (mục "Tiêu cực và rủi ro"); `backend/tests/test_triage.py::test_p1_floor_holds_even_with_low_confidence_and_credibility`. Số Vòng Loại đo ngày 10/12/2026 trên bản gộp `7756e52` + `9f1b288`.
 
-### 34. Đúng mức chỉ 0,662, gộp trùng recall 0,59. Vậy có dùng được không?
+### 34. Đúng mức chỉ 0,675, gộp trùng recall 0,59. Vậy có dùng được không?
 
-Hai số này chưa cao và đội nói thẳng. 0,662 là 51 trên 77 tin, tính cả 14 tin hệ thống chuyển cho người là sai; mức máy đề xuất chỉ là gợi ý có lý do để người trực xem. Gộp trùng chọn ít gộp nhầm: 23 trong 24 cặp máy gộp là đúng, nhưng chỉ bắt được 23 trong 39 cặp cùng sự vụ, nên 52 sự vụ thành 59. Hậu quả chủ yếu là vài thẻ thừa; có đúng một cặp gộp nhầm, là chỗ nguy hiểm hơn vì một hộ không còn thẻ riêng (S1, trong mẫu). Dùng được ở mức trợ lý cho người trực, chưa dùng được để chạy một mình.
+Hai số này chưa cao và đội nói thẳng. 0,675 là 52 trên 77 tin, tính cả 14 tin hệ thống chuyển cho người là sai; mức máy đề xuất chỉ là gợi ý có lý do để người trực xem. Gộp trùng chọn ít gộp nhầm: 23 trong 24 cặp máy gộp là đúng, nhưng chỉ bắt được 23 trong 39 cặp cùng sự vụ, nên 52 sự vụ thành 59. Hậu quả chủ yếu là vài thẻ thừa; có đúng một cặp gộp nhầm, là chỗ nguy hiểm hơn vì một hộ không còn thẻ riêng (S1, trong mẫu). Dùng được ở mức trợ lý cho người trực, chưa dùng được để chạy một mình.
 
 **Bằng chứng:** trường `urgency_accuracy`, `abstained_rate`, `dedup_pairwise`, `duplicate_handling`; `backend/src/cuunan/replay/evaluate.py`; `data/scenarios/S1-dong-dak-lak-2025-11/labels.jsonl` có 39 cặp tin cùng sự vụ; cặp gộp nhầm là S1-0020 và S1-0040 (báo cáo sau buổi ngày 25/12, runbook mục 6.5); `backend/tests/test_triage.py::test_cry_for_help_without_a_recognised_danger_is_never_auto_p2_or_p3`.
 
@@ -297,15 +297,15 @@ Lúc chạy demo thì không: ở OFFLINE, không có mô hình ngôn ngữ, bac
 
 ### 40. Giao đội rồi mà đội không đi thì sao?
 
-Mỗi lệnh chờ đội bấm "Nhận". Quá 10 phút chưa nhận, hoặc đã nhận mà 30 phút không có tin, bàn trực báo "Đội im lặng" để người trực gọi [Mục tiêu cho hai ngưỡng]. Người chỉ huy thu hồi được lệnh chưa nhận, phải ghi lý do: sự vụ giữ mức P1, về hàng chờ, và đội đó không được đề xuất lại cho sự vụ này tới khi có tin. Lệnh đã bấm Nhận thì không thu hồi được, phải gọi đội. Máy chỉ nhắc, không tự đổi đội. Báo động hiện trên web; nút thu hồi mới có qua API.
+Mỗi lệnh chờ đội bấm "Nhận". Quá 10 phút chưa nhận, hoặc đã nhận mà 30 phút không có tin, bàn trực báo "Đội im lặng" để người trực gọi [Mục tiêu cho hai ngưỡng]. Người chỉ huy thu hồi được lệnh chưa nhận, phải ghi lý do: sự vụ giữ mức P1, về hàng chờ, và đội đó không được đề xuất lại cho sự vụ này tới khi có tin. Lệnh đã bấm Nhận thì không thu hồi được, phải gọi đội. Máy chỉ nhắc, không tự đổi đội.
 
-**Bằng chứng:** `backend/tests/test_recall_and_silence.py`; `backend/src/cuunan/config.py` (`CUUNAN_TEAM_ACCEPT_MINUTES`, `CUUNAN_TEAM_SILENCE_MINUTES`); diễn lại: runbook mục 6.3.
+**Bằng chứng:** `backend/tests/test_recall_and_silence.py`; `backend/src/cuunan/config.py` (`CUUNAN_TEAM_ACCEPT_MINUTES`, `CUUNAN_TEAM_SILENCE_MINUTES`); `web/e2e/orders.spec.ts`; diễn lại: runbook mục 6.3.
 
 ### 41. Bàn 113 mô phỏng chứng minh được gì?
 
 Nó cho thấy cách chuyển một việc an ninh đi mà không lộ thừa dữ liệu: đúng bảy trường, không có chữ tự do hay số điện thoại, cán bộ trực đề nghị, người chỉ huy duyệt mới đi, trạng thái trả về ghi rõ "mô phỏng". Nó không chứng minh là nối được với 113 thật. Chưa có bên nào đồng ý kết nối, và bật chế độ kết nối thật thì luật POL-019 chặn.
 
-**Bằng chứng:** `specs/036-interop-112-113/spec.md` mục "Bản chạy 24/12/2026"; `docs/lien-thong/handoff-v1.schema.json`; `backend/tests/interop/`; `backend/tests/policy/test_pol_019_gui_doi_tac.py`; diễn lại: runbook mục 6.4.
+**Bằng chứng:** `specs/036-interop-112-113/spec.md` mục "Bản chạy 24/12/2026"; `docs/lien-thong/handoff-v1.schema.json`; `backend/tests/interop/`; `backend/tests/policy/test_pol_019_gui_doi_tac.py`; `web/e2e/final-rehearsal.spec.ts` (bấm trọn đường trên web); diễn lại: runbook mục 6.4.
 
 ### 42. Hai nhà cạnh nhau kể giống nhau thì có bị gộp mất một nhà không?
 
@@ -315,13 +315,13 @@ Trước đây có, và đó là một lỗi nặng tìm được sau Vòng Lo�
 
 ### 43. Nhà không gửi tin nào thì sao?
 
-Đó là nhà đáng lo nhất, nên hệ thống có điểm danh an toàn: bàn trực soạn một đợt cho vài thôn, người chỉ huy duyệt, mỗi hộ nhận một tin SMS không dấu và trả lời 1, 2 hoặc 3. Nhà trả lời "cần giúp" thành sự vụ. Nhà im lặng nằm trong danh sách "chưa rõ" phải có người gọi hoặc tới, không bao giờ tính là an toàn. Tin gửi và câu trả lời hôm nay do bộ giả lập sinh; phần máy chủ đã xong, web chưa có màn.
+Đó là nhà đáng lo nhất, nên hệ thống có điểm danh an toàn: bàn trực soạn một đợt cho vài thôn, người chỉ huy duyệt, mỗi hộ nhận một tin SMS không dấu và trả lời 1, 2 hoặc 3. Nhà trả lời "cần giúp" thành sự vụ. Nhà im lặng nằm trong danh sách "chưa rõ" phải có người gọi hoặc tới, không bao giờ tính là an toàn. Tin gửi và câu trả lời hôm nay do bộ giả lập sinh.
 
-**Bằng chứng:** `backend/tests/test_checkin_rounds.py::test_silence_is_not_safety`, `::test_only_commander_approves`; `tools/demo_diem_danh.py`, `backend/tests/test_demo_diem_danh.py`; diễn lại: runbook mục 6.9.
+**Bằng chứng:** `backend/tests/test_checkin_rounds.py::test_silence_is_not_safety`, `::test_only_commander_approves`; `web/e2e/checkin-live.spec.ts`; diễn lại: runbook mục 6.9.
 
 ### 44. Sau một buổi diễn tập, làm sao biết máy sai ở đâu?
 
-Máy tự lập báo cáo sau buổi: P1 nào bị xếp thấp, cặp nào gộp nhầm, tin trùng nào bị sót, mất bao lâu mới có người nhận việc. Lần phát S1 ngày 25/12, báo cáo ghi 0 trên 16 sự vụ P1 bị xếp thấp, 1 cặp gộp nhầm và 16 cặp tin cùng nhà bị sót. Báo cáo in ngay dòng đầu rằng đây là số của buổi tập, không phải hiệu quả cứu nạn và không dùng để chấm người.
+Máy tự lập báo cáo sau buổi: P1 nào bị xếp thấp, cặp nào gộp nhầm, tin trùng nào bị sót, mất bao lâu mới có người nhận việc. Lần phát S1 ngày 02/01/2027, báo cáo ghi 0 trên 16 sự vụ P1 bị xếp thấp, 1 cặp tin gộp nhầm và 16 cặp tin cùng nhà bị sót, trong đó 4 cặp đã có cờ. Báo cáo in ngay dòng đầu rằng đây là số của buổi tập, không phải hiệu quả cứu nạn và không dùng để chấm người.
 
 **Bằng chứng:** `specs/035-tabletop-drills/spec.md`; `backend/tests/drills/`; `tools/demo_buoc.py` (lệnh `bao-cao`); runbook mục 6.5 và 10.
 
@@ -339,15 +339,15 @@ Không tự học. Mỗi lần người trực đổi mức, gọi lại hay đ�
 
 ### 47. Cấp tỉnh nhìn thấy gì?
 
-Hiện có một bảng chỉ đọc: mỗi xã một hàng, bao nhiêu sự vụ đang mở, bao nhiêu P1, bao nhiêu P1 chưa có đội, kèm quy tắc báo quá tải. Bảng không có mã phiếu, tọa độ hay nội dung tin. Số lấy từ một bàn trực đang chạy, chưa phải số do nhiều xã gửi về; đồng bộ hai chiều mới có bản thiết kế. Trang tỉnh trên web là bản trình diễn với số mô phỏng.
+Hiện có một bảng chỉ đọc: mỗi xã một hàng, bao nhiêu sự vụ đang mở, bao nhiêu P1, bao nhiêu P1 chưa có đội, kèm quy tắc báo quá tải. Bảng không có mã phiếu, tọa độ hay nội dung tin. Số lấy từ một bàn trực đang chạy, chưa phải số do nhiều xã gửi về; đồng bộ hai chiều mới có bản thiết kế. Màn "Tổng quan theo xã" ghi rõ điều đó ngay dưới tiêu đề.
 
 **Bằng chứng:** `backend/src/cuunan/province/overview.py`; `backend/tests/test_province_overview.py::test_overview_has_no_id_ticket_coordinate_or_text`, `::test_the_data_says_it_is_one_simulated_desk`; `specs/033-province-command/spec.md`; diễn lại: runbook mục 6.7.
 
 ### 48. Người hoảng loạn gõ sai, gõ tắt, không dấu thì máy có hiểu không?
 
-Đội đo riêng việc này: lấy từng tin, bỏ dấu, đổi sang kiểu gõ tắt, làm cả hai, rồi xem có P1 nào rơi xuống mức thấp chỉ vì cách gõ. Trên S1 không có tin nào. Đó là tập đội dùng để chỉnh luật, nên không có nghĩa là hiểu mọi kiểu gõ; câu nói theo cách lạ vẫn có thể lọt (câu 39).
+Đội đo riêng việc này: lấy từng tin, bỏ dấu, đổi sang kiểu gõ tắt, làm cả hai, rồi xem có P1 nào rơi xuống mức thấp chỉ vì cách gõ. Trên S1 không có tin nào. Trên 3.426 tin phát triển viết lại theo 11 thói quen nhắn tin, gạch ngang, biểu tượng, lời cảm ơn hay xuống dòng chỉ làm lệch nhiều nhất hai tin mỗi kiểu. Hai kiểu còn yếu: viết liền không dấu câu (3,1% tin P1 rơi xuống mức thấp) và gõ không dấu (2,0%). Đó là tập đội dùng để chỉnh luật, nên không có nghĩa là hiểu mọi kiểu gõ; câu nói theo cách lạ vẫn có thể lọt (câu 39).
 
-**Bằng chứng:** `eval/robustness.py`; `specs/007-typed-extraction/research.md` R-09 (24/12/2026, mã ở `7f9bdbf9`, chỉ quy tắc, 57 trên 77 tin thật sự đổi chữ); `backend/tests/test_robustness.py`, `test_casual_typing.py`.
+**Bằng chứng:** `eval/robustness.py`, chạy thêm `--habits` cho 11 thói quen; `specs/007-typed-extraction/research.md` R-09 (S1: 24/12/2026, mã ở `7f9bdbf9`, chỉ quy tắc, 57 trên 77 tin thật sự đổi chữ; thói quen nhắn tin: 02/01/2027, `rules-2027.01.02.4`); `backend/tests/test_robustness.py`, `test_same_meaning.py`, `test_casual_typing.py`.
 
 ### 49. Kết quả trên tập giữ riêng là bao nhiêu?
 
@@ -378,7 +378,7 @@ Chưa cái nào nối với nhà cung cấp thật. Zalo, Telegram và SMS có b
 - Số đo của LLM như một kết quả, hay "LLM hiểu tiếng Việt tốt": mới đo trên tập phát triển.
 - "Chịu được X người dùng" hay "X yêu cầu mỗi giây": mới đo cỡ một xã (câu 22); 20.000 yêu cầu mỗi ngày chỉ là [Mục tiêu].
 - "Chi phí là 160 đồng mỗi yêu cầu" như một kết quả: đó là ước tính [Mục tiêu].
-- "Tránh vùng ngập", "giờ tới nơi chính xác", "vùng ngập thật".
+- "Tránh vùng ngập", "giờ tới nơi chính xác", "biết chỗ nào đang ngập". Nói: "ảnh vệ tinh của trận lũ tháng 11/2025, một thời điểm".
 - "Đã nối 113", "công an nhận được tin": bàn 113 là mô phỏng.
 - "Tỉnh đang xem trực tiếp", "các xã đồng bộ với nhau": chưa làm.
 - "Hệ thống tự học": máy chỉ ghi nhãn cho người xem.
@@ -386,7 +386,7 @@ Chưa cái nào nối với nhà cung cấp thật. Zalo, Telegram và SMS có b
 - "Tuân thủ đầy đủ Luật Bảo vệ dữ liệu cá nhân" hay "tuân thủ Luật AI", "đã đọc toàn văn luật".
 - "Đội tự viết toàn bộ mã": trái với `docs/KHAI-BAO-SU-DUNG-AI.md`.
 - "Bộ dữ liệu cầu cứu tiếng Việt đầu tiên": chưa kiểm chứng, nhãn chưa rà.
-- "Chạy bằng Docker và Postgres" (mới thử một phần), "có đăng nhập, bảo mật đầy đủ" (mặc định là chế độ `demo`, trang đăng nhập chưa có).
+- "Chạy bằng Docker và Postgres" (mới thử một phần), "bảo mật đầy đủ" (có đăng nhập và phân quyền, nhưng demo chạy chế độ `demo` và chưa ai kiểm thử xâm nhập).
 - "Đã thử rút mạng": chỉ nói khi bảng ba lượt ở `11-runbook-chung-ket.md` mục 3 đã có người ghi.
 - Tên và thuật ngữ của dự án tham khảo ban đầu; họ tên, MSSV, số điện thoại thật của bất kỳ ai.
 - Bất kỳ con số nào mà không nói đo trên gì: số phát lại luôn kèm "S1, trong mẫu"; số kiểm thử luôn kèm ngày và commit.

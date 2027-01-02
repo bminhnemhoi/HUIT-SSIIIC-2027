@@ -64,6 +64,13 @@ export function splitHouseholds<T extends { properties: HouseholdMapProps }>(fea
   return { cluster, alone };
 }
 
+/** Dòng chú giải của tầng hộ. Hộ ngoài ảnh vệ tinh đếm riêng: chưa biết có ngập, không được gọi là "trong vùng ngập". */
+export function householdsNoteVi(features: readonly { properties: Pick<HouseholdMapProps, "outside_image"> }[]): string {
+  const outside = features.filter((f) => f.properties.outside_image).length;
+  const note = `${features.length - outside} hộ trong vùng ngập`;
+  return `${note}${outside ? `, ${outside} hộ ngoài ảnh vệ tinh chưa biết có ngập` : ""} · nguồn: sổ hộ của xã`;
+}
+
 /** Nguồn số nhà của vùng im lặng: bản demo là dữ liệu tổng hợp, không phải sổ nhà thật. */
 export function silenceSourceVi(source: unknown): string {
   return source === "that" ? "số nhà thật" : "dữ liệu tổng hợp";

@@ -13,7 +13,7 @@ const TRUC_XA = { "X-Actor-Id": "e2e-truc-xa", "X-Actor-Role": "truc_xa" };
 
 interface HouseholdFeature {
   geometry: { coordinates: [number, number] };
-  properties: { household_id: string; state: string; cannot_self_move: boolean };
+  properties: { household_id: string; state: string; cannot_self_move: boolean; outside_image?: boolean };
 }
 
 let backendUp = false;
@@ -46,6 +46,22 @@ async function householdsOf(request: APIRequestContext): Promise<HouseholdFeatur
   const res = await request.get(`${API}/api/households/map`, { headers: TRUC_XA });
   expect(res.ok(), await res.text()).toBeTruthy();
   return ((await res.json()) as { features: HouseholdFeature[] }).features;
+}
+
+/** Lời xác nhận nổi; tìm riêng ở đây vì nội dung trang có thể chứa cùng câu chữ. */
+const toast = (page: Page, text: string) => page.locator("[data-sonner-toast]").filter({ hasText: text });
+
+/**
+ * Giữ câu trả lời của một đường dẫn cho tới khi biểu mẫu vừa gửi đã rời màn. Dữ liệu mới về trước câu trả lời là chuyện thường
+ * khi máy bận hoặc mạng chậm; người trực vẫn phải thấy lời xác nhận.
+ */
+async function holdUntil(page: Page, url: string, method: string, formGone: () => Promise<void>): Promise<void> {
+  await page.route(url, async (route) => {
+    if (route.request().method() !== method) return route.fallback();
+    const response = await route.fetch();
+    await formGone();
+    await route.fulfill({ response }).catch(() => undefined); // trang có thể đã hủy yêu cầu cùng với biểu mẫu
+  });
 }
 
 /** Khoảng cách gần đúng giữa hai điểm (m); đủ cho vài trăm mét. */
@@ -157,6 +173,37 @@ test("tang ho va vung im lang tren ban do", async ({ page, request }) => {
     }
   });
 
+  await test.step("bam mot ho ngoai anh ve tinh: noi ro chua biet co ngap; ho trong anh thi khong noi", async () => {
+    const popup = page.locator(".maplibregl-popup");
+    for (const outside of [true, false]) {
+      const wanted = households.filter((h) => Boolean(h.properties.outside_image) === outside);
+      expect(wanted.length, outside ? "S1 phải có hộ ngoài ảnh vệ tinh" : "S1 phải có hộ trong ảnh").toBeGreaterThan(0);
+      const at = await test.step(outside ? "ngoai anh" : "trong anh", async () => {
+        for (const h of wanted) {
+          await page.evaluate((c) => {
+            (window as unknown as { __cuunanMap: MLMap }).__cuunanMap.jumpTo({ center: c, zoom: 18 });
+          }, h.geometry.coordinates);
+          await mapReady(page);
+          const hit = await page.evaluate((c) => {
+            const m = (window as unknown as { __cuunanMap: MLMap }).__cuunanMap;
+            const p = m.project(c as [number, number]);
+            const box = m.getCanvas().getBoundingClientRect();
+            const ids = m.queryRenderedFeatures([p.x, p.y]).map((f) => f.layer.id);
+            return ids.length && ids[0].startsWith("hh-") ? { x: box.left + p.x, y: box.top + p.y } : null;
+          }, h.geometry.coordinates);
+          if (hit) return hit;
+        }
+        return null;
+      });
+      expect(at, "Phải có một hộ không bị dấu khác che").not.toBeNull();
+      await page.mouse.click(at!.x, at!.y);
+      await expect(popup).toContainText("người");
+      const unseen = popup.getByText("Ngoài ảnh vệ tinh, chưa biết có ngập");
+      if (outside) await expect(unseen).toBeVisible();
+      else await expect(unseen).toHaveCount(0);
+    }
+  });
+
   await test.step("vung im lang: noi ro du lieu tong hop, de nghi khao sat khong bam hai lan", async () => {
     await page.getByRole("switch", { name: /^Hộ dân/ }).click(); // tắt tầng hộ để cú bấm rơi vào ô
     await expect.poll(async () => (await drawn(page, "hh-points")).length).toBe(0);
@@ -256,8 +303,9 @@ test("chon ho cho su vu khi gan khong chac", async ({ page, request }) => {
   const row = group.locator("label").filter({ hasText: chosen.household_id });
   await expect(row).toContainText(`${Math.round(chosen.distance_m)} m`);
   await row.click();
+  await holdUntil(page, "**/api/incidents/*/household-candidates", "GET", () => expect(group).toHaveCount(0));
   await button.click();
-  await expect(page.getByText(`Đã gắn hộ ${chosen.household_id}`).first()).toBeVisible();
+  await expect(toast(page, `Đã gắn hộ ${chosen.household_id}`)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Hộ gắn với sự vụ" })).toBeVisible();
   await expect(group).toHaveCount(0);
 
@@ -269,6 +317,14 @@ test("chon ho cho su vu khi gan khong chac", async ({ page, request }) => {
   expect(detail.location.plus_code).toMatch(/^[2-9A-Z]{8}\+[2-9A-Z]{2,}$/);
   await expect(page.getByText(detail.location.plus_code, { exact: true })).toBeVisible();
   expect(detail.household_links).toMatchObject([{ household_id: chosen.household_id, method: "nguoi_chon" }]);
+
+  await page.unroute("**/api/incidents/*/household-candidates");
+  await page.getByRole("button", { name: "Gỡ gắn" }).click();
+  await page.getByLabel("Lý do gỡ gắn").fill("Chọn nhầm hộ (TỔNG HỢP)");
+  await page.locator("form").filter({ has: page.getByLabel("Lý do gỡ gắn") }).getByRole("button", { name: /Gỡ/ }).click();
+  await expect(toast(page, "Đã gỡ gắn hộ")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Hộ gắn với sự vụ" })).toHaveCount(0);
+  await expect(group).toBeVisible();
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
 });
 
@@ -291,8 +347,9 @@ test("ghi tinh trang mot ho thi ho roi hang ra soat", async ({ page, request }) 
   const save = row.locator("form").getByRole("button", { name: "Ghi tình trạng" });
   await expect(save).toBeDisabled(); // chưa chọn thì chưa ghi được
   await row.getByRole("radio", { name: "Đã sơ tán" }).check();
+  await holdUntil(page, "**/api/households/coverage*", "GET", () => expect(row).toHaveCount(0));
   await save.click();
-  await expect(page.getByText("Đã ghi tình trạng hộ")).toBeVisible();
+  await expect(toast(page, "Đã ghi tình trạng hộ")).toBeVisible();
   await expect(card.getByRole("listitem").filter({ hasText: target })).toHaveCount(0);
 
   const after = await review();

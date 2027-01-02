@@ -22,6 +22,15 @@ describe("cảnh báo P1 trong nhật ký có nhãn tiếng Việt", () => {
     assert.equal(d.detail, "giữ đội doi-ca-no-1 · phương án plan-7");
   });
 
+  test("có tên đội thì dòng nhật ký nêu tên, không in mã đội", () => {
+    const id = "6dde5688-3102-4ad6-90a9-72d91fe7d1e5";
+    const names = { [id]: "Tổ xe lội nước mô phỏng" };
+    const held = describeLedger(entry("ALERT:P1_CHO_DUYET", { plan_id: "plan-7", reserved_team_id: id }), {}, names);
+    assert.equal(held.detail, "giữ đội Tổ xe lội nước mô phỏng · phương án plan-7");
+    const walk = describeLedger(entry("STATE:TRIAGED->PROPOSED", { reason: `solver đề xuất đội ${id}` }), {}, names);
+    assert.equal(walk.detail, "solver đề xuất đội Tổ xe lội nước mô phỏng");
+  });
+
   test("ba cảnh báo P1 đều không rơi về nhánh mặc định", () => {
     for (const action of ["ALERT:P1_QUA_HAN", "ALERT:P1_KHONG_DU_DOI", "ALERT:P1_CHO_DUYET"]) {
       const d = describeLedger(entry(action, { plan_id: "plan-7", minutes: 30, reserved_team_id: "doi-ca-no-1" }));
@@ -66,10 +75,16 @@ describe("nhận tin và gộp tin trong nhật ký không lộ mã", () => {
 
   test("gộp tin trong nhật ký cũ: nhóm dễ tổn thương ghi bằng nhãn, các lý do ngăn bằng dấu chấm phẩy", () => {
     const d = describeLedger(
-      entry("MERGE", { msg_id: "msg-2", score: 0.71, reasons: ["cùng Xã Hòa Thịnh", "văn bản giống 0.42", "cùng nhóm benh_nen, nguoi_gia"] }),
+      entry("MERGE", { msg_id: "msg-2", score: 0.71, reasons: ["cùng Xã Hòa Thịnh", "văn bản giống 0,42", "cùng nhóm benh_nen, nguoi_gia"] }),
     );
     assert.equal(d.title, "Gộp tin vào sự vụ");
-    assert.equal(d.detail, "cùng Xã Hòa Thịnh; văn bản giống 0.42; cùng nhóm bệnh nền, người già");
+    assert.equal(d.detail, "cùng Xã Hòa Thịnh; văn bản giống 0,42; cùng nhóm bệnh nền, người già");
+  });
+
+  test("số trong nhật ký viết theo kiểu Việt Nam", () => {
+    const d = describeLedger(entry("TRIAGE", { category: "P1", urgency: 79.1, credibility: 0.85, abstained: false }));
+    assert.equal(d.detail, "U=79,1 · C=0,85");
+    assert.equal(describeLedger(entry("EXTRACT", { source: "rules", confidence: 0.9 })).detail, "nguồn rules, độ tin cậy 0,9");
   });
 
   test("gộp tin: mọi mã nhóm đều ra nhãn, mã lạ giữ nguyên", () => {

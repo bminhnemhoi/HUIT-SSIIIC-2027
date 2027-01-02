@@ -41,7 +41,7 @@ async function pair(request: APIRequestContext): Promise<{ kept: IncidentView; o
       ticket_code: ticket,
       score: 0.58,
       kind: "VUNG_BIEN",
-      reasons: ["cùng Xã Hòa Thịnh", "văn bản giống 0.42"],
+      reasons: ["cùng Xã Hòa Thịnh", "văn bản giống 0,42"],
     });
     await mockRestart(request, [
       makeIncident("inc-trung-1", "TRUNG1", { possible_duplicates: [flag("inc-trung-2", "TRUNG2")] }),

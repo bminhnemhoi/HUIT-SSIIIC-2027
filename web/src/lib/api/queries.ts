@@ -110,6 +110,11 @@ export function useTeams() {
   });
 }
 
+/** Mã đội → tên đội, để màn hình không in mã. Chưa tải xong thì rỗng, dòng chữ giữ nguyên mã. */
+export function useTeamNames(): Record<string, string> {
+  return Object.fromEntries((useTeams().data ?? []).map((t) => [t.team_id, t.name]));
+}
+
 export function usePlans() {
   return useQuery({
     queryKey: qk.plans,

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Diễn một đợt điểm danh an toàn (F32) trên máy chủ đang chạy, chỉ qua API công khai, cho buổi trình diễn.
 
-Phía máy chủ của F32 đã xong nhưng bàn trực chưa có khung điểm danh (T044). Lệnh này đóng vai hai người dùng danh tính
+Ngoài khung "Điểm danh an toàn" trên bàn trực, có thể chạy từ dòng lệnh. Lệnh này đóng vai hai người dùng danh tính
 demo: cán bộ trực soạn đợt, người chỉ huy duyệt. Sau khi duyệt, bộ giả lập của máy chủ trả lời thay các hộ.
 
 Cách dùng (Python 3.12, chỉ thư viện chuẩn, không cần mạng)::

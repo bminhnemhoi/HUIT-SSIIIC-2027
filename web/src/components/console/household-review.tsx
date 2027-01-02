@@ -8,6 +8,7 @@ import { useHouseholdCoverage, useHouseholdReview, useRequestHouseholdCheck } fr
 import type { HouseholdCoverage, HouseholdReviewRow } from "@/lib/api/gd1-types";
 import { useIdentity } from "@/lib/identity";
 import { signedCm } from "@/lib/sandbox";
+import { send } from "@/lib/late-reply";
 import { ErrorNotice } from "./error-notice";
 import { BulkStatusForm, HouseholdStatusForm } from "./household-status-form";
 
@@ -130,10 +131,7 @@ function HouseholdReviewPanel({ onClose }: { onClose: () => void }) {
   const total = review.data?.total ?? 0;
   const cov = coverage.data;
   const ask = (householdId: string) => {
-    check.mutate(
-      { householdId },
-      { onSuccess: () => toast.success("Đã gửi đề nghị cho người chỉ huy") },
-    );
+    send(check, { householdId }, { confirm: () => toast.success("Đã gửi đề nghị cho người chỉ huy") });
   };
 
   return (

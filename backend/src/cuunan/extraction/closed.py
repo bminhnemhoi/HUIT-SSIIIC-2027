@@ -153,11 +153,11 @@ _SIGNALS: dict[str, re.Pattern[str]] = {
         r"|\b(khoi|dung)( can| phai)? (vo|vao|toi|den|qua|cuu|dua|ghe|xe|ca no)( \w+){0,4} nua\b"
         r"|\bkhoi( can| phai)? (vo|vao|toi|den|qua|cuu)( \w+){0,2} (nghe|nha|nghen)\b"
         r"|\b(hủy|huỷ|rut|rut lai)( \w+){0,2} (yeu cau|loi nho|loi keu|cau cuu|bao tin|tin bao|tin nho)\b"
-        r"|(?<!anh )(?<!chu )(?<!em )(?<!bac )(?<!ong )(?<!ban )(?<!thang )\bhuy (yeu cau|loi nho|cau cuu|bao tin|tin bao)\b"
+        r"|\b(?<!anh )(?<!chu )(?<!em )(?<!bac )(?<!ong )(?<!ban )(?<!thang )huy (yeu cau|loi nho|cau cuu|bao tin|tin bao)\b"
         r"|\bquay (dau|xe|ghe)( \w+){0,4} nhuong\b|\bnhuong( ghe| xe| doi)?( cho| qua)? (ca|nha|ho|nguoi|cho) khac\b"
     ),
     "da_on": re.compile(
-        r"(?<!lam )(?<!cam )(?<!doi )(?<!mang )\bon( (dinh|ca|het))? (roi|lai|ca|thoi|a|nha|nghe)\b"
+        r"\b(?<!lam )(?<!cam )(?<!doi )(?<!mang )on( (dinh|ca|het))? (roi|lai|ca|thoi|a|nha|nghe)\b"
         r"|\b(ba|ong|me|ma|be|chau|cu|no|bon em|tui em) on\b(?!( \w+)? (ao|dinh))"
         r"|\b(an toan|binh an|khong sao|khoe)( ca| het| lai)? (roi|ca|het)\b|\bngu ngon\b"
     ),

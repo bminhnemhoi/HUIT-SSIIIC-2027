@@ -256,7 +256,11 @@ def sync_rain_evidence(inc: Incident, rain: RainCache, now: datetime) -> None:
     """
     commune = inc.location.commune_code
     readings = [r for req in inc.requests if (r := rain.over_threshold(commune, req.received_at))]
-    wanted = [_rain_item(rain, commune, r, now) for r in sorted(set(readings), key=lambda r: r.start)]
+    place = (
+        inc.location.commune_name or f"xã {commune}"
+    )  # người trực đọc tên; mã chỉ đứng thay khi chưa có tên
+    place = place[:1].lower() + place[1:]
+    wanted = [_rain_item(rain, place, r, now) for r in sorted(set(readings), key=lambda r: r.start)]
     valid = {w.detail for w in wanted}
     held = False
     kept: list[EvidenceItem] = []
@@ -272,19 +276,20 @@ def sync_rain_evidence(inc: Incident, rain: RainCache, now: datetime) -> None:
     inc.evidence = kept
 
 
-def _rain_item(rain: RainCache, commune: str | None, reading: RainReading, now: datetime) -> EvidenceItem:
+def _rain_item(rain: RainCache, place: str, reading: RainReading, now: datetime) -> EvidenceItem:
     """Lượng mưa là số của cả xã, nên vị trí chỉ chính xác tới xã vẫn tính. Số dựng thì chỉ ghi, không tính (AG8)."""
     start, end, cached = (t.astimezone(VN_TZ) for t in (reading.start, reading.end, rain.cached_at))
+    mm, threshold = (f"{v:g}".replace(".", ",") for v in (reading.mm, rain.threshold_mm))
     detail = (
-        f"Mưa {reading.mm:g} mm ở xã {commune} từ {start:%H:%M %d/%m} đến {end:%H:%M %d/%m} (giờ Việt Nam),"
-        f" vượt ngưỡng {rain.threshold_mm:g} mm. {rain.attribution} ({rain.licence})"
+        f"Mưa {mm} mm ở {place} từ {start:%H:%M %d/%m} đến {end:%H:%M %d/%m} (giờ Việt Nam),"
+        f" vượt ngưỡng {threshold} mm. {rain.attribution} ({rain.licence})"
     )
     if rain.synthetic:
         detail = f"{ILLUSTRATIVE_RAIN_VI}: {detail}. Không tính vào độ tin cậy."
     return EvidenceItem(
         type=EvidenceType.MUA,
         detail=detail,
-        source=f"bản lưu mưa, {rain.provider}, lưu {cached:%d/%m/%Y %H:%M} [xã {commune}]",
+        source=f"bản lưu mưa, {rain.provider}, lưu {cached:%d/%m/%Y %H:%M} [{place}]",
         at=now,
         weight=0.0 if rain.synthetic else W_HAZARD,
         illustrative=rain.synthetic,
@@ -348,7 +353,8 @@ def flood_image_note(inc: Incident, flood: FloodLayer) -> str | None:
         return "Không có ảnh vệ tinh ở vị trí này. Chưa biết ở đây có ngập hay không."
     shot = f"Ảnh vệ tinh lúc {taken.astimezone(VN_TZ):%H:%M ngày %d/%m/%Y}"
     if inc.requests and all(abs(r.received_at - taken) > flood.max_gap for r in inc.requests):
-        return f"{shot} chụp cách tin này quá {flood.max_gap / timedelta(hours=1):g} giờ nên không dùng. Chưa biết ở đây có ngập hay không."
+        gap = f"{flood.max_gap / timedelta(hours=1):g}".replace(".", ",")
+        return f"{shot} chụp cách tin này quá {gap} giờ nên không dùng. Chưa biết ở đây có ngập hay không."
     here = "ở vị trí này" if is_precise(loc, PRECISE_MAX_M) else "quanh vị trí gần đúng này"
     return f"{shot} không thấy nước {here}. Ảnh loại này hay sót nước trong khu nhà và dưới tán cây, nên vẫn có thể đang ngập."
 

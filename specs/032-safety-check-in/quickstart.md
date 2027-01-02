@@ -19,7 +19,7 @@ uv run pyright src                        # phải 0 lỗi
 
 Mong đợi sau khi xong các việc GĐ1:
 
-- 23 kiểm thử backend trong ma trận AC → kiểm thử của tasks.md xanh; `web/e2e/checkin.spec.ts` xanh khi API chạy.
+- 23 kiểm thử backend trong ma trận AC → kiểm thử của tasks.md xanh; `web/e2e/checkin-live.spec.ts` xanh khi API chạy.
 - Kiểm thử đã có vẫn xanh: `tests/policy/test_pol_002_citizen_template.py`,
   `tests/test_center_flow.py::test_tick_raises_p1_alert_and_keeps_a_relative_reported_p1_queued`, `tests/test_replay.py::test_s1_scenario_safety_bar`.
 

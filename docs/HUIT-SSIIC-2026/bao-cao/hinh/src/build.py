@@ -1,7 +1,7 @@
 """Dựng mọi hình Graphviz của báo cáo: sinh .dot (từ script h*_*.py nếu có), xuất PNG 200 dpi, ghi dpi vào tệp.
 
 Chạy trong thư mục này: python build.py [tên ...]   (không đối số: dựng tất cả).
-Cần Graphviz 14 (dot, neato) trên PATH và Pillow. Hình 2.3 đọc bảng ALLOWED của backend (biến HUIT_FIX).
+Cần Graphviz (lệnh dot) trên PATH và Pillow. Hình 2.3 đọc bảng ALLOWED của backend trong chính cây mã này.
 Khi đã chốt tên sản phẩm: đặt biến môi trường TEN_SAN_PHAM="Tên" rồi chạy lại để thay {{TEN_SAN_PHAM}} trong hình.
 """
 
@@ -49,7 +49,8 @@ def build(name: str) -> None:
             dot_path.read_text(encoding="utf-8").replace(TOKEN, product), encoding="utf-8", newline="\n"
         )
     png = OUT / f"{name}.png"
-    args = [engine, "-n2"] if engine == "neato" else [engine]
+    # "dot -Kneato" là cùng một bộ dựng với lệnh neato; có bản Graphviz cho Windows chỉ kèm lệnh dot
+    args = ["dot", "-Kneato", "-n2"] if engine == "neato" else [engine]
     res = subprocess.run(
         [*args, "-Tpng", "-Gdpi=200", str(render_src), "-o", str(png)], capture_output=True, encoding="utf-8"
     )

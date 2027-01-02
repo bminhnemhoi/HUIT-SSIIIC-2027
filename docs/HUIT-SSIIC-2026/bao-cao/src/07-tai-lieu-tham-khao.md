@@ -96,7 +96,7 @@
 
 [48] Protomaps, PMTiles: Getting started, https://docs.protomaps.com/guide/getting-started, truy cập ngày 09/12/2026.
 
-[49] Ollama, Thư viện mô hình gemma4, https://ollama.com/library/gemma4, truy cập ngày 09/12/2026.
+[49] Ollama, Thư viện mô hình qwen3, https://ollama.com/library/qwen3, truy cập ngày 02/01/2027.
 
 [50] LangChain, LangGraph documentation: Interrupts, https://docs.langchain.com/oss/python/langgraph/interrupts, truy cập ngày 09/12/2026.
 
@@ -117,3 +117,7 @@
 [58] Zalo Solutions, Bảng giá Zalo Official Account, https://zalo.solutions/oa/pricing, truy cập ngày 09/12/2026.
 
 [59] Báo VietnamPlus, “TP. Hồ Chí Minh dự kiến chi gần 664 tỷ đồng cho phòng, chống thiên tai”†, 18/06/2026, https://www.vietnamplus.vn/tp-ho-chi-minh-du-kien-chi-gan-664-ty-dong-cho-phong-chong-thien-tai-post1117180.vnp, truy cập ngày 09/12/2026.
+
+[60] Copernicus Emergency Management Service, “Activation EMSR848”, vùng AOI17 (© Liên minh châu Âu, 2025), https://mapping.emergency.copernicus.eu/activations/EMSR848/, truy cập ngày 31/12/2026. Nhóm đã cắt và đơn giản hóa dữ liệu.
+
+[61] Open-Meteo, “Historical Weather API”, Weather data by Open-Meteo.com (CC BY 4.0), https://open-meteo.com/en/docs/historical-weather-api, truy cập ngày 02/01/2027. Nhóm đã cộng thành từng 6 giờ.
