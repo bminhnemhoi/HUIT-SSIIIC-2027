@@ -186,10 +186,18 @@ export const DeskMap3D = memo(function DeskMap3D(props: DeskMap3DProps) {
         el.type = "button";
         el.className = "desk-pin";
         el.dataset.level = g.key;
+        el.dataset.exact = String(g.exact);
         el.dataset.selected = String(g.ids[0] === selectedId);
         if (g.ids.some((id) => fresh.has(id))) el.dataset.fresh = "true";
-        el.setAttribute("aria-label", many ? `${g.ids.length} sự vụ gần ${g.label}, cao nhất ${levelVi(g.key)}. Bấm để phóng gần` : `${g.label}, ${levelVi(g.key)}`);
+        el.setAttribute("aria-label", many ? `${g.ids.length} sự vụ gần ${g.label}, cao nhất ${levelVi(g.key)}. Bấm để phóng gần` : `${g.label}, ${levelVi(g.key)}${g.exact ? "" : ", chưa rõ nhà nào"}`);
         el.innerHTML = `<span class="desk-pin-head"><svg viewBox="0 0 12 12" width="14" height="14" aria-hidden="true">${GLYPH[g.key]}</svg>${many ? `<b>${g.ids.length}</b>` : g.key === "P1" ? "<b>P1</b>" : ""}</span>`;
+        // Chưa biết đúng chỗ thì dấu không có chân: chân ghim sẽ chỉ vào một mảnh đất không liên quan gì tới tin.
+        if (!g.exact) {
+          const note = document.createElement("span");
+          note.className = "desk-pin-note";
+          note.textContent = `${g.label}, chưa rõ nhà`;
+          el.append(note);
+        }
         el.addEventListener("click", (ev) => {
           if (live.current.pinMode) return;
           ev.stopPropagation();
@@ -200,7 +208,7 @@ export const DeskMap3D = memo(function DeskMap3D(props: DeskMap3DProps) {
         el.addEventListener("mouseenter", () => live.current.onHover(g.ids[0]));
         el.addEventListener("mouseleave", () => live.current.onHover(null));
         g.ids.forEach((id) => els.current.set(id, el));
-        return new Ctor({ element: el, anchor: "bottom" }).setLngLat(g.at).addTo(map);
+        return new Ctor({ element: el, anchor: g.exact ? "bottom" : "center" }).setLngLat(g.at).addTo(map);
       });
     };
     draw();

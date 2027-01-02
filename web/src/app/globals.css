@@ -564,6 +564,9 @@ html[data-trinh-chieu] .canh-chieu { left: 0; }
   transform-origin: 50% 100%;
 }
 .desk-pin::after { content: ""; width: 2px; height: 14px; background: var(--ink); }
+.desk-pin[data-exact="false"]::after { content: none; }
+.desk-pin[data-exact="false"] .desk-pin-head { border-style: dashed; }
+.desk-pin-note { margin-top: 4px; padding: 2px 8px; border-radius: 4px; background: var(--panel); color: var(--ink); font-size: 12px; font-weight: 600; line-height: 1.4; white-space: nowrap; }
 .desk-pin[data-level="P1"] .desk-pin-head { border-color: var(--p1); }
 .desk-pin[data-level="closed"] { opacity: 0.6; }
 .desk-pin[data-hover="true"] .desk-pin-head { transform: scale(1.1); }
