@@ -55,3 +55,18 @@ Chép số đo vào bảng dưới. Ít người thì ghi đúng là ít ngườ
 
 **Giới hạn phải nói kèm số đo:** người thử là bạn bè của nhóm, không phải cán bộ trực xã; mỗi người chỉ gặp 2 gợi ý sai, và
 cả hai đều sai theo hướng báo nặng hơn thật. Buổi này không đo SC-006 (bấm dừng tự động hóa trong 10 phút).
+
+## 6. Góp ý ngày 02/01/2027
+
+Góp ý của 4 người nhà, do Tiến hỏi và ghi lại. Đây là nhận xét về giao diện, không phải số đo.
+
+- **Người 1:** bấm "Giữ mức của tôi" thì hiện ô lý do và nút mờ đi, tưởng bấm nhầm nên bấm lại mấy lần. Chọn P3 mà thẻ
+  phía trên vẫn ghi P1, tưởng chưa chọn được. Khó phân biệt "khẩn" với "cần hỗ trợ". Không theo máy lần nào.
+- **Người 2:** lúc đầu không biết bấm đâu để mở tin. Phân vân giữa hai nút chốt. Chữ dưới P1, P2, P3 hơi nhỏ. Không hiểu
+  "đánh giá độc lập" và "chưa đo". Theo máy một lần vì sợ bỏ sót người chết.
+- **Người 3:** nút không ăn ở lần bấm đầu, tưởng rớt mạng. Không rõ "Theo máy" là máy chốt thay hay mình vẫn chịu trách
+  nhiệm; nút này lại đậm hơn nên dễ bấm theo. Không theo máy lần nào.
+- **Người 4:** ngại gõ lý do nên theo máy cả hai lần, dù thấy hơi ngờ.
+
+**Giới hạn:** chưa có số đo dùng được cho SC-004, SC-005, SC-007. Thời gian máy ghi trong buổi này không đủ tin cậy: khoảng
+cách giữa các lượt quá ngắn so với việc đổi người và mở phiên mới. Bảng ở mục 5 để trống và T054 chưa đóng.
