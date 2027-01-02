@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { blockExternal } from "./fixtures/console";
 import { postMessage } from "./helpers";
 
@@ -110,5 +110,79 @@ test.describe("Đánh giá độc lập (F13 GĐ1)", () => {
     // Dòng độ chính xác nền: máy chủ không có tệp đo nên ghi "chưa đo", không hiện con số (AC-F13-20).
     await expect(sheet.getByText("Độ chính xác nền trên tập đánh giá")).toBeVisible();
     await expect(sheet.getByText("chưa đo")).toBeVisible();
+  });
+
+  /**
+   * Bật chế độ, gửi tin P1, mở phiếu bằng vai cán bộ trực rồi chọn P2: máy đề xuất P1 nên hai bên khác nhau. Mỗi ca
+   * một xã: trùng xã với ca trước thì tin bị gộp vào sự vụ đã đánh giá rồi.
+   */
+  async function disagree(page: Page, request: APIRequestContext, text: string) {
+    const on = await request.post(`${API}/api/blind-assessment/mode`, {
+      headers: CHI_HUY,
+      data: { on: true, reason: "Kiểm thử trình duyệt: bật đánh giá độc lập" },
+    });
+    expect(on.ok(), `Bật chế độ thất bại: ${on.status()} ${await on.text()}`).toBeTruthy();
+    const { incident_id } = await postMessage(request, { text }, { api: API });
+    const sheet = await openIncidentAs(page, incident_id, "truc_xa", "truc-xa-demo");
+    await expect(sheet.getByText("Khẩn, cần giúp trong vài giờ")).toBeVisible();
+    await sheet.getByRole("button", { name: "P2" }).click();
+    return { sheet, id: incident_id, panel: sheet.getByRole("region", { name: "Đánh giá độc lập" }) };
+  }
+
+  const read = async (request: APIRequestContext, id: string) =>
+    (await (await request.get(`${API}/api/incidents/${id}`, { headers: TRUC_XA })).json()) as {
+      priority: string;
+      blind: { final: string | null } | null;
+    };
+
+  // Góp ý của bốn người thử ngày 02/01/2027 (specs/013-human-review-override/huong-dan-thu-nguoi-that.md, mục 6).
+  test("bat dong: giu muc cua minh, thieu ly do thi noi ro va khong gui", async ({ page, request }) => {
+    const { sheet, id, panel } = await disagree(page, request, "Nước lên tới cổ rồi, nhà tôi 3 người, xã Sơn Thành");
+    const posts: string[] = [];
+    page.on("request", (r) => {
+      if (r.method() === "POST" && r.url().endsWith("/blind-assessment/final")) posts.push(r.url());
+    });
+
+    // Huy hiệu trên đầu phiếu vẫn là mức đang có hiệu lực (P1), nên phải nói đó chưa phải mức đã chốt.
+    await expect(sheet.getByText("mức của máy, chưa chốt")).toBeVisible();
+    await expect(panel.getByText("bạn vẫn là người chốt")).toBeVisible();
+
+    // Ô lý do có sẵn, không đợi bấm một lần; hai nút nặng ngang nhau và đều bấm được.
+    const reason = panel.getByLabel(/^Lý do giữ mức P2/);
+    await expect(reason).toBeVisible();
+    const keep = panel.getByRole("button", { name: "Giữ mức của tôi (P2)" });
+    const follow = panel.getByRole("button", { name: "Theo máy (P1)" });
+    await expect(keep).toBeEnabled();
+    const look = (el: Element) => {
+      const s = getComputedStyle(el);
+      return [s.backgroundColor, s.color, s.borderColor, s.fontWeight].join("|");
+    };
+    expect(await keep.evaluate(look)).toBe(await follow.evaluate(look));
+
+    // Bấm khi chưa có lý do: báo thiếu gì, con trỏ vào ô, không gửi gì.
+    await keep.click();
+    await expect(panel.getByRole("alert")).toHaveText("Chưa chốt: ghi hoặc chọn một lý do rồi bấm lại.");
+    await expect(reason).toBeFocused();
+    expect(posts).toEqual([]);
+    expect((await read(request, id)).blind?.final).toBeNull();
+
+    // Lý do gợi sẵn chỉ điền vào ô; vẫn phải bấm giữ mức.
+    await panel.getByRole("button", { name: "Tin cũ hoặc đã xong" }).click();
+    await expect(reason).toHaveValue("Tin cũ hoặc đã xong");
+    await expect(panel.getByRole("alert")).toHaveCount(0);
+    expect(posts).toEqual([]);
+    await keep.click();
+    await expect(page.getByText("Đã chốt mức cuối: P2")).toBeVisible();
+    await expect(panel).toHaveCount(0);
+    const after = await read(request, id);
+    expect([after.priority, after.blind?.final]).toEqual(["P2", "P2"]);
+  });
+
+  test("bat dong: theo may thi khong can ly do", async ({ page, request }) => {
+    const { id, panel } = await disagree(page, request, "Nước lên tới cổ rồi, nhà tôi 5 người, xã Hòa Mỹ");
+    await panel.getByRole("button", { name: "Theo máy (P1)" }).click();
+    await expect(page.getByText("Đã chốt mức cuối: P1")).toBeVisible();
+    const after = await read(request, id);
+    expect([after.priority, after.blind?.final]).toEqual(["P1", "P1"]);
   });
 });

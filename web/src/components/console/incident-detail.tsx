@@ -171,6 +171,13 @@ function DetailBody({
   const tab = isInfoTab(part) ? part : null;
   // F13 T030: đang chờ người trực đánh giá độc lập: không lộ hay gợi mức của máy (máy chủ đã che dữ liệu).
   const blindPending = d.blind_pending === true;
+  // Đã chọn mức mà chưa chốt: huy hiệu vẫn là mức đang có hiệu lực, nên phải nói rõ đó chưa phải mức người xem chọn.
+  const blindOpenVi =
+    d.blind && d.blind.final === null
+      ? d.priority === d.blind.system_proposal
+        ? "mức của máy, chưa chốt"
+        : "bạn chưa chốt mức"
+      : null;
   const counts: Record<InfoTab, number | null> = {
     "ly-do": null,
     "bang-chung": d.evidence.length + d.requests.length,
@@ -222,7 +229,7 @@ function DetailBody({
           ) : (
             <PriorityBadge priority={d.priority} />
           )}
-          <span className="truncate">{STATE_VI[d.state]}</span>
+          <span className="truncate">{blindOpenVi ?? STATE_VI[d.state]}</span>
           {d.simulated && <SimulatedLabel className="shrink-0" />}
           {sources.length > 0 && <SourceLabels sources={sources} />}
           <span className={cn("ml-auto shrink-0 tabular", !closed && !blindPending && d.priority === "P1" && "text-p1-ink")}>
