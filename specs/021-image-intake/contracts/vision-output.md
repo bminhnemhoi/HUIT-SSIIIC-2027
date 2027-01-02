@@ -35,24 +35,55 @@ def describe_image(
   "model": "gemma4:e4b",
   "messages": [
     { "role": "system", "content": "<VISION_SYSTEM_PROMPT>" },
-    { "role": "user", "content": "Mô tả ảnh theo lược đồ.", "images": ["<base64 của ảnh đã xóa EXIF, cạnh dài ≤ 1024 px>"] }
+    { "role": "user", "content": "Mô tả ảnh theo lược đồ.", "images": ["<toàn cảnh, base64, đã xóa EXIF, cạnh dài ≤ 1024 px>", "<bốn phần phóng to>"] }
   ],
-  "format": "<VisionFields.model_json_schema()>",
+  "format": "<WATER_SCHEMA, rồi VISION_SCHEMA>",
   "stream": false,
   "think": false,
+  "keep_alive": "30m",
   "options": { "temperature": 0 }
 }
 ```
 
 - Ảnh được thu nhỏ để cạnh dài ≤ 1024 px `[Mục tiêu]` trước khi gửi, để giảm thời gian và bộ nhớ. Ảnh lưu trong kho
   giữ cỡ gốc.
+- Gửi kèm bốn phần phóng to cắt từ ảnh gốc (`views`, 02/01/2027). Ollama ép mỗi ảnh còn khoảng 280 ô nhìn, nên người ngồi
+  trên mái ở xa chỉ còn vài ô (research.md R-01). Lượt hỏi mực nước dùng các phần chồng nhau một dải (55% mỗi chiều) để cửa giữa
+  ảnh không bị cắt đôi; lượt đếm người dùng các phần không chồng nhau (50%) để không đếm một người hai lần.
+- Trước mỗi ảnh, máy khách gọi `POST {ollama_url}/api/generate` chỉ có tên mô hình, để Ollama nạp mô hình rồi mới tính giờ
+  (02/01/2027). Bên gọi bỏ giữa lúc nạp thì Ollama hủy việc nạp; nếu lần nạp nằm trong 60 giây của một ảnh, cả ba lần thử có
+  thể cùng hỏng. Việc nạp có giới hạn riêng 180 giây `[Mục tiêu]`.
 - Thời gian chờ là `settings.vision_timeout_s` (60 giây `[Mục tiêu]`). Quá thời gian thì coi là một lần hỏng.
+- Mỗi ảnh hỏi hai lượt `/api/chat`, mỗi lượt năm ảnh (02/01/2027): `WATER_SCHEMA` cho mực nước, rồi `VISION_SCHEMA` cho người,
+  thuyền, hư hại và dấu hiệu đăng lại. Cả hai lượt nằm chung trong một thời gian chờ. Một lượt hỏng thì cả lần mô tả hỏng.
+- Ảnh gần như một màu (độ lệch chuẩn mức xám dưới 8 `[Mục tiêu]`) không được gửi cho mô hình: lý do là "ảnh quá tối hoặc không có
+  chi tiết", ảnh vào "Cần người xem". Trước đó mô hình đọc một ảnh đen kịt thành "đất khô, không có ai".
+- **Lược đồ gửi mô hình khác `VisionFields`** (02/01/2027). `read_answer` ghép hai câu trả lời, đổi về `VisionFields` rồi mới qua
+  validator. Lý do và số đo ở research.md R-01:
+  - nhãn là tiếng Việt có dấu ("có", "không", "không rõ"), không phải mã không dấu;
+  - mọi trường bắt buộc: thiếu trường, thừa trường hay nhãn lạ là "đầu ra sai cấu trúc", không điền thay;
+  - `people_on_roof` là số người; `on_roof` do mã suy ra. Trên mái nhiều hơn tổng số người thấy được là "đầu ra mâu thuẫn";
+  - không hỏi bậc mực nước. Mô hình trả lời năm câu có/không về vật mốc, hàm `water_level` suy ra bậc:
+
+  | Thấy nhà | Đất ngập | Thấy tường trên mặt nước | Thấy chân cửa | Bệ cửa sổ trên mặt nước | `water_level` |
+  |---|---|---|---|---|---|
+  | không | không | – | – | – | `khong_thay_nuoc` |
+  | không | có | – | – | – | `khong_ro` |
+  | có | không | có | – | – | `khong_thay_nuoc` |
+  | có | không | không | – | – | `khong_ro` (tự mâu thuẫn) |
+  | có | có | không | – | – | `ngap_toi_mai` |
+  | có | có | có | có | – | `duoi_dau_goi` |
+  | có | có | có | không | có | `ngang_hong` |
+  | có | có | có | không | không | `ngang_nguc_tro_len` |
+
+  Có người trên mái thì coi là thấy nhà, dù mô hình đáp "không". Ảnh tối tới mức không đếm được người thì mực nước cũng là
+  `khong_ro`.
 - `VISION_SYSTEM_PROMPT` (tiếng Việt) yêu cầu:
   - chỉ tả cái nhìn thấy;
   - không đoán địa điểm;
   - không đọc to biển số hay số điện thoại;
-  - trường không nhìn rõ thì ghi `khong_ro`;
-  - đếm người chỉ khi thấy rõ;
+  - ảnh tối, mờ hoặc bị che thì chọn "không rõ";
+  - đếm số người, không đếm một người hai lần; ảnh quá tối hoặc quá mờ thì để rỗng;
   - ghi dấu hiệu chụp màn hình, chữ chèn.
   Câu lệnh có `VISION_PROMPT_VERSION`; đổi câu lệnh thì tăng phiên bản.
 

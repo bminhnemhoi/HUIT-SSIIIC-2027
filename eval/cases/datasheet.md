@@ -104,14 +104,14 @@ Tài liệu mô tả từng tệp YAML trong `eval/cases/` theo yêu cầu gói 
 ## `image.yaml`
 
 - **Mục đích**: Ca mô tả ảnh bằng mô hình đọc ảnh cục bộ (F21, `T016`): mức nước, có người trên mái hay không, số người. Chạy trong `eval/promptfooconfig.yaml`, chấm bằng `grade_image` của `eval/grade.py`. Không có mô hình hoặc chưa có tệp ảnh thì ca được bỏ qua kèm lý do.
-- **Nguồn và mẫu hình**: 2 ca. Ca `mai-nha-khong-nguoi` dùng hình vẽ của kịch bản S5. Ca `mo-ta-anh-mai-nha` theo `specs/021-image-intake/contracts/vision-output.md`, chờ ảnh của bộ phát triển (F21 `T005`).
-- **Cách sinh**: Viết tay có hỗ trợ AI (Claude Code), đã khai trong `docs/KHAI-BAO-SU-DUNG-AI.md`. Hình vẽ bằng mã trong `data/tools/build_s5.py`.
+- **Nguồn và mẫu hình**: 2 ca. Ca `mai-nha-khong-nguoi` dùng hình vẽ của kịch bản S5. Ca `mo-ta-anh-mai-nha` theo `specs/021-image-intake/contracts/vision-output.md`, dùng hình vẽ `data/media/dev/mai-nha-hai-nguoi.png`.
+- **Cách sinh**: Viết tay có hỗ trợ AI (Claude Code), đã khai trong `docs/KHAI-BAO-SU-DUNG-AI.md`. Hình vẽ bằng mã trong `data/tools/build_s5.py` và `data/tools/build_media_dev.py`.
 - **Tổng hợp hay thật**: 100% dữ liệu tổng hợp; hình vẽ, không phải ảnh chụp.
-- **Quy ước dữ liệu cá nhân**: Không có số điện thoại, không có tên người, hình không có người.
+- **Quy ước dữ liệu cá nhân**: Không có số điện thoại, không có tên người, không có người thật: hai người trên mái là hình vẽ.
 - **Trạng thái rà nhãn**: Kỳ vọng do tác giả ca đặt; chưa rà độc lập hai người.
 - **Vai trò trong đánh giá**: **`phat-trien`** (khai trong `eval/cases/manifest.yaml`). Không dùng làm số giữ riêng.
 - **Giấy phép**: CC BY 4.0.
-- **Giới hạn**: Chưa chạy với mô hình đọc ảnh nào. Hai ca không đo được chất lượng mô tả ảnh; việc đo là của `eval/image_eval.py`.
+- **Giới hạn**: Chạy lần đầu với mô hình thật ngày 02/01/2027: `gemma4:e4b`, cả hai ca đạt. Hai ca không đo được chất lượng mô tả ảnh; việc đo là của `eval/image_eval.py`.
 
 ---
 

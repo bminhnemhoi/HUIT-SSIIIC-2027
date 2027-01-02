@@ -16,8 +16,16 @@ import pytest
 from PIL import Image, ImageDraw
 
 from cuunan.domain.enums import Channel, EvidenceType, Hazard, ResultSource
-from cuunan.extraction.image_models import ImageFlagKind, TriState, VisionFields, WaterLevel
-from cuunan.extraction.vision import FakeVisionClient, OllamaVisionClient, VisionError
+from cuunan.extraction.image_models import ImageFlagKind, RepostSign, TriState, VisionFields, WaterLevel
+from cuunan.extraction.vision import (
+    SIGN_LABELS,
+    WATER_QUESTIONS,
+    WATER_SCHEMA,
+    YES_NO_LABELS,
+    FakeVisionClient,
+    OllamaVisionClient,
+    VisionError,
+)
 from cuunan.service import CommandCenter
 from cuunan.service.images import ImageUpload
 
@@ -51,6 +59,35 @@ def roof(**kw) -> VisionFields:
         "confidence": 0.85,
     }
     return VisionFields(**(base | kw))
+
+
+# Câu trả lời năm câu hỏi vật mốc cho từng bậc mực nước, theo thứ tự của ``WATER_QUESTIONS``
+WATER_ANSWERS = {
+    WaterLevel.KHONG_THAY_NUOC: "có không có có có",
+    WaterLevel.DUOI_DAU_GOI: "có có có có có",
+    WaterLevel.NGANG_HONG: "có có có không có",
+    WaterLevel.NGANG_NGUC_TRO_LEN: "có có có không không",
+    WaterLevel.NGAP_TOI_MAI: "có có không không không",
+    WaterLevel.KHONG_RO: "không có không không không",
+}
+
+
+def as_answer(fields: VisionFields, **kw) -> dict:
+    """Câu trả lời thô của mô hình mà hệ thống phải đọc ra đúng ``fields``."""
+
+    def label(labels: dict, value):
+        return next(k for k, v in labels.items() if v is value)
+
+    return {
+        "scene_vi": fields.scene_vi,
+        **dict(zip(WATER_QUESTIONS, WATER_ANSWERS[fields.water_level].split(), strict=True)),
+        "people_visible": fields.people_visible,
+        "people_on_roof": fields.people_visible if fields.on_roof is TriState.CO else 0,
+        "boat_visible": label(YES_NO_LABELS, fields.boat_visible),
+        "structural_damage": label(YES_NO_LABELS, fields.structural_damage),
+        "repost_signs": [label(SIGN_LABELS, s) for s in fields.repost_signs],
+        "confidence": fields.confidence,
+    } | kw
 
 
 @pytest.fixture
@@ -300,19 +337,25 @@ def test_raw_broken_json_three_times_records_no_observation(img_settings, clock,
     """AC-F21-06 với chữ thô mô hình trả về, qua đúng máy khách cục bộ: chữ thường, JSON tự mâu thuẫn, rồi JSON cụt.
 
     Câu trả lời thứ tư hợp lệ không bao giờ được hỏi tới: tối đa hai lần thử lại."""
-    contradictory = roof().model_dump(mode="json") | {"people_visible": 0}
     answers = [
         "Xin lỗi, tôi không đọc được ảnh này.",
-        json.dumps(contradictory),
-        '{"water_level": "ngap_toi_mai", "people_visible": 2, "on_',
-        roof().model_dump_json(),
+        json.dumps(as_answer(roof(), people_visible=0)),
+        '{"scene_vi": "Mái nhà giữa nước.", "building_visible": "có", "people_on_',
+        json.dumps(as_answer(roof())),
     ]
     asked: list[str] = []
+    water = json.dumps(
+        dict(zip(WATER_QUESTIONS, WATER_ANSWERS[WaterLevel.NGAP_TOI_MAI].split(), strict=True))
+    )
 
     def answer(url, json=None, timeout=None):
-        del json, timeout
-        asked.append(url)
-        body = {"message": {"content": answers[len(asked) - 1]}}
+        del timeout
+        body = {}
+        if json.get("format") == WATER_SCHEMA:  # lượt hỏi mực nước luôn trả lời đúng
+            body = {"message": {"content": water}}
+        elif url.endswith("/api/chat"):  # lời gọi /api/generate chỉ để nạp mô hình
+            asked.append(url)
+            body = {"message": {"content": answers[len(asked) - 1]}}
         return httpx.Response(200, json=body, request=httpx.Request("POST", url))
 
     monkeypatch.setattr(httpx, "post", answer)
@@ -407,6 +450,36 @@ def test_same_file_twice_in_incident_adds_no_evidence(img_settings, clock):
     photos = [e for e in center.incident(r1.incident_id).evidence if e.type == EvidenceType.ANH]
     assert len(photos) == 1
     assert client.calls == 1
+
+
+def screenshot_b64() -> str:
+    """Ảnh chụp màn hình: ảnh gốc nằm giữa một trang nền trắng."""
+    photo = Image.open(io.BytesIO(base64.b64decode(jpeg_b64(7))))
+    page = Image.new("RGB", (640, 1000), (255, 255, 255))
+    page.paste(photo, (0, 200))
+    out = io.BytesIO()
+    page.save(out, "JPEG", quality=80)
+    return base64.b64encode(out.getvalue()).decode("ascii")
+
+
+@pytest.mark.parametrize("answer", ["missed", "seen", "no_model"])
+def test_a_screenshot_is_flagged_even_when_the_model_misses_it(img_settings, clock, answer):
+    """AC-F21-08: khung chụp màn hình do luật nhận ra; mô hình đã nói dấu hiệu rồi thì không gắn hai cờ cùng ý."""
+    signs = [RepostSign.KHUNG_CHUP_MAN_HINH] if answer == "seen" else []
+    center = (
+        CommandCenter(img_settings, use_configured_client=False, clock=clock)
+        if answer == "no_model"
+        else make(img_settings, clock, [roof(repost_signs=signs)])[0]
+    )
+    r = center.ingest(AC_F21_04, Channel.ZALO, images=[ImageUpload("image/jpeg", screenshot_b64())])
+    (flag,) = [
+        f for f in center.images.flags(incident_id=r.incident_id) if f.kind is ImageFlagKind.CO_THE_DANG_LAI
+    ]
+    assert (flag.origin is ResultSource.RULES) == (answer != "seen")
+    assert "chụp màn hình" in flag.reason_vi.lower()
+    plain = CommandCenter(img_settings, use_configured_client=False, clock=clock)
+    text_only = plain.incident(plain.ingest(AC_F21_04, Channel.ZALO).incident_id)
+    assert snapshot(center, r.incident_id)[:3] == snapshot(plain, text_only.incident_id)[:3]
 
 
 def test_too_many_images_rejected(img_settings, clock):

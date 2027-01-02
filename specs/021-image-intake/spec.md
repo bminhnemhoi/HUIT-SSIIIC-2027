@@ -467,7 +467,8 @@ báo cáo. Bảng dưới nêu các hành động gần với ảnh và ai làm.
 ## Hiện trạng (đối chiếu mã ngày 10/12/2026, commit f79e2cc)
 
 Các dòng ghi "cập nhật 24/12" được đối chiếu lại ngày 24/12/2026 trên nhánh `feat/f21-danh-gia-anh`, bằng cách chạy đúng
-kiểm thử được trích (Claude, Minh chưa rà). Đoạn dưới đây và mục "Ghi chú đối chiếu" là kết quả của lần đầu, 10/12/2026.
+kiểm thử được trích (Claude, Minh chưa rà). Các dòng ghi 02/01/2027 được đối chiếu ở commit `3e1576cd`, sau khi chạy
+`quickstart.md` bước 1, 2, 3, 5 với mô hình đọc ảnh thật (T043; Claude, Hiếu Ngô chưa rà). Đoạn dưới đây và mục "Ghi chú đối chiếu" là kết quả của lần đầu, 10/12/2026.
 
 Đối chiếu bằng cách đọc mã và kiểm thử ở commit trên; máy thiếu bộ nhớ nên chưa chạy lại bộ kiểm thử. Chưa có bước nào
 xử lý ảnh: tìm các từ khóa về băm ảnh, mô tả ảnh, đọc ảnh trong `backend/src` và `backend/tests` không ra kết quả.
@@ -476,12 +477,12 @@ xử lý ảnh: tìm các từ khóa về băm ảnh, mô tả ảnh, đọc ả
 |---|---|---|---|
 | AC-F21-01 | Đạt | `backend/tests/test_image_intake.py::test_image_evidence_created_and_verification_unchanged` (cập nhật 24/12) | — |
 | AC-F21-02 | Đạt | `backend/tests/test_image_checks.py::test_repost_older_than_24h_flagged_and_kept_in_queue` | — |
-| AC-F21-03 | Một phần | `backend/tests/test_image_offline.py::test_image_described_by_local_model_with_network_blocked` (cập nhật 24/12: chặn mọi mạng ngoài máy, ảnh vẫn được mô tả; mô hình trong kiểm thử là máy chủ giả ở 127.0.0.1) | T003: chạy và đo với mô hình đọc ảnh thật |
-| AC-F21-04 | Một phần | `backend/tests/test_image_intake.py::test_unaccented_text_with_image_same_triage_as_text_only`, `backend/tests/test_image_intake.py::test_image_evidence_created_and_verification_unchanged` (cập nhật 24/12) | T016: chạy `eval/cases/image.yaml` với mô hình đọc ảnh thật, sau khi có ảnh của T005 |
+| AC-F21-03 | Một phần | `backend/tests/test_image_offline.py::test_image_described_by_local_model_with_network_blocked` (cập nhật 24/12: chặn mọi mạng ngoài máy, ảnh vẫn được mô tả; mô hình trong kiểm thử là máy chủ giả ở 127.0.0.1; 02/01/2027: `gemma4:e4b` thật mô tả 40/40 ảnh của bộ phát triển trên laptop của Hiếu Ngô, khoảng 5 giây mỗi ảnh, research.md R-01) | T003: đo lại trên laptop demo |
+| AC-F21-04 | Đạt | `backend/tests/test_image_intake.py::test_unaccented_text_with_image_same_triage_as_text_only`, `backend/tests/test_image_intake.py::test_image_evidence_created_and_verification_unchanged`; `eval/cases/image.yaml#mo-ta-anh-mai-nha` với `gemma4:e4b` thật (02/01/2027, Claude, Hiếu Ngô chưa rà) | — |
 | AC-F21-05 | Đạt | `backend/tests/test_image_intake.py::test_image_never_changes_priority_or_state` (cập nhật 24/12) | — |
 | AC-F21-06 | Đạt | `backend/tests/test_image_intake.py::test_invalid_observation_retried_twice_then_needs_review`, `backend/tests/test_image_intake.py::test_raw_broken_json_three_times_records_no_observation` (cập nhật 24/12) | — |
 | AC-F21-07 | Đạt | Máy chủ đã đủ: `backend/tests/test_image_intake.py::test_life_signal_only_in_image_flags_top_of_review`; trên màn hình: `web/e2e/image-evidence.spec.ts` (02/01/2027, Claude, Minh chưa rà) | — |
-| AC-F21-08 | Đạt | `backend/tests/test_image_checks.py::test_s1_0062_style_reshare_image_not_rejected`, `backend/tests/test_image_placeholders.py::test_s1_media_placeholders_ignored_and_reshares_stay_in_queue`, `backend/tests/policy/test_pol_005_no_auto_reject_life.py::test_system_cannot_reject_life_case` (cập nhật 24/12) | — |
+| AC-F21-08 | Đạt | `backend/tests/test_image_checks.py::test_s1_0062_style_reshare_image_not_rejected`, `backend/tests/test_image_placeholders.py::test_s1_media_placeholders_ignored_and_reshares_stay_in_queue`, `backend/tests/policy/test_pol_005_no_auto_reject_life.py::test_system_cannot_reject_life_case` (cập nhật 24/12); `backend/tests/test_image_intake.py::test_a_screenshot_is_flagged_even_when_the_model_misses_it` (02/01/2027) | — |
 | AC-F21-09 | Đạt | `backend/tests/test_image_checks.py::test_same_image_two_hamlets_not_merged_not_extra_source`; `backend/tests/test_image_checks.py::test_forwarded_image_in_one_incident_is_not_a_second_source`; trên màn hình: `web/e2e/image-evidence.spec.ts` (02/01/2027, Claude, Minh chưa rà) | — |
 | AC-F21-10 | Đạt | `backend/tests/test_image_checks.py::test_capture_time_before_event_flagged` (cập nhật 24/12) | — |
 | AC-F21-11 | Đạt | `backend/tests/test_image_checks.py::test_image_contradicting_text_flagged` (cập nhật 24/12) | — |
@@ -490,7 +491,7 @@ xử lý ảnh: tìm các từ khóa về băm ảnh, mô tả ảnh, đọc ả
 | AC-F21-14 | Đạt | Máy chủ đã trả ảnh, bản quan sát, câu cảnh báo và cờ, trang tra cứu mã phiếu không có ảnh: `backend/tests/test_api.py::test_image_upload_and_detail_view`; trên màn hình: `web/e2e/image-evidence.spec.ts` (02/01/2027, Claude, Minh chưa rà) | — |
 | AC-F21-15 | Đạt | `backend/tests/test_api.py::test_flag_review_requires_role_and_logs_once` (cập nhật 24/12) | — |
 | AC-F21-16 | Đạt | Máy chủ đã đủ: `backend/tests/test_image_media.py::test_gps_metadata_moved_to_vault_as_suggestion`, `backend/tests/test_image_intake.py::test_place_written_in_the_image_is_only_a_hint`; trên màn hình: ca "ảnh có ghi tọa độ" `web/e2e/image-evidence.spec.ts` (02/01/2027, Claude, Minh chưa rà) | — |
-| AC-F21-17 | Một phần | `backend/tests/test_image_eval.py::test_report_has_ci_and_heldout_label` (lệnh đánh giá chạy trên hình vẽ có đáp án; chưa có số đo nào trên ảnh thật; cập nhật 24/12) | T038: tập giữ riêng; T039: bảng chạy thật |
+| AC-F21-17 | Một phần | `backend/tests/test_image_eval.py::test_report_has_ci_and_heldout_label` (lệnh đánh giá chạy trên hình vẽ có đáp án; chưa có số đo nào trên ảnh thật; cập nhật 24/12; 02/01/2027 có số trên bộ phát triển, không phải kết quả: research.md R-01) | T038: tập giữ riêng; T039: bảng chạy thật |
 | AC-F21-18 | Đạt | `backend/tests/test_replay.py::test_image_flags_never_downgrade_life_cases` (0 ca bị hạ hay bị loại vì ảnh trên kịch bản phát triển S5, mô tả ảnh viết sẵn; cập nhật 24/12) | — |
 
 Ghi chú đối chiếu:

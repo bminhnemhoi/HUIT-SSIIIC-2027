@@ -12,8 +12,9 @@ Không dùng thư viện tính toán ngoài Pillow để giữ phụ thuộc g�
 pHash cổ điển chịu được nén lại, đổi cỡ và chèn chữ, nhưng không chịu được cắt viền (cắt 10% mỗi cạnh cho khoảng cách
 khoảng 20 trên ảnh thử). Vì thế mỗi ảnh có thêm hai dấu vân tay phụ của phần giữa ảnh (90% và 80% mỗi chiều), và
 ``match_distance`` lấy khoảng cách nhỏ nhất giữa dấu chính của ảnh này với mọi dấu của ảnh kia. Dấu chính là thứ lưu
-vào ``ImageAttachment.fingerprint`` và cột ``media.phash``; dấu phụ tính lại được từ tệp. Giới hạn đã biết: cắt lệch
-một bên (ví dụ chỉ cắt 10% bên trái) vẫn có thể vượt ngưỡng.
+vào ``ImageAttachment.fingerprint`` và cột ``media.phash``; dấu phụ tính lại được từ tệp. Ảnh chụp màn hình một bài đăng
+có thêm dấu của vùng ảnh nằm giữa các dải nền trơn (``_photo_area``). Giới hạn đã biết: cắt lệch một bên (ví dụ chỉ cắt
+10% bên trái) vẫn có thể vượt ngưỡng.
 """
 
 from __future__ import annotations
@@ -28,6 +29,11 @@ from PIL import Image, ImageOps
 SIZE = 32
 LOW = 8
 CENTER_SCALES = (0.9, 0.8)
+PLAIN_SHARE = 0.55  # [Mục tiêu] hàng có từng này điểm ảnh trùng màu nền là hàng của giao diện (chữ, nút), không phải ảnh
+PLAIN_TOLERANCE = 6  # mức xám
+# [Mục tiêu] mép khung thẳng và sắc: qua mép, từng này điểm ảnh của hàng cùng lúc thôi là màu nền. Đo trên ảnh dựng:
+# 256/256 ảnh chụp màn hình đạt; 0/576 ảnh soi đèn pin, cháy sáng, thiếu sáng đạt (cao nhất 0,32).
+FRAME_EDGE = 0.5
 # So lại từng ô khi cần biết hai tệp có phải cùng một bức (đếm nguồn): dấu vân tay chỉ giữ bố cục thô, nên hai cảnh khác
 # nhau cùng "trời trên, nước dưới" cũng gần nhau. [Mục tiêu] đo trên ảnh dựng: bản sao qua ứng dụng nhắn tin lệch không
 # quá 2,3 mức xám ở ô lệch nhất, hai cảnh khác nhau lệch từ 32.
@@ -52,7 +58,56 @@ def fingerprints(data: bytes | Image.Image) -> tuple[int, ...]:
     for scale in CENTER_SCALES:
         dx, dy = round(w * (1 - scale) / 2), round(h * (1 - scale) / 2)
         out.append(_phash(img.crop((dx, dy, w - dx, h - dy))))
+    if (area := _photo_area(img)) is not None:
+        out.append(_phash(img.crop(area)))
     return tuple(out)
+
+
+def _photo_area(gray: Image.Image) -> tuple[int, int, int, int] | None:
+    """Dải hàng liền nhau dài nhất không phải nền trơn; ``None`` khi ảnh không nằm trong khung nào.
+
+    Màu nền lấy ở hàng trên cùng và dưới cùng: ảnh chụp bình thường hiếm khi có cả hai hàng đó trơn và cùng một màu."""
+    w, h = gray.size
+    px = gray.tobytes()
+    page = px[0]
+
+    def plain(y: int) -> bool:
+        row = px[y * w : (y + 1) * w]
+        return sum(abs(v - page) <= PLAIN_TOLERANCE for v in row) >= PLAIN_SHARE * w
+
+    flags = [plain(y) for y in range(h)]
+    if not (flags[0] and flags[-1]):
+        return None
+    best = start = end = 0
+    for y, is_plain in enumerate([*flags, True]):
+        if not is_plain:
+            continue
+        if y - start > best:
+            best, end = y - start, y
+        start = y + 1
+    return (0, end - best, w, end) if h * 0.2 <= best else None
+
+
+def in_plain_frame(data: bytes | Image.Image) -> bool:
+    """Ảnh nằm trong một khung nền trơn: ảnh chụp màn hình bài đăng, ảnh thêm viền.
+
+    ``_photo_area`` một mình không đủ để nói vậy: ảnh đêm soi đèn pin và ảnh cháy sáng cũng có mép trên, mép dưới trơn.
+    Ở hai loại đó màu nền loang dần vào hình; khung thật thì cả hàng đổi màu cùng lúc, ở cả hai mép."""
+    gray = _open(data)
+    if (area := _photo_area(gray)) is None:
+        return False
+    w, h = gray.size
+    px = gray.tobytes()
+    page = px[0]
+    _, top, _, bottom = area
+
+    def share(y: int) -> float:
+        return sum(abs(v - page) <= PLAIN_TOLERANCE for v in px[y * w : (y + 1) * w]) / w
+
+    # Lùi hai hàng mỗi bên vì nén JPEG và thu nhỏ làm nhòe đúng hàng ở mép
+    above = share(max(top - 2, 0)) - share(top + 2)
+    below = share(min(bottom + 1, h - 1)) - share(bottom - 3)
+    return min(above, below) >= FRAME_EDGE
 
 
 def signature(data: bytes | Image.Image) -> bytes:
@@ -84,7 +139,11 @@ def _open(data: bytes | Image.Image) -> Image.Image:
     img = data if isinstance(data, Image.Image) else Image.open(io.BytesIO(data))
     if img.format == "JPEG":
         img.draft("L", (SIZE * 8, SIZE * 8))  # giải mã JPEG ở cỡ nhỏ: dấu chỉ cần ảnh 32×32
-    return ImageOps.exif_transpose(img).convert("L")
+    gray = ImageOps.exif_transpose(img).convert("L")
+    shrink = min(gray.size) // (
+        SIZE * 8
+    )  # PNG, WebP không có bước trên: thu nhỏ để ``_photo_area`` không quét cả ảnh
+    return gray.reduce(shrink) if shrink > 1 else gray
 
 
 def _phash(gray_img: Image.Image) -> int:

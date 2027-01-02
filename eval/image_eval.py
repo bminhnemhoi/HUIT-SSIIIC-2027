@@ -38,7 +38,7 @@ from cuunan.extraction.vision import (  # noqa: E402
     describe_image,
     make_vision_client,
 )
-from cuunan.fusion.image_checks import DUPLICATE_MAX_DISTANCE  # noqa: E402
+from cuunan.fusion.image_checks import DUPLICATE_MAX_DISTANCE, life_signal  # noqa: E402
 from cuunan.fusion.image_hash import fingerprints, nearest  # noqa: E402
 from cuunan.replay.cli import _commit  # noqa: E402
 from cuunan.service import CommandCenter  # noqa: E402
@@ -118,6 +118,7 @@ def evaluate(
     hits = dict.fromkeys(FIELDS, 0)
     prints: dict[str, tuple[int, ...]] = {}
     unreadable = described = 0
+    life = {"real": 0, "flagged": 0, "both": 0}
     with tempfile.TemporaryDirectory(prefix="do-anh-") as tmp:
         settings = get_settings().model_copy(
             update={
@@ -147,13 +148,18 @@ def evaluate(
                 continue
             if client is None:
                 continue
+            want = VisionFields.model_validate(row["fields"])
+            danger = life_signal(want, life_rule_fired=False) is not None
+            life["real"] += danger
             seen, reason, _ = describe_image(att, data, client, cache, settings)
             if seen is None:
                 failures.append(_failure(name, "mô tả", reason or "không rõ lý do", "có mô tả"))
                 continue
             described += 1
             got = VisionFields.model_validate(seen.model_dump(include=set(VisionFields.model_fields)))
-            want = VisionFields.model_validate(row["fields"])
+            flagged = life_signal(got, life_rule_fired=False) is not None
+            life["flagged"] += flagged
+            life["both"] += flagged and danger
             for field in FIELDS:
                 mine, right = _plain(got, field), _plain(want, field)
                 if mine == right:
@@ -174,6 +180,12 @@ def evaluate(
         "commit": _commit(ROOT) or "không rõ",
         "measured_at": datetime.now(UTC).isoformat(timespec="minutes"),
         "fields": {f: rate(hits[f], n) for f in FIELDS} if client else {},
+        "life_flag": {
+            "recall": rate(life["both"], life["real"]),
+            "precision": rate(life["both"], life["flagged"]),
+        }
+        if client
+        else {},
         "duplicates": _duplicates(rows, prints, failures),
         "failures": failures,
     }
@@ -247,7 +259,10 @@ def render(report: dict[str, Any]) -> str:
     if report["fields"]:
         lines += ["| Trường | Đúng | Độ chính xác |", "|---|---:|---|"]
         lines += [f"| {FIELDS[f]} | {r['hits']}/{r['n']} | {_cell(r)} |" for f, r in report["fields"].items()]
-        lines += ["", "Ảnh không có mô tả hợp lệ được tính là sai ở mọi trường."]
+        for key, name in (("recall", "độ nhạy"), ("precision", "độ chính xác")):
+            r = report["life_flag"][key]
+            lines.append(f"| Cờ tính mạng IMG-L1: {name} | {r['hits']}/{r['n']} | {_cell(r)} |")
+        lines += ["", "Ảnh không có mô tả hợp lệ được tính là sai ở mọi trường, và là bỏ sót ở cờ tính mạng."]
     else:
         lines.append("Không đo mô tả ảnh: không có mô hình đọc ảnh.")
     dup = report["duplicates"]

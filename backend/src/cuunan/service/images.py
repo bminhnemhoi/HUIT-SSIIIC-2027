@@ -48,13 +48,14 @@ from cuunan.fusion.image_checks import (
     SeenImage,
     capture_flag,
     duplicate_flag,
+    frame_flag,
     image_origin_key,
     life_signal,
     narrative_flags,
     repost_signs_flag,
     same_message_conflict,
 )
-from cuunan.fusion.image_hash import fingerprints, signature
+from cuunan.fusion.image_hash import fingerprints, in_plain_frame, signature
 from cuunan.store.media import MediaStore, StoredImage
 from cuunan.store.staged import StagedImages
 
@@ -108,6 +109,7 @@ class ImageService:
         self.attachments: dict[str, ImageAttachment] = {}
         self._by_msg: dict[str, list[str]] = {}
         self._prints: dict[str, tuple[int, ...]] = {}
+        self._framed: dict[str, bool] = {}  # IMG-K1, tính lúc lưu để khỏi đọc đĩa khi đang giữ khóa kho
         self._describable: dict[str, bool] = {}
         self._pictures: dict[str, str] = {}  # ảnh → ảnh đầu tiên cùng bức: khóa người quan sát (F21 T024)
         self._signatures: dict[str, bytes | None] = {}  # tính lại được từ tệp, không lưu
@@ -155,6 +157,7 @@ class ImageService:
                 received_at=received_at,
             )
             self._prints[att.image_id] = prints
+            self._framed[att.image_id] = bool(prints) and self._in_frame(stored)
             self._describable[att.image_id] = stored.describable
             out.append(att)
         return out
@@ -167,6 +170,12 @@ class ImageService:
         except OSError:
             log.warning("không đọc lại được ảnh %s để tính dấu vân tay", stored.image_id)
             return ()
+
+    def _in_frame(self, stored: StoredImage) -> bool:
+        try:
+            return in_plain_frame(self.media.path_of(stored).read_bytes())
+        except OSError:
+            return False
 
     def origin_keys(self, msg_id: str) -> list[str]:
         """Khóa người quan sát theo từng bức ảnh của một tin đã ghi nhận; tin không có ảnh thì rỗng."""
@@ -352,6 +361,9 @@ class ImageService:
                         drafts.append((d, ResultSource.RULES))
             elif self.status[image_id] == "cho_mo_ta":
                 self.status[image_id] = "da_mo_ta"  # cùng tệp đã được mô tả trong sự vụ này: không sinh thêm
+            # Mô hình tắt, hỏng hay không để ý khung: luật vẫn báo. Mô hình đã nói rồi thì không gắn thêm cờ cùng ý.
+            if self._framed.get(image_id) and not any(d.rule_id == "IMG-M1" for d, _ in drafts):
+                drafts.append((frame_flag(), ResultSource.RULES))
             for draft, origin in drafts:
                 self._add_flag(inc, image_id, draft, origin, now)
                 if draft.kind is ImageFlagKind.TRUNG_ANH_SU_VU_KHAC:
