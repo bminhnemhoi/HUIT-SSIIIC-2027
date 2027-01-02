@@ -191,10 +191,35 @@ Bộ trích xuất xếp cả "nhà sập", "tường nứt" vào `sat_lo`, nên
 **Vẫn gửi như cũ**: tin xác nhận `TIEP_NHAN` với mã phiếu và "Khẩn cấp gọi 112", và câu hỏi pin. Tin gửi người dân hiện chỉ
 nêu 112; không câu nào nêu 115, kể cả cho ca cấp cứu.
 
-**Còn mở**: `DA_GIAO_DOI` có đoạn "Ở nơi cao, giữ pin điện thoại" và đi cho mọi sự vụ được giao đội, không xét loại nguy hiểm.
-Lời đó có thể sai với ca sạt lở, nhà sập, và thừa với ca cấp cứu, ca xin nhu yếu phẩm. Câu đã duyệt nên chưa đổi, chờ Vai A.
+**Đã đóng 02/01/2027** (Vai A duyệt bản 2, xem R-13): bản 1 của `DA_GIAO_DOI` có đoạn "Ở nơi cao, giữ pin điện thoại" và đi cho mọi sự vụ được giao đội, không xét loại nguy hiểm.
+Lời đó có thể sai với ca sạt lở, nhà sập, và thừa với ca cấp cứu, ca xin nhu yếu phẩm. Bản 2 bỏ đoạn này.
 
-## R-13 Phiếu trả lời Q5 cho Vai C và Luân (soạn 31/12/2026, chờ trả lời)
+## R-13 Đề xuất cho T056 (31/12/2026): Vai A đã duyệt điểm 2 và 3 ngày 02/01/2027, điểm 1 chờ Vai C và Luân
+
+Danh sách từ khóa **chưa đổi**; câu `DA_GIAO_DOI` đã lên bản 2. Đã rà: 15 mẫu trong `data/reference/mau-tin-nguoi-dan.toml` và mẫu
+`DIEM_DANH` đều có người duyệt và ngày; ngưỡng pin 20% đã duyệt (Q2). Còn ba điểm:
+
+**1. Từ khóa trả lời (Q5).** Giữ cách so nguyên câu, thêm:
+
+| Loại | Thêm | Không thêm, và lý do |
+|---|---|---|
+| Mọi loại | bỏ dấu `.` `,` `!` và một tiếng đệm cuối câu: "ạ", "nha", "nhé", "nghe", "hen" | không bỏ dấu "?" vì "an toàn không?" là câu hỏi |
+| An toàn | "đã an toàn rồi", "tui an toàn rồi", "tôi an toàn rồi", "cả nhà an toàn (rồi)", "hết nguy hiểm (rồi)" | "ok", "cảm ơn", "ổn": không nói rõ người đã an toàn |
+| Còn nguy hiểm | "vẫn còn nguy hiểm", "còn nguy hiểm lắm", "chưa an toàn", "chưa hết nguy hiểm" | "còn kẹt", "nước còn lên": là tin mới, phải qua trích xuất |
+| Pin | "pin còn 15%", "còn 15%", "15 phần trăm" | "còn 15" không có "%" hay "pin": có thể là số người |
+
+Đo thử ngày 31/12/2026 bằng một bản nháp ngoài kho mã, trên `f6b13b24`: nhận 6/8 dạng ngoài danh sách ở R-11 (còn "ok" và "Cảm ơn",
+cố ý); 14/15 câu dễ nhầm không đổi cách hiểu, câu thứ 15 là "chưa an toàn", nay hiểu đúng là còn nguy hiểm; 0 câu mới khớp trong 190
+chuỗi từ hai từ, dài tối đa 40 ký tự của `data/scenarios/` và `eval/`. Các câu thử do Claude viết, chưa có người vùng Trung hay Nam
+rà. "An toàn" vẫn chỉ đưa vào hàng chờ người duyệt, không tự đóng sự vụ.
+
+**2. Câu `DA_GIAO_DOI` (điểm còn mở ở R-12).** Vai A duyệt 02/01/2027, đã áp dụng: bản 2, bỏ "Ở nơi cao": "Mã {ticket}: đã phân công đội cứu hộ. Hệ thống sẽ nhắn
+khi đội lên đường. Giữ pin điện thoại." Lời khuyên lên cao đã có ở `HUONG_DAN_CHO`, mẫu có xét loại nguy hiểm.
+
+**3. Năm câu `REPLY_ACK` trên trang tra cứu** (`backend/src/cuunan/comms/templates.py`). Chú thích trong mã ghi "cùng quy trình duyệt",
+nhưng không có người duyệt hay ngày. Vai A duyệt nguyên văn cả năm câu ngày 02/01/2027.
+
+## R-14 Phiếu trả lời Q5 cho Vai C và Luân (soạn 31/12/2026, chờ trả lời)
 
 Ghi "có" hoặc "không" vào cột cuối, thêm câu quê mình hay nhắn nếu bảng thiếu. Danh sách đang chạy
 (`backend/src/cuunan/comms/replies.py`): an toàn gồm "an toàn", "đã an toàn", "an toàn rồi"; còn nguy hiểm gồm "còn", "còn nguy hiểm",
@@ -222,4 +247,4 @@ tới") là đoán, chưa có tin thật nào làm chứng. Có trả lời thì
 | Q2 | Ngưỡng "pin yếu" và khung chờ câu hỏi pin | Vai A | 20%, 10 phút. Đã trả lời 19/12/2026: Vai A duyệt 20%, hỏi tối đa một lần mỗi sự vụ |
 | Q3 | Bot Zalo của đội có gửi tin chủ động ngoài cửa sổ trả lời được không? | Luân, Minh (#2) | Không; ngoài cửa sổ thì rơi về SMS |
 | Q4 | Mẫu tin chủ động của nhà cung cấp nhắn tin có được duyệt trước Chung kết không? | Vai A (F30) | Không; chạy bản giả lập có nhãn "mô phỏng" |
-| Q5 | Danh sách từ khóa trả lời có cần thêm phương ngữ? | Vai C, Luân | Dùng danh sách ở spec mục Giả định. Số đo 8 dạng ngoài danh sách ở R-11; phiếu trả lời ở R-13 |
+| Q5 | Danh sách từ khóa trả lời có cần thêm phương ngữ? | Vai C, Luân | Dùng danh sách ở spec mục Giả định. Số đo 8 dạng ngoài danh sách ở R-11; danh sách đề xuất ở R-13, phiếu trả lời ở R-14 |
