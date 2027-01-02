@@ -4,7 +4,7 @@
  * Bản đồ 3D của Bàn trực (phường Đông Hòa và vùng quanh). Nhận cùng dữ liệu với bản đồ 2D, nên hàng đợi, phiếu sự vụ,
  * ghim vị trí và phím tắt dùng chung. Sự vụ chưa rõ vị trí chỉ có vòng ước lượng, không bao giờ trỏ vào một căn nhà.
  */
-import { CrosshairIcon, DropletsIcon, MapIcon, MaximizeIcon, MinusIcon, PlusIcon } from "lucide-react";
+import { ChartNoAxesColumnIncreasingIcon, CrosshairIcon, DropletsIcon, MapIcon, MaximizeIcon, MinusIcon, PlusIcon } from "lucide-react";
 import type { Map as MLMap, Marker } from "maplibre-gl";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { circlePolygon, locationRing } from "@/components/map/geo";
@@ -24,6 +24,7 @@ import { ABS, roomy, FLY_MS, boxOf, fitRoutes, useCrossFlags, usePinDrop, usePin
 import { inBounds, pinsOf, type Bounds } from "./pins";
 import { planLines, routesInside, type DeskRoute } from "./plan-lines";
 import { areaZoom } from "./scene-pick";
+import { WaterTool } from "./water-tool";
 
 const WARD_VIEW = { center: [109.345, 12.972] as [number, number], zoom: 12.7, pitch: 52, bearing: -18 };
 const NO_ROUTES: DeskRoute[] = [];
@@ -36,6 +37,7 @@ export const WardScene = memo(function WardScene(props: SceneProps) {
   const worldRef = useRef<World3D | null>(null);
   const [stage, setStage] = useState<{ map: MLMap; layer: WorldLayer; world: World3D; Ctor: typeof Marker } | null>(null);
   const [water, setWater] = useState(true);
+  const [testing, setTesting] = useState(false);
   const insetRef = useRef(inset);
   useEffect(() => {
     insetRef.current = inset;
@@ -190,7 +192,7 @@ export const WardScene = memo(function WardScene(props: SceneProps) {
   const ctl = "flex min-w-10 items-center justify-center gap-2 border-l border-rule px-3 transition-colors first:border-l-0 hover:bg-secondary aria-pressed:bg-select";
   return (
     <div className="relative size-full overflow-hidden bg-background">
-      <div ref={box} className="toan-canh size-full" role="region" aria-label="Bản đồ 3D phường Đông Hòa" style={{ "--ghi-cong": TOKENS.dark["map-label"] } as React.CSSProperties} />
+      <div ref={box} className="toan-canh ban-truc-3d size-full" role="region" aria-label="Bản đồ 3D phường Đông Hòa" style={{ "--ghi-cong": TOKENS.dark["map-label"] } as React.CSSProperties} />
       {!stage && (
         <p role="status" className="absolute inset-0 grid place-items-center text-ui-base text-ink-soft">
           Đang dựng bản đồ 3D Đông Hòa
@@ -215,9 +217,10 @@ export const WardScene = memo(function WardScene(props: SceneProps) {
           ) : null}
         </div>
       )}
-      {stage && shown.length > 0 && (
-        <div className="absolute z-10" style={{ right: inset.right + 12, bottom: 52 }}>
-          <LineKey routes={shown} />
+      {stage && (shown.length > 0 || testing) && (
+        <div className="absolute z-10 grid justify-items-end gap-2" style={{ right: inset.right + 12, bottom: 52 }}>
+          {testing && <WaterTool stage={stage} at={exact && !outside ? at : null} inset={inset} reduced={reduced} onClose={() => setTesting(false)} />}
+          {shown.length > 0 && <LineKey routes={shown} />}
         </div>
       )}
       {stage && (
@@ -225,15 +228,30 @@ export const WardScene = memo(function WardScene(props: SceneProps) {
           {hidden > 0 && <span className="flex items-center px-3 text-ink-soft tabular">{hidden} tuyến ở nơi khác</span>}
           <button type="button" onClick={props.onSwitch} className={ctl}>
             <MapIcon className="size-4" aria-hidden />
-            {away > 0 ? <span className="tabular">Cả nước, {away} sự vụ ở nơi khác</span> : "Cả nước"}
+            <span className="tabular whitespace-nowrap">Cả nước{away > 0 && <span className="max-[1280px]:sr-only">, {away} sự vụ ở nơi khác</span>}</span>
           </button>
-          <button type="button" aria-pressed={water} onClick={() => setWater((v) => !v)} className={ctl}>
+          <button type="button" aria-pressed={water} onClick={() => {
+              setWater((v) => !v);
+              setTesting(false);
+            }} className={ctl}>
             <DropletsIcon className="size-4" aria-hidden />
-            Nước lũ 20/11/2025
+            <span className="max-[1280px]:sr-only">Nước lũ 20/11/2025</span>
+          </button>
+          <button
+            type="button"
+            aria-pressed={testing}
+            onClick={() => {
+              setWater(true);
+              setTesting((v) => !v);
+            }}
+            className={ctl}
+          >
+            <ChartNoAxesColumnIncreasingIcon className="size-4" aria-hidden />
+            <span className="max-[1280px]:sr-only">Thử mức nước</span>
           </button>
           <button type="button" onClick={showAll} className={ctl}>
             <MaximizeIcon className="size-4" aria-hidden />
-            Xem tất cả
+            <span className="max-[1280px]:sr-only">Xem tất cả</span>
           </button>
           <button type="button" aria-label="Thu nhỏ" onClick={() => stage.map.zoomOut({ duration: ms })} className={ctl}>
             <MinusIcon className="size-4" aria-hidden />

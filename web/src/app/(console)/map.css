@@ -153,6 +153,13 @@
     bottom: 40px;
   }
 }
+/* Bàn trực 3D: dòng ghi công tự xuống dòng ở khoảng trống bên trái thanh nút, không chui xuống dưới nó. */
+@media (min-width: 861px) {
+  .ban-truc-3d .maplibregl-ctrl-attrib { max-width: calc(100vw - 560px); }
+}
+@media (min-width: 1280px) {
+  .ban-truc-3d .maplibregl-ctrl-attrib { max-width: calc(100vw - 820px); }
+}
 /* Sa bàn nước dâng: câu ghi công của Copernicus dài, tự xuống dòng để không chui dưới bảng số. */
 .sa-ban-nuoc .maplibregl-ctrl-attrib {
   max-width: min(520px, calc(100vw - 24px));

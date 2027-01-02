@@ -159,7 +159,7 @@ export const NationScene = memo(function NationScene(props: SceneProps) {
   const ctl = "flex min-w-10 items-center justify-center gap-2 border-l border-rule px-3 transition-colors first:border-l-0 hover:bg-secondary aria-pressed:bg-select";
   return (
     <div className="relative size-full overflow-hidden bg-background">
-      <div ref={box} className="toan-canh size-full" role="region" aria-label="Bản đồ 3D cả nước" style={{ "--ghi-cong": TOKENS.dark["map-label"] } as React.CSSProperties} />
+      <div ref={box} className="toan-canh ban-truc-3d size-full" role="region" aria-label="Bản đồ 3D cả nước" style={{ "--ghi-cong": TOKENS.dark["map-label"] } as React.CSSProperties} />
       {!stage && (
         <p role="status" className="absolute inset-0 grid place-items-center text-ui-base text-ink-soft">
           Đang dựng bản đồ 3D cả nước
@@ -187,11 +187,11 @@ export const NationScene = memo(function NationScene(props: SceneProps) {
           </button>
           <button type="button" aria-pressed={water} onClick={() => setWater((v) => !v)} className={ctl}>
             <DropletsIcon className="size-4" aria-hidden />
-            {saved ? "Ngập vệ tinh, bản lưu" : "Ngập vệ tinh"}
+            <span className="max-[1280px]:sr-only">{saved ? "Ngập vệ tinh, bản lưu" : "Ngập vệ tinh"}</span>
           </button>
           <button type="button" onClick={showAll} className={ctl}>
             <MaximizeIcon className="size-4" aria-hidden />
-            Xem tất cả
+            <span className="max-[1280px]:sr-only">Xem tất cả</span>
           </button>
           <button type="button" aria-label="Thu nhỏ" onClick={() => stage.map.zoomOut({ duration: ms })} className={ctl}>
             <MinusIcon className="size-4" aria-hidden />
