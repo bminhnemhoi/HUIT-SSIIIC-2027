@@ -99,13 +99,24 @@ những gì hệ thống làm.
 3. **Tránh vùng ngập ở GĐ1 (F23) là bản gọn.** Cổng `geo/routing.Router` có bộ giả lập dạng lưới cho kiểm thử; bộ nối
    Valhalla (F23 T013) chưa có. Khi có bộ định tuyến, mỗi chặng căn cứ → sự vụ của đội đường bộ được định tuyến ngoài
    khóa kho và kiểm lại bằng phép giao với lớp chặn; mỗi đội đường bộ nhận một điểm mỗi phương án vì chặng nối tiếp
-   chưa được định tuyến; ca nô giữ ước lượng (bỏ hệ số 1,4 cho ca nô còn chờ chủ spec F14); lớp chặn được ghi bằng
+   chưa được định tuyến; ca nô giữ ước lượng, gồm hệ số 1,4 (Vai A quyết giữ ngày 31/12/2026); lớp chặn được ghi bằng
    `closures_snapshot = <layer_id>@<băm>`. Kỹ năng và phương tiện đi vào VROOM bằng `skills` theo bảng ánh xạ
    `data/reference/dispatch_skills.json` khi bảng đã được Vai A duyệt (F14 T025, T026).
 
 Bổ sung ngày 24/12/2026, chưa có người duyệt: VROOM chỉ còn cho phương án khởi đầu của mỗi tầng. Phương án cuối do bước
 sửa ở `backend/src/cuunan/dispatch/arrival.py` quyết, theo danh sách mục tiêu có thứ tự ở
 `specs/014-dispatch-proposal/research.md` quyết định 6: ít sự vụ bị bỏ lại trước, giờ tới sớm sau.
+
+## Bổ sung ngày 31/12/2026 (F23 T039), chờ Vai A duyệt
+
+- Tuyến tránh ngập tính sẵn mà phần "Quyết định" hẹn cho GĐ0 đã dời sang GĐ1. Bộ tìm đường của GĐ1 không phải Valhalla mà là mã
+  chạy trong máy chủ trên mạng đường OpenStreetMap dựng sẵn; lý do và số đo ở [ADR-0010](0010-bo-dinh-tuyen-trong-tien-trinh.md).
+- `exclude_polygons` của Valhalla **chưa được thử với dịch vụ thật** (F23 T004, T013 chưa làm). Mọi số đo tránh vùng ngập hiện có là
+  của bộ tìm đường ADR-0010.
+- Mặc định `CUUNAN_ROUTER=none`: thời gian đội xe ở S1 đọc từ bảng tính sẵn theo đường, nơi khác là đường chim bay × 1,4; cả hai
+  chưa tránh vùng ngập và màn hình nói rõ điều đó.
+- Ca nô tính theo đường chim bay. Hệ số 1,4 giữ cho ca nô theo quyết định của Vai A ngày 31/12/2026 (F23 T020): ca nô cũng phải
+  vòng qua nhà, cây và chỗ nước xiết.
 
 ## Bằng chứng và tham khảo
 

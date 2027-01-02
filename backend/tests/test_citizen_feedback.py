@@ -60,7 +60,7 @@ def test_assigned_message_has_no_eta(center, commander):
     [msg] = [m for m in center.store.outbox if m.template_id == "DA_GIAO_DOI"]
     first_line = msg.body_vi.split("\n")[0]
     assert first_line == (
-        f"Mã {ticket}: đã phân công đội cứu hộ. Hệ thống sẽ nhắn khi đội lên đường. Ở nơi cao, giữ pin điện thoại."
+        f"Mã {ticket}: đã phân công đội cứu hộ. Hệ thống sẽ nhắn khi đội lên đường. Giữ pin điện thoại."
     )
     assert "phút" not in msg.body_vi
     assert not any(ch.isdigit() for ch in msg.body_vi.replace(ticket, "").replace("112", ""))

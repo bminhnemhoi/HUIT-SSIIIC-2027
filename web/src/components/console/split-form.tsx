@@ -7,6 +7,7 @@ import type { IncidentDetail } from "@/lib/api/types";
 import { fmtTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { CHANNEL_VI } from "@/lib/vocab";
+import { send } from "@/lib/late-reply";
 import { ErrorNotice } from "./error-notice";
 import { LABEL, ReasonField, Submit } from "./incident-actions";
 
@@ -23,14 +24,16 @@ export function SplitForm({ detail, done }: { detail: IncidentDetail; done: () =
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!valid) return;
-    m.mutate(
+    send(
+      m,
       { id: detail.incident_id, body: { report_id: reportId, reason: reason.trim() } },
       {
-        onSuccess: (res) => {
+        confirm: (res) =>
           toast.success("Đã tách thành sự vụ mới", {
             description:
               [res.new.ticket_code && `Mã phiếu ${res.new.ticket_code}`, ...res.warnings].filter(Boolean).join(". ") || undefined,
-          });
+          }),
+        close: () => {
           setReason("");
           setReportId("");
           done();

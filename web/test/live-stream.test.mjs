@@ -65,7 +65,7 @@ function harness() {
     updateOverdue: (fn) => {
       h.overdue = fn(h.overdue);
     },
-    warn: (title, description) => h.warnings.push({ title, description }),
+    warn: (title, description, overdueId, incidentId) => h.warnings.push({ title, description, incidentId }),
   });
   Object.defineProperty(h, "src", { get: () => h.sources.at(-1) });
   return h;
@@ -147,6 +147,40 @@ describe("lần nối đầu", () => {
       ["P1 chưa có đội phù hợp", "P1 chờ người trực xem lại"],
     );
     assert.equal(h.warnings[0].description, "Sự vụ A: P1 chưa có đội phù hợp.");
+    h.stop();
+  });
+
+  test("người dân báo vẫn còn nguy hiểm: báo có lối mở phiếu, hàng đợi và danh sách gọi lại đọc lại ngay", () => {
+    const h = harness();
+    h.src.open();
+    h.src.emit("stream.hello", hello("b1", 1));
+    h.src.emit("incident.upserted", p1("a"), 1);
+    mock.timers.tick(400);
+    h.invalidated.length = 0;
+    const said = "người dân báo vẫn còn nguy hiểm. Gọi lại để kiểm tra.";
+    h.src.emit("alert", { kind: "DAN_CON_NGUY_HIEM", incident_id: "a", message_vi: said }, 2);
+    assert.deepEqual(h.warnings, [
+      { title: "Dân báo còn nguy hiểm", description: `Sự vụ A: ${said}`, incidentId: "a" },
+    ]);
+    mock.timers.tick(400);
+    // Kể cả khi dòng SSE bị che ở chế độ đánh giá độc lập, lần đọc lại vẫn đưa cờ vào hàng đợi.
+    for (const key of ['["incidents"]', '["callback-queue"]', '["incident","a"]']) {
+      assert.ok(h.invalidated.includes(key), `${key} không có trong ${h.invalidated.join(" ")}`);
+    }
+    h.stop();
+  });
+
+  test("cờ ảnh vừa mở hay vừa kết luận: hàng đợi đọc lại số cờ", () => {
+    const h = harness();
+    h.src.open();
+    h.src.emit("stream.hello", hello("b1", 1));
+    h.invalidated.length = 0;
+    h.src.emit("image", { incident_id: "a", image_id: "img-1", status: "da_mo_ta" }, 2);
+    mock.timers.tick(400);
+    assert.ok(!h.invalidated.includes('["incidents"]'), "mô tả ảnh không đổi dòng nào của hàng đợi");
+    h.src.emit("image_flag", { incident_id: "a", flag_id: "f1", kind: "DAU_HIEU_TINH_MANG", status: "mo" }, 3);
+    mock.timers.tick(400);
+    assert.ok(h.invalidated.includes('["incidents"]'));
     h.stop();
   });
 
@@ -357,6 +391,42 @@ describe("gộp cập nhật sự vụ theo khung hình (F12 T066)", () => {
   });
 });
 
+test("câu trả lời điểm danh và thẻ gửi 113 mô phỏng làm mới đúng màn của chúng", () => {
+  const h = harness();
+  h.src.open();
+  h.src.emit("stream.hello", hello("b1", 0));
+  h.invalidated.length = 0;
+  h.src.emit("checkin", { round_id: "dd-1", counts: {} }, 1);
+  mock.timers.tick(400);
+  assert.ok(h.invalidated.includes(JSON.stringify(qk.checkins)), "số đếm đọc lại trong nhịp gộp 0,4 giây (AC-F32-20)");
+  assert.ok(!h.invalidated.includes(JSON.stringify(qk.interop)));
+  h.src.emit("handoff.state", { handoff_id: "hf-1" }, 2);
+  h.src.emit("handoff.status", { handoff_id: "hf-1" }, 3);
+  mock.timers.tick(400);
+  assert.equal(h.invalidated.filter((k) => k === JSON.stringify(qk.interop)).length, 1, "hai sự kiện liền nhau chỉ đọc lại một lần");
+  h.src.fail();
+  mock.timers.tick(3000);
+  assert.equal(h.src.since, 3, "nối lại từ sau sự kiện cuối cùng, kể cả ba loại này");
+  h.stop();
+});
+
+test("ảnh vừa mô tả xong hoặc cờ ảnh vừa có kết luận: đọc lại đúng sự vụ đó", () => {
+  for (const [name, data] of [
+    ["image", { incident_id: "inc-1", image_id: "img_1", status: "da_mo_ta" }],
+    ["image_flag", { incident_id: "inc-1", flag_id: "flg_1", kind: "co_the_dang_lai", status: "da_ket_luan" }],
+  ]) {
+    const h = harness();
+    h.src.open();
+    h.src.emit("stream.hello", hello("b1", 0));
+    h.invalidated.length = 0;
+    h.src.emit(name, data, 5);
+    mock.timers.tick(400);
+    assert.ok(h.invalidated.includes(JSON.stringify(qk.incident("inc-1"))), name);
+    assert.ok(!h.invalidated.includes(ALL), name);
+    h.stop();
+  }
+});
+
 test("dừng: đóng kết nối và không nối lại", () => {
   const h = harness();
   const s = h.src;
@@ -365,4 +435,39 @@ test("dừng: đóng kết nối và không nối lại", () => {
   s.fail();
   mock.timers.tick(10_000);
   assert.equal(h.sources.length, 1);
+});
+
+test("thẻ của đội và hàng chờ người có thẩm quyền đọc lại ngay khi máy chủ báo đổi (F15, F18 T045)", () => {
+  const h = harness();
+  h.src.open();
+  h.src.emit("stream.hello", hello("b1", 0));
+  // Từng sự kiện một: gộp chung một nhịp thì sự kiện này che sự kiện kia bị bỏ sót.
+  [
+    ["card.upserted", { card_id: "c1", team_id: "doi-1", channel_delivered: false }, [qk.teamCards]],
+    ["card.revoked", { card_id: "c1", team_id: "doi-1" }, [qk.teamCards]],
+    ["policy.pending", { action_id: "pa-1" }, [qk.policyPending, qk.ledger]],
+    ["policy.decided", { action_id: "pa-1", status: "DA_DUYET" }, [qk.policyPending, qk.ledger, qk.outbox]],
+  ].forEach(([event, data, keys], i) => {
+    h.invalidated.length = 0;
+    h.src.emit(event, data, i + 1);
+    mock.timers.tick(400);
+    assert.deepEqual(h.invalidated, keys.map((k) => JSON.stringify(k)), event);
+  });
+});
+
+test("lớp chặn đường đổi: đọc lại lớp và phương án, báo khi có phương án nên đề xuất lại (F23 T027)", () => {
+  const h = harness();
+  h.src.open();
+  h.src.emit("stream.hello", hello("b1", 5));
+  h.invalidated.length = 0;
+  // Sự kiện cũ phát lại lúc nối: đọc lại dữ liệu nhưng không báo.
+  h.src.emit("closures.changed", { closures_snapshot: "l@1", pending_plans_flagged: ["p-1"] }, 4);
+  h.src.emit("closures.changed", { closures_snapshot: "l@2", pending_plans_flagged: [] }, 6);
+  assert.deepEqual(h.warnings, []);
+  h.src.emit("closures.changed", { closures_snapshot: "l@3", pending_plans_flagged: ["p-1", "p-2"] }, 7);
+  assert.equal(h.warnings.length, 1);
+  assert.match(h.warnings[0].description, /^2 phương án .*nên đề xuất lại\.$/);
+  mock.timers.tick(400);
+  assert.deepEqual(h.invalidated, [qk.closures, qk.plans, qk.ledger].map((k) => JSON.stringify(k)));
+  h.stop();
 });

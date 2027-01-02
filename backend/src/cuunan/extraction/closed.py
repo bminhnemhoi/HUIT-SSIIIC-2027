@@ -42,8 +42,14 @@ _OLD = re.compile(
 _DRILL = re.compile(
     r"\bdiễn\s+tập\b|\bdien tap\b|\bgiả\s+định\b|\btin\s+(?:thử|test)\b|\btập\s+huấn\b|\bkịch\s+bản\s+(?:tập|diễn)\b"
 )
+# "Đang diễn tập thì có người bất tỉnh": chuyện xảy ra giữa buổi tập là chuyện thật
+_DURING_DRILL = re.compile(
+    r"\b(?:đang|giữa|lúc|dang|giua|luc)(?: \w+)? (?:diễn tập|dien tap|tập huấn)(?: \w+){0,3} (?:thì|thi|mà)\b"
+)
+# "không điều xe thật", "không có người bệnh thật": nói rõ là không thật
+_NOTHING_REAL = re.compile(r"\bkhông (?:có|điều|đưa|gọi|dùng)(?: (?!tập|diễn)\w+){1,3} (?:thật|thiệt)\b")
 _REAL = re.compile(
-    r"(?<!có )(?<!phải )\b(?:thật|thiệt)\b|\b(?:khong|không|chẳng|đâu)\s+(?:phải|phai|co phai|có\s+phải|la|là)\b|\bxay ra that\b"
+    r"(?<!có )(?<!phải )(?<!có ca )\b(?:thật|thiệt)\b|\b(?:khong|không|chẳng|đâu)\s+(?:phải|phai|co phai|có\s+phải|la|là)\b|\bxay ra that\b"
 )
 # Mọi mẫu của ``_OVER`` và ``_DONE_TOPIC`` đều cần một trong các từ này: câu không có thì khỏi gấp từng từ (bước chậm nhất)
 _MAYBE_OVER = re.compile(r"\b(la|xong|giai quyet|cuu|xu ly|ket thuc)\b")
@@ -110,7 +116,11 @@ def open_part(orig: str) -> str:
     kept: list[str] = []
     drill = False
     for k, raw in enumerate(parts):
-        if _DRILL.search(raw) and not _REAL.search(orig):
+        if (
+            _DRILL.search(raw)
+            and not _REAL.search(_NOTHING_REAL.sub(" ", orig))
+            and not _DURING_DRILL.search(raw)
+        ):
             drill = drill or k == 0  # "Diễn tập: ..." ở đầu tin là nói về cả tin
             continue
         t = normalize_for_match(raw)
@@ -143,11 +153,11 @@ _SIGNALS: dict[str, re.Pattern[str]] = {
         r"|\b(khoi|dung)( can| phai)? (vo|vao|toi|den|qua|cuu|dua|ghe|xe|ca no)( \w+){0,4} nua\b"
         r"|\bkhoi( can| phai)? (vo|vao|toi|den|qua|cuu)( \w+){0,2} (nghe|nha|nghen)\b"
         r"|\b(hủy|huỷ|rut|rut lai)( \w+){0,2} (yeu cau|loi nho|loi keu|cau cuu|bao tin|tin bao|tin nho)\b"
-        r"|(?<!anh )(?<!chu )(?<!em )(?<!bac )(?<!ong )(?<!ban )(?<!thang )\bhuy (yeu cau|loi nho|cau cuu|bao tin|tin bao)\b"
+        r"|\b(?<!anh )(?<!chu )(?<!em )(?<!bac )(?<!ong )(?<!ban )(?<!thang )huy (yeu cau|loi nho|cau cuu|bao tin|tin bao)\b"
         r"|\bquay (dau|xe|ghe)( \w+){0,4} nhuong\b|\bnhuong( ghe| xe| doi)?( cho| qua)? (ca|nha|ho|nguoi|cho) khac\b"
     ),
     "da_on": re.compile(
-        r"(?<!lam )(?<!cam )(?<!doi )(?<!mang )\bon( (dinh|ca|het))? (roi|lai|ca|thoi|a|nha|nghe)\b"
+        r"\b(?<!lam )(?<!cam )(?<!doi )(?<!mang )on( (dinh|ca|het))? (roi|lai|ca|thoi|a|nha|nghe)\b"
         r"|\b(ba|ong|me|ma|be|chau|cu|no|bon em|tui em) on\b(?!( \w+)? (ao|dinh))"
         r"|\b(an toan|binh an|khong sao|khoe)( ca| het| lai)? (roi|ca|het)\b|\bngu ngon\b"
     ),

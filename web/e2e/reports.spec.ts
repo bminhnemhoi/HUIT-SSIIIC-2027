@@ -109,12 +109,52 @@ test("can bo truc thu tai CAP thi thay la chan chinh sach", async ({ page, reque
   const external = await blockExternal(page);
   await postMessage(request, { text: FIRST, channel: "web" });
   await openAs(page, "truc_xa");
+  await expect(page.getByRole("button", { name: "Tải CAP 1.2" })).toBeDisabled();
+  let downloads = 0;
+  page.on("download", () => (downloads += 1));
   await page.getByRole("button", { name: "Gửi thử để xem lá chắn chính sách" }).click();
   const dialog = page.getByRole("dialog").or(page.getByRole("alertdialog"));
+  const sent = page.waitForRequest((r) => r.method() === "GET" && r.url().endsWith("/api/reports/cap"));
   await dialog.getByRole("button", { name: /CAP/ }).last().click();
-  await expect(dialog.getByRole("alert")).toContainText("Lá chắn chính sách");
-  await expect(dialog.getByRole("alert")).toContainText(/chỉ huy|người có thẩm quyền/);
+
+  // F18 T025: yêu cầu mang đúng danh tính đang chọn, máy chủ trả HOI_NGUOI (không phải CHAN) và màn hình nói đúng như vậy.
+  const request403 = await sent;
+  expect(await request403.allHeaders()).toMatchObject({ "x-actor-id": "e2e-truc-xa", "x-actor-role": "truc_xa" });
+  const reply = (await request403.response())!;
+  expect(reply.status()).toBe(403);
+  expect(((await reply.json()) as { verdict: string }).verdict).toBe("HOI_NGUOI");
+  await expect(dialog.getByRole("alert")).toContainText("Lá chắn chính sách: cần người có thẩm quyền");
+  await expect(dialog.getByRole("alert")).toContainText("Gửi báo cáo ra ngoài cần chỉ huy ký duyệt");
   await expect(page.getByText("Đã tải tệp CAP 1.2 về máy")).toHaveCount(0);
+  expect(downloads).toBe(0);
+  const asked = (await ledger(request)).filter((e) => e.action === "POLICY:HOI_NGUOI");
+  expect(asked.map((e) => [e.payload.requested, e.payload.by])).toEqual([["XUAT_BAO_CAO", "human:e2e-truc-xa"]]);
+  expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
+});
+
+test("nguoi chi huy tai CAP: chua duyet thi bi hoi, duyet roi thi tai duoc", async ({ page, request }) => {
+  const external = await blockExternal(page);
+  await postMessage(request, { text: FIRST, channel: "web" });
+  await openAs(page, "chi_huy");
+  const dialog = page.getByRole("dialog").or(page.getByRole("alertdialog"));
+  const open = page.getByRole("button", { name: "Tải CAP 1.2" });
+  await open.click();
+  await dialog.getByRole("button", { name: /CAP/ }).last().click();
+  await expect(dialog.getByRole("alert")).toContainText("Lá chắn chính sách: cần người có thẩm quyền");
+  await expect(dialog.getByRole("alert")).toContainText("Báo cáo chưa được chỉ huy duyệt");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Lưu bản nháp" }).click();
+  await page.getByRole("button", { name: "Duyệt báo cáo" }).click();
+  await expect(page.getByText(/^Bản đã duyệt, dấu vết nội dung/)).toBeVisible();
+  await open.click();
+  const sent = page.waitForRequest((r) => r.method() === "GET" && r.url().endsWith("/api/reports/cap"));
+  const download = page.waitForEvent("download");
+  await dialog.getByRole("button", { name: /CAP/ }).last().click();
+  expect(await (await sent).allHeaders()).toMatchObject({ "x-actor-id": "e2e-chi-huy", "x-actor-role": "chi_huy" });
+  expect((await download).suggestedFilename()).toMatch(/^cap-.*\.xml$/);
+  await expect(page.getByText("Đã tải tệp CAP 1.2 về máy")).toBeVisible();
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
 });
 

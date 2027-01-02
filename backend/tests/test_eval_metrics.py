@@ -355,7 +355,8 @@ def test_replay_rows_carry_codes_not_text(tmp_path, capsys):
     capsys.readouterr()
     replay = json.loads(out.read_text(encoding="utf-8"))
     assert [r["msg_id"] for r in replay["rows"]] == [f"S1-{i:04d}" for i in range(1, 7)]
-    assert set(replay["rows"][0]) == set(NINE[0])
+    # `score_u` chỉ để áp ngưỡng conformal lên kết quả (eval/conformal_report.py), bộ chỉ số không đọc.
+    assert set(replay["rows"][0]) == set(NINE[0]) | {"score_u"}
     communes = {r[k] for r in replay["rows"] for k in ("gold_commune", "commune")} - {None}
     assert communes  # mã đơn vị hành chính, không phải tên xã chép từ tin
     assert all(c.isdigit() for c in communes)

@@ -497,6 +497,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/attachments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Attachment
+         * @description Giữ tạm một ảnh trong bộ nhớ, trả mã để đưa vào ``attachment_ids`` của ``POST /api/messages``.
+         */
+        post: operations["post_attachment_api_attachments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/retention": {
         parameters: {
             query?: never;
@@ -921,6 +941,128 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/sandbox/meta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Meta
+         * @description Gói dữ liệu, mực nền theo lớp ngập hiện hành và thang của thanh mực nước.
+         */
+        get: operations["meta_api_sandbox_meta_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sandbox/households": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Households
+         * @description GeoJSON điểm của hộ thuộc xã người gọi kèm HAND, theo HAND tăng dần. Không danh tính.
+         */
+        get: operations["households_api_sandbox_households_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sandbox/curves": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Curves
+         * @description Diện tích và số nóc nhà ước tính theo bước 10 cm; trình duyệt tra bảng này khi kéo thanh.
+         */
+        get: operations["curves_api_sandbox_curves_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sandbox/stage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Stage
+         * @description Kết quả ở một mực, do máy chủ tính: nguồn đúng để đối chiếu với con số trên giao diện.
+         */
+        get: operations["stage_api_sandbox_stage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sandbox/watch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Watch */
+        get: operations["watch_api_sandbox_watch_get"];
+        put?: never;
+        /**
+         * Create Watch
+         * @description Người chỉ huy chốt danh sách theo bản vừa xem. 409 khi tình hình đã đổi hoặc không có hộ nào để thêm.
+         */
+        post: operations["create_watch_api_sandbox_watch_post"];
+        /** Clear Watch */
+        delete: operations["clear_watch_api_sandbox_watch_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sandbox/watch:preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Watch Preview
+         * @description Đếm hộ sẽ thêm, hộ bỏ qua vì đã rõ và hộ đã ở hàng rà soát. Không ghi gì.
+         */
+        post: operations["watch_preview_api_sandbox_watch_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/checkins": {
         parameters: {
             query?: never;
@@ -939,6 +1081,26 @@ export interface paths {
          * @description Lưu nháp một đợt (cán bộ trực hoặc người chỉ huy). Chưa có danh sách nhận tin, chưa gửi gì.
          */
         post: operations["draft_api_checkins_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/checkins/areas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Areas
+         * @description Các thôn có trong sổ hộ của người xem, để chọn nơi điểm danh. Phải đứng trước ``{round_id}``.
+         */
+        get: operations["areas_api_checkins_areas_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1285,6 +1447,27 @@ export interface paths {
          * @description Bốn lớp thiên tai trong khung. Trả ngay bản đang có; nguồn ngoài được làm mới ở nền.
          */
         get: operations["hazards_api_hazards_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/replay/scenarios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Replay Scenarios
+         * @description Mỗi kịch bản phát được: vai trò tập (``phat_trien``, ``hieu_chuan``), câu cảnh báo về nhãn, khoảng giờ kịch bản và
+         *     số tin theo kênh gốc mô phỏng. Không có tập giữ riêng, không có lời văn hay nhãn của tin.
+         */
+        get: operations["replay_scenarios_api_replay_scenarios_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2653,6 +2836,26 @@ export interface components {
             /** Thon */
             thon?: string[] | null;
         };
+        /**
+         * AttachmentOut
+         * @description Biên nhận của một ảnh tải lên trước (F05 T038): mã là băm nội dung ảnh.
+         */
+        AttachmentOut: {
+            /** Attachment Id */
+            attachment_id: string;
+        };
+        /**
+         * Band
+         * @description Giá trị giữa và khoảng sai số: thấp ở mực trừ sai số độ cao, cao ở mực cộng sai số.
+         */
+        Band: {
+            /** Low */
+            low: number;
+            /** Mid */
+            mid: number;
+            /** High */
+            high: number;
+        };
         /** BlindAssessmentIn */
         BlindAssessmentIn: {
             /**
@@ -2793,10 +2996,29 @@ export interface components {
          * @enum {string}
          */
         Channel: "zalo" | "sms" | "web" | "hotline" | "telegram" | "replay" | "ra_soat";
+        /**
+         * CheckInArea
+         * @description Một thôn của sổ hộ, để người soạn chọn vùng điểm danh. Chỉ tên đơn vị và số hộ.
+         */
+        CheckInArea: {
+            /** Commune Code */
+            commune_code: string;
+            /** Commune Name */
+            commune_name: string;
+            /** Thon */
+            thon: string;
+            /** Households */
+            households: number;
+        };
         /** CheckInPreview */
         CheckInPreview: {
             /** In Area */
             in_area: number;
+            /**
+             * Other Commune
+             * @default 0
+             */
+            other_commune: number;
             /** Recipients */
             recipients: string[];
             /** Shared Contact */
@@ -3071,6 +3293,11 @@ export interface components {
          * @enum {string}
          */
         DataRequestState: "MOI" | "DA_PHAN_HOI" | "DA_DONG";
+        /** DeltaIn */
+        DeltaIn: {
+            /** Delta Cm */
+            delta_cm: number;
+        };
         /** DeskModeIn */
         DeskModeIn: {
             /**
@@ -3127,6 +3354,8 @@ export interface components {
             event_kind: string;
             /** Deadline Minutes */
             deadline_minutes: number;
+            /** Commune Code */
+            commune_code?: string | null;
         };
         /** EditFieldsIn */
         EditFieldsIn: {
@@ -3150,6 +3379,13 @@ export interface components {
              * @description trường có cờ "đọc lại" mà người trực đã đọc lại với người gọi và thấy đúng (F20)
              */
             confirmed?: ("people_count" | "location" | "age" | "hazard" | "vulnerable")[];
+            /**
+             * Confirmed Marks
+             * @description dấu `reread_marks` của chi tiết sự vụ lúc người trực đọc lại, cho từng trường ở `confirmed`; lệch thì 409
+             */
+            confirmed_marks?: {
+                [key: string]: string;
+            };
             /** Reason */
             reason: string;
         };
@@ -3267,6 +3503,31 @@ export interface components {
             resolution_m: number;
             /** Area Ha */
             area_ha: number;
+        };
+        /** FloodStageResult */
+        FloodStageResult: {
+            /** Stage Abs Cm */
+            stage_abs_cm: number;
+            /** Delta Cm */
+            delta_cm: number;
+            area_km2: components["schemas"]["Band"];
+            roofs_est: components["schemas"]["Band"];
+            households: components["schemas"]["Band"] | null;
+            vulnerable_households: components["schemas"]["Band"] | null;
+            roof_risk_houses: components["schemas"]["Band"] | null;
+            /** Unknown Households */
+            unknown_households: number | null;
+            /** Outside Model */
+            outside_model: number;
+            /** Dataset Version */
+            dataset_version: string;
+            baseline: components["schemas"]["StageBaseline"];
+            /**
+             * Label
+             * @default mo_phong_uoc_tinh
+             * @constant
+             */
+            label: "mo_phong_uoc_tinh";
         };
         /** GeoCandidateOut */
         GeoCandidateOut: {
@@ -3706,11 +3967,37 @@ export interface components {
             /** Images */
             images?: components["schemas"]["ImageIn"][];
             /**
+             * Attachment Ids
+             * @description Mã ảnh do POST /api/attachments trả; mã lạ hoặc hết hạn bị bỏ qua, tin vẫn được nhận
+             */
+            attachment_ids?: string[];
+            /**
              * Address
              * @description Địa chỉ người dân tự gõ (thôn, xã, huyện; tên cũ hay mới đều được). Đã che SĐT, chỉ dùng làm gợi ý giải vị trí cục bộ (ưu tiên hơn địa chỉ do LLM tách), không gửi ra ngoài.
              */
             address?: string | null;
             location?: components["schemas"]["DeviceLocationIn"] | null;
+        };
+        /**
+         * MessageReceiptOut
+         * @description Biên nhận của ``POST /api/messages``. Tin không kèm ảnh vẫn nhận đúng ba trường như cũ (F05 T038).
+         */
+        MessageReceiptOut: {
+            /** Ticket Code */
+            ticket_code: string;
+            /** Ack Vi */
+            ack_vi: string;
+            /**
+             * Automated
+             * @default true
+             * @constant
+             */
+            automated: true;
+            /**
+             * Images Received
+             * @description Chỉ có khi tin kèm ảnh: số ảnh máy chủ đã nhận, để người gửi biết ảnh tới chưa
+             */
+            images_received?: number | null;
         };
         /**
          * ModeChangeRequest
@@ -4230,6 +4517,38 @@ export interface components {
             /** On */
             on: boolean;
         };
+        /**
+         * SimulatedWatch
+         * @description Danh sách hộ người chỉ huy chốt từ sa bàn để rà soát trước khi nước tới. Lưu mực tuyệt đối và phiên bản dữ liệu nên tập
+         *     hộ không trôi khi mực nền tính lại.
+         */
+        SimulatedWatch: {
+            /** Watch Id */
+            watch_id: string;
+            /** Commune Code */
+            commune_code: string;
+            /** Stage Abs Cm */
+            stage_abs_cm: number;
+            /** Delta Cm At Creation */
+            delta_cm_at_creation: number;
+            /** Dataset Version */
+            dataset_version: string;
+            /** Household Ids */
+            household_ids: string[];
+            /** Created By */
+            created_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Active */
+            active: boolean;
+            /** Ended Reason */
+            ended_reason?: ("bi_thay" | "bi_xoa" | "dong_dot") | null;
+            /** Ended At */
+            ended_at?: string | null;
+        };
         /** SimulatorIn */
         SimulatorIn: {
             /** Seed */
@@ -4344,6 +4663,30 @@ export interface components {
             report_id: string;
             /** Reason */
             reason: string;
+        };
+        /**
+         * StageBaseline
+         * @description "0 cm" của thanh trượt: mực có vùng nước trùng nhất với lớp vùng ngập hiện hành (research.md R-04).
+         */
+        StageBaseline: {
+            /** Stage Abs Cm */
+            stage_abs_cm: number;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "lop_ngap" | "chua_hieu_chinh" | "tram_do_mo_phong";
+            /** Flood Layer Version */
+            flood_layer_version?: string | null;
+            /** Fit Iou */
+            fit_iou?: number | null;
+            /** Trusted */
+            trusted: boolean;
+            /**
+             * Computed At
+             * Format: date-time
+             */
+            computed_at: string;
         };
         /** StatusIn */
         StatusIn: {
@@ -4512,6 +4855,11 @@ export interface components {
             route_ref: string | null;
             /** Eta Minutes */
             eta_minutes: number;
+            /**
+             * Eta Outdated
+             * @default false
+             */
+            eta_outdated: boolean;
             /** Has Contact */
             has_contact: boolean;
             /** Approver Id */
@@ -4682,6 +5030,33 @@ export interface components {
          * @enum {string}
          */
         Vulnerable: "tre_so_sinh" | "tre_em" | "nguoi_gia" | "thai_phu" | "khuyet_tat" | "benh_nen" | "nam_liet";
+        /** WatchIn */
+        WatchIn: {
+            /** Delta Cm */
+            delta_cm: number;
+            /** Preview Token */
+            preview_token: string;
+        };
+        /**
+         * WatchPreview
+         * @description Bản xem trước (không lưu). ``preview_token`` là băm của kết quả: thao tác ghi tính lại và từ chối nếu khác.
+         */
+        WatchPreview: {
+            /** Stage Abs Cm */
+            stage_abs_cm: number;
+            /** Delta Cm */
+            delta_cm: number;
+            /** To Add */
+            to_add: number;
+            /** Skipped Known */
+            skipped_known: number;
+            /** Already In Review */
+            already_in_review: number;
+            /** Dataset Version */
+            dataset_version: string;
+            /** Preview Token */
+            preview_token: string;
+        };
         /** ReasonIn */
         cuunan__api__routes_human_override__ReasonIn: {
             /** Reason */
@@ -5654,6 +6029,30 @@ export interface operations {
             };
         };
     };
+    post_attachment_api_attachments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/*": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttachmentOut"];
+                };
+            };
+        };
+    };
     preview_api_retention_get: {
         parameters: {
             query?: never;
@@ -6425,6 +6824,276 @@ export interface operations {
             };
         };
     };
+    meta_api_sandbox_meta_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    households_api_sandbox_households_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    curves_api_sandbox_curves_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stage_api_sandbox_stage_get: {
+        parameters: {
+            query: {
+                delta_cm: number;
+            };
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FloodStageResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    watch_api_sandbox_watch_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimulatedWatch"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_watch_api_sandbox_watch_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WatchIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimulatedWatch"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    clear_watch_api_sandbox_watch_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    watch_preview_api_sandbox_watch_preview_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeltaIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchPreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     rounds_api_checkins_get: {
         parameters: {
             query?: never;
@@ -6482,6 +7151,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CheckInRound"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    areas_api_checkins_areas_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckInArea"][];
                 };
             };
             /** @description Validation Error */
@@ -7160,6 +7861,40 @@ export interface operations {
             };
         };
     };
+    replay_scenarios_api_replay_scenarios_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-actor-id"?: string | null;
+                "x-actor-role"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     health_health_get: {
         parameters: {
             query?: never;
@@ -7388,7 +8123,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TicketReceiptOut"];
+                    "application/json": components["schemas"]["MessageReceiptOut"];
                 };
             };
             /** @description Validation Error */

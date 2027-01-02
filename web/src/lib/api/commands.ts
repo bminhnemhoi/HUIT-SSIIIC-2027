@@ -21,8 +21,9 @@ export async function fetchCapXml(identity: Identity): Promise<string> {
   }
 }
 
-/** Hợp đồng C4: làm mới dữ liệu demo. Backend lưu trữ nhật ký cũ (không sửa, không xóa bản ghi) rồi mở chuỗi mới. */
-export const DEMO_RESET_ROLES: readonly Role[] = ["chi_huy"];
+/** Hợp đồng C4: làm mới dữ liệu demo. Backend lưu trữ nhật ký cũ (không sửa, không xóa bản ghi) rồi mở chuỗi mới.
+ *  Vai theo POL-011 của backend: người chỉ huy hoặc quản trị. */
+export const DEMO_RESET_ROLES: readonly Role[] = ["chi_huy", "quan_tri"];
 
 export interface DemoResetOut {
   ok: boolean;

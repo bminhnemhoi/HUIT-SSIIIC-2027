@@ -439,12 +439,12 @@ kiểm; F06 chỉ cấp bước che chạy trước lời gọi đó.
 `normalize_for_match` và `analyse` trên các câu của spec. Chưa chạy lại bộ pytest (máy thiếu bộ nhớ). Lượt rà độc lập
 ngày 10/12/2026 đọc lại mọi tệp:dòng và kiểm thử dưới đây, chạy lại câu của các AC trên mã ở `backend/src`, chạy ca 03 của bộ
 ca tiếp nhận qua đường quy tắc (ra P1, trẻ sơ sinh, đúng mã xã) và kiểm bốn dạng số di động cho cùng một khóa liên lạc. Tổng:
-3 Đạt, 8 Một phần, 7 Chưa. Đếm lại ngày 25/12/2026 sau khi cập nhật bảng: 14 Đạt, 3 Một phần, 1 Chưa.
+3 Đạt, 8 Một phần, 7 Chưa. Đếm lại ngày 25/12/2026 sau khi cập nhật bảng: 14 Đạt, 3 Một phần, 1 Chưa. Ngày 02/01/2027, sau lần đo một lần: 14 Đạt, 4 Một phần, 0 Chưa.
 
 | AC-ID | Trạng thái | Bằng chứng (tệp:dòng, tên kiểm thử) | Việc còn lại |
 |---|---|---|---|
 | AC-F06-01 | Đạt | Cập nhật 25/12 (Claude, Minh chưa rà): `backend/tests/test_normalize.py::test_feature_example_sentence` (dạng so khớp, và từ 25/12 cả kết quả phân tích: 4 người, người già, nước dâng, mắc kẹt, nước đang lên) | — |
-| AC-F06-02 | Chưa | — | T022, T025: tập 50 cặp đã đóng băng, chưa đo |
+| AC-F06-02 | Một phần | Đo một lần ngày 02/01/2027: 92,8% cấp từ trên 50 cặp đóng băng, 18 cặp còn chỗ sai [Đã đo: eval/normalise]; `backend/tests/test_normalize_eval.py::test_report_lists_failures_and_version` | T022: bản chuẩn do AI viết, chưa có người thứ hai rà |
 | AC-F06-03 | Một phần | Cập nhật 25/12 (Claude, Minh chưa rà): `backend/tests/test_normalize.py::test_offline_normalise_each_message_under_50ms` có chặn mạng và đo từng tin (S1, bộ ca, một tin dài 4.000 ký tự). Chạy bốn lượt trên máy đang bận 100% CPU: hai lượt đạt, hai lượt vượt 50 ms (51,6 và 68,3 ms ở tin chậm nhất); chưa đo trên máy rảnh | T010 đã viết xong kiểm thử; còn đo lại trên laptop demo khi máy rảnh |
 | AC-F06-04 | Đạt | `backend/tests/test_normalize.py::test_teencode_expansion`; `backend/tests/test_eval_cases.py::test_rules_pipeline_on_eval_case` (ca 03, teencode, trẻ 2 tháng, xã viết trơn); `backend/src/cuunan/nlp/normalize.py:19-50` | — |
 | AC-F06-05 | Đạt | Cập nhật 25/12 (Claude, Minh chưa rà): `backend/tests/test_normalize.py::test_age_and_month_abbreviations`, `backend/tests/test_rules_extractor.py::test_elderly_from_age_abbreviation`, `backend/tests/test_rules_extractor.py::test_newborn_from_month_abbreviation` | — |
@@ -456,8 +456,8 @@ ca tiếp nhận qua đường quy tắc (ra P1, trẻ sơ sinh, đúng mã xã)
 | AC-F06-11 | Đạt | Cập nhật 25/12 (Claude, Minh chưa rà): `backend/tests/test_normalize.py::test_landline_letter_o_and_dotted_prefix_are_masked` | — |
 | AC-F06-12 | Đạt | Cập nhật 25/12 (Claude, Minh chưa rà): `backend/tests/test_normalize.py::test_numbers_that_are_not_phones_are_kept`, `backend/tests/test_normalize.py::test_coordinates_plus_codes_and_quantities_are_not_phones` | — |
 | AC-F06-13 | Đạt | Cập nhật 23/12: `backend/tests/test_normalize.py::test_names_masked_only_in_external_payload`, `backend/tests/test_extraction_service.py::test_cloud_payload_has_no_names` | — |
-| AC-F06-14 | Một phần | `backend/tests/test_normalize_eval.py::test_frozen_set_hash_checked`; `backend/tests/test_normalize_eval.py::test_report_lists_failures_and_version`; `backend/tests/test_normalize_pairs.py::test_pair_set_matches_the_frozen_hash_in_the_readme` (cập nhật 24/12, Claude, Minh chưa rà) | T025: chưa có lần đo nào trên tập |
+| AC-F06-14 | Một phần | `backend/tests/test_normalize_eval.py::test_frozen_set_hash_checked`; `backend/tests/test_normalize_eval.py::test_report_lists_failures_and_version`; `backend/tests/test_normalize_pairs.py::test_pair_set_matches_the_frozen_hash_in_the_readme` (cập nhật 24/12, Claude, Minh chưa rà) | T022: chưa có người rà bản chuẩn. Đã đo một lần 02/01/2027 |
 | AC-F06-15 | Đạt | Cập nhật 25/12 (Claude, Minh chưa rà): `backend/tests/test_normalize.py::test_keyword_restoration_with_ambiguity_guard` | — |
 | AC-F06-16 | Đạt | Cập nhật 25/12 (Claude, Minh chưa rà): `backend/tests/test_normalize.py::test_address_segment_keeps_old_admin_names`, `backend/tests/test_extraction_service.py::test_address_segment_is_the_hint_of_the_locate_step` (bỏ bước chuyển gợi ý thì kiểm thử sau đỏ) | — |
-| AC-F06-17 | Một phần | Cập nhật 25/12 (Claude, Minh chưa rà): phần máy chủ xong: `backend/tests/test_api.py::test_incident_detail_shows_original_and_normalised`, `backend/tests/test_center_flow.py::test_extract_ledger_records_normaliser_version`; bàn trực hiện văn bản gốc nhưng chưa vẽ trường `normalised` (không có chỗ dùng nào trong `web/src`) | T026, T030, T031, T035 đã xong; phần vẽ trên bàn trực chưa có việc nào trong `tasks.md` |
+| AC-F06-17 | Đạt | Cập nhật 25/12 (Claude, Minh chưa rà): phần máy chủ xong: `backend/tests/test_api.py::test_incident_detail_shows_original_and_normalised`, `backend/tests/test_center_flow.py::test_extract_ledger_records_normaliser_version`; trên màn hình: ca "AC-F06-17" `web/e2e/detail-marks.spec.ts` (02/01/2027, Claude, Minh chưa rà) | — |
 | AC-F06-18 | Đạt | Cập nhật 25/12 (Claude, Minh chưa rà): `backend/tests/test_normalize.py::test_fingerprint_same_text_variants` | — |

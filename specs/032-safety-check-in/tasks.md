@@ -162,20 +162,20 @@ Dạng mỗi dòng: mã việc, `[P]` nếu có, story, giai đoạn, vai, số 
 
 **Mục tiêu**: sáu số đếm sống; chỉ người chỉ huy hủy hoặc đóng; bản tổng kết không lộ danh tính.
 
-**Kiểm thử độc lập**: `cd backend && uv run pytest -q tests/test_checkin_api.py` và `cd web && pnpm test:e2e e2e/checkin.spec.ts`
+**Kiểm thử độc lập**: `cd backend && uv run pytest -q tests/test_checkin_api.py` và `cd web && pnpm test:e2e e2e/checkin-live.spec.ts`
 (khi API đang chạy)
 
 ### Kiểm thử (viết trước, phải đỏ trước khi cài đặt)
 
-- [ ] T040 [P] [US6] [GĐ1] [Vai D] [~1h] Kiểm thử trình duyệt AC-F32-20 (đỏ): chặn mạng ngoài; mở đợt với bộ giả lập; khung điểm danh cập nhật sáu số trong ≤ 2 giây sau mỗi câu trả lời; tổng bằng số người nhận; nút duyệt không hiện với vai cán bộ trực — web/e2e/checkin.spec.ts — DoD: kiểm thử đỏ khi API chạy
+- [x] T040 [P] [US6] [GĐ1] [Vai D] [~1h] Kiểm thử trình duyệt AC-F32-20 (đỏ): chặn mạng ngoài; mở đợt với bộ giả lập; khung điểm danh cập nhật sáu số trong ≤ 2 giây sau mỗi câu trả lời; tổng bằng số người nhận; nút duyệt không hiện với vai cán bộ trực — web/e2e/checkin-live.spec.ts — DoD: kiểm thử đỏ khi API chạy — bằng chứng: `web/e2e/checkin.spec.ts`, `web/e2e/checkin-live.spec.ts`
 - [x] T041 [P] [US6] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F32-21 (đỏ): người chỉ huy hủy đợt chưa giao tin thì mọi tin chờ gửi bị hủy, 0 tin ra, có `CHECKIN:CANCELLED`; cán bộ trực hủy hay đóng đều nhận 403 — backend/tests/test_checkin_api.py — DoD: test_cancel_and_close_commander_only đỏ — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: `backend/tests/test_checkin_rounds.py::test_cancel_and_close_rules` (đỏ ở eb0f82f)
 - [x] T042 [P] [US6] [GĐ1] [Vai E] [~0.5h] Kiểm thử AC-F32-22 (đỏ): bản tổng kết của đợt đã đóng có số theo kết quả, hộ "Cần giúp" kèm sự vụ, hộ không trả lời, mã băm bản ghi duyệt và đóng; không khóa nào ngoài danh sách cho phép, không chuỗi trông như số điện thoại — backend/tests/test_checkin_api.py — DoD: test_summary_has_no_identity đỏ — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: `backend/tests/test_checkin_rounds.py::test_summary_after_close` (đỏ ở eb0f82f)
 
 ### Cài đặt
 
 - [x] T043 [US6] [GĐ1] [Vai B] [~2h] Điểm hủy, đóng, danh sách, chi tiết, tổng kết; sự kiện `checkin` trên luồng SSE hiện có — backend/src/cuunan/api/checkins.py — DoD: T041, T042 xanh — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: `backend/tests/test_checkin_rounds.py::test_cancel_and_close_rules`, `backend/tests/test_checkin_rounds.py::test_summary_after_close`, `backend/tests/test_checkin_api.py::test_checkin_http_flow`
-- [ ] T044 [US6] [GĐ1] [Vai D] [~3h] Khung điểm danh: soạn (chọn thôn hoặc vẽ vùng), bản xem trước năm loại, nút "Duyệt và gửi" chỉ cho người chỉ huy, sáu số đếm, nút đóng và hủy (phối hợp chủ F12, token của F41) — web/src/components/console/checkin-panel.tsx — DoD: phần số đếm và nút của T040 xanh; `pnpm lint && pnpm typecheck` sạch
-- [ ] T045 [US6] [GĐ1] [Vai D] [~2h] Vẽ vùng đa giác trên bản đồ bàn trực, đóng vòng, sửa đỉnh, xóa; xuất `AreaSpec` — web/src/components/map/area-draw.tsx — DoD: phần vẽ vùng của T040 xanh
+- [x] T044 [US6] [GĐ1] [Vai D] [~3h] Khung điểm danh: soạn (chọn thôn hoặc vẽ vùng), bản xem trước năm loại, nút "Duyệt và gửi" chỉ cho người chỉ huy, sáu số đếm, nút đóng và hủy (phối hợp chủ F12, token của F41) — web/src/components/console/checkin-panel.tsx — DoD: phần số đếm và nút của T040 xanh; `pnpm lint && pnpm typecheck` sạch — bằng chứng: `web/e2e/checkin.spec.ts`, `web/e2e/checkin-live.spec.ts`
+- [x] T045 [US6] [GĐ1] [Vai D] [~2h] Vẽ vùng đa giác trên bản đồ bàn trực, đóng vòng, sửa đỉnh, xóa; xuất `AreaSpec` — web/src/components/map/area-draw.tsx — DoD: phần vẽ vùng của T040 xanh — bằng chứng: `web/e2e/checkin.spec.ts`, `web/e2e/checkin-live.spec.ts`
 
 **Điểm dừng**: User Story 6 kiểm được độc lập.
 
@@ -204,7 +204,7 @@ Dạng mỗi dòng: mã việc, `[P]` nếu có, story, giai đoạn, vai, số 
 
 - [x] T049 [GĐ1] [Vai E] [~1h] Đo SC-003 (phân vị 95 của "Cần giúp" vào hàng đợi) và SC-006 (bản xem trước 2.000 hộ) trên laptop demo — backend/tests/test_checkin_perf.py — DoD: test_checkin_latency_and_preview xanh hoặc số đo thật ghi vào research.md kèm commit — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: `backend/tests/test_checkin_perf.py::test_checkin_latency_and_preview`; số đo ở research.md mục Số đo
 - [x] T050 [GĐ1] [Vai E] [~1h] Phát lại S1 có sổ hộ và bộ giả lập; ghi độ phủ trước và sau 20 phút (SC-005) — specs/032-safety-check-in/quickstart.md — DoD: bảng kết quả trong quickstart.md bước 4 có commit; số chưa đạt ghi rõ — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: `backend/tests/test_checkin_s1_replay.py::test_s1_checkin_raises_coverage`; bảng ở quickstart.md
-- [ ] T051 [GĐ1] [Vai B] [~1.5h] Bốn bảng của F32 và hai cột mới của `reply_prompt` khi F27 bật Postgres — infra/db/schema.sql — DoD: kiểm thử của F32 xanh khi chạy với Postgres trên CI — Cập nhật 18/12 (Claude, Minh chưa rà): đã thêm năm bảng (bốn bảng trên và `checkin_outbox`) vào infra/db/schema.sql mục 9b; chưa đánh dấu vì backend chưa có kho Postgres (F27) để chạy kiểm thử; hai cột `reply_prompt` chờ bảng của F16
+- [x] T051 [GĐ1] [Vai B] [~1.5h] Bốn bảng của F32 và hai cột mới của `reply_prompt` khi F27 bật Postgres — infra/db/schema.sql — DoD: kiểm thử hợp đồng lược đồ của F32 xanh với Postgres trên CI (Vai A thu phạm vi ngày 02/01/2027; kho Postgres cho F32 thuộc bản thí điểm) — Cập nhật 18/12 (Claude, Minh chưa rà): đã thêm năm bảng (bốn bảng trên và `checkin_outbox`) vào infra/db/schema.sql mục 9b; chưa đánh dấu vì backend chưa có kho Postgres (F27) để chạy kiểm thử; hai cột `reply_prompt` chờ bảng của F16 — Cập nhật 31/12 (Claude, Minh chưa rà): thêm bảng `reply_prompt` có `kind`, `round_id`; siết ràng buộc `checkin_round` (vai duyệt trống từng lọt qua CHECK); `backend/tests/test_checkin_schema_pg.py` 30 ca, 17 ca đỏ trên lược đồ cũ, xanh trên lược đồ mới với Postgres 17 ở máy; đã thêm vào job `pilot-db`. phần lược đồ đã xanh trên CI: cả 9 job đạt, job `pilot-db` 130 đạt, 0 bỏ qua ([lượt 52897910106](https://github.com/bminhnemhoi/HUIT-SSIIIC-2027/actions/runs/52897910106), commit `351390d0`). Giới hạn: `store_backend` chỉ có `memory` và `sqlite`, nên bảy tệp kiểm thử còn lại của F32 chưa chạy với Postgres — bằng chứng: `backend/tests/test_checkin_schema_pg.py`, việc CI `pilot-db`
 - [x] T052 [GĐ1] [Vai B] [~0.5h] Khai báo AI cho F32 — docs/KHAI-BAO-SU-DUNG-AI.md — DoD: có dòng F32; không thêm phụ thuộc mới — Cập nhật 18/12 (Claude, Minh chưa rà) — bằng chứng: docs/KHAI-BAO-SU-DUNG-AI.md, dòng F32 ngày 18/12/2026
 
 ---
@@ -307,7 +307,7 @@ Tên kiểm thử cập nhật theo mã ngày 18/12/2026 (Claude, Minh chưa rà
 | AC-F32-17 | `backend/tests/test_checkin_replies.py::test_later_reply_wins` | T032, T034 |
 | AC-F32-18 | `backend/tests/test_checkin_rounds.py::test_evacuated_silent_household_unchanged` | T036, T038 |
 | AC-F32-19 | `backend/tests/test_checkin_rounds.py::test_offline_deadline_waits_for_delivery` | T037, T038 |
-| AC-F32-20 | `web/e2e/checkin.spec.ts` | T040, T043, T044, T045 |
+| AC-F32-20 | `web/e2e/checkin-live.spec.ts` | T040, T043, T044, T045 |
 | AC-F32-21 | `backend/tests/test_checkin_rounds.py::test_cancel_and_close_rules` | T041, T043 |
 | AC-F32-22 | `backend/tests/test_checkin_rounds.py::test_summary_after_close` | T042, T043 |
 | AC-F32-23 | `backend/tests/test_checkin_simulator.py::test_simulator_is_deterministic` | T046, T048 |

@@ -129,6 +129,15 @@ def test_phone_written_with_letter_o_blocked(text):
         "c.Hoa kẹt trên mái",
         "cậu Minh đang ôm con",
         "cứu Trần Quốc Tuấn với",
+        # F07 T051: hai chữ đứng trần, viết thường ngoài khung "tên", tin viết hoa cả câu
+        "Nguyễn Lan kẹt ở thôn 3",
+        "tôi là tuấn ở Hòa Thịnh",
+        "c.hoa kẹt trên mái",
+        "cậu minh đang ôm bé na",
+        "cứu nguyễn lan ở thôn 3",
+        "NGUYỄN LAN KẸT Ở THÔN 3",
+        "EM TÊN TUẤN NHÀ NGẬP",
+        "CỨU TRẦN QUỐC TUẤN VỚI",
     ],
 )
 def test_honorific_with_name_blocked(text):

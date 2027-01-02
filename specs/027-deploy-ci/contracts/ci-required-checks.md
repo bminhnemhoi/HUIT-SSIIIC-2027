@@ -13,6 +13,12 @@ vào `main` và `workflow_dispatch`, quyền `contents: read`, không dùng bí 
 | `web` | web (lint, typecheck, build) | `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm typecheck`, `pnpm build` | 83-98 |
 | `secrets` | quét bí mật (gitleaks) | gitleaks v8.30.1 `git . --redact --verbose`; tự nạp `.gitleaks.toml` ở gốc kho khi tệp có mặt (tệp đang làm ở nhánh `feat/goong-geo`) | 100-111 |
 
+Cập nhật 31/12/2026: `pytest` chạy khoảng 30 phút trên một máy nên job `backend` được chia. `backend-lint` chạy ruff, pyright, bộ
+kiểm kịch bản và phát lại S1; `backend-tests` chạy `pytest` theo bốn phần tệp; `backend` giữ nguyên tên hiển thị trong danh sách bắt
+buộc, gộp độ phủ và đỏ khi một phần đỏ. Kiểm thử trình duyệt cũng vậy: `e2e-parts` chạy ba phần (`--shard`), `e2e` mang tên trong
+danh sách bắt buộc và đỏ khi một phần không đạt. Tệp danh sách đã đủ bảy tên của T054; `test_required_checks_match_ci_jobs` cấm ghi tên
+job chia theo ma trận vì GitHub không bao giờ báo kết quả cho tên đó.
+
 Kiểm thử mới của F27 (`test_infra_config.py`, `test_llm_cache.py`, `test_deploy_smoke.py`, `test_e2e_slice.py`,
 `test_reset_state.py`, thêm ca ở `test_check_licenses.py`) chạy trong job `backend` qua `pytest`, không cần job mới.
 
@@ -32,6 +38,11 @@ gh api repos/bminhnemhoi/HUIT-SSIIIC-2027/rulesets
 Yêu cầu: bắt buộc bốn bước (GĐ0), bắt buộc một lượt duyệt của người khác tác giả, cấm đẩy thẳng vào nhánh được bảo vệ. Kiểm thử
 `backend/tests/test_infra_config.py::test_required_checks_match_ci_jobs` khẳng định mỗi dòng không phải chú thích trong
 `.github/required-checks.txt` khớp đúng một `jobs.<id>.name` trong `ci.yml`.
+
+Cập nhật 31/12/2026 (T054): danh sách có đủ bảy job, thêm `eval`, `e2e`, `specs`, và áp cho cả `main` vì `main` đã có `ci.yml`. Quy
+tắc để Vai A nhập nằm ở `.github/ruleset-bao-ve-nhanh.json`; cách bật và lệnh kiểm mới ở `quickstart.md` mục 6. Mỗi job bắt buộc phải
+luôn chạy: không lọc theo nhánh hay đường dẫn, không `continue-on-error`, tên không chứa biến ma trận, và có `needs` thì phải có
+`if: ${{ !cancelled() }}` (GitHub coi job bị bỏ qua là đạt).
 
 ## Job thêm ở GĐ1
 

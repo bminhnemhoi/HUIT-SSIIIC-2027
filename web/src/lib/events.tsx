@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
+import { useAuth } from "@/lib/auth";
 import { mergeIncident, noteLiveIncidents } from "@/lib/api/incident-cache";
 import { qk } from "@/lib/api/keys";
 import type { IncidentView } from "@/lib/api/types";
@@ -28,13 +29,23 @@ export function EventStreamProvider({ children }: { children: ReactNode }) {
   const grouped = useRef(new Set<string>());
   const [status, setStatus] = useState<StreamStatus>("connecting");
   const [overdue, setOverdue] = useState<OverdueAlert[]>([]);
+  // F12 T059: biết chế độ xác thực rồi mới mở luồng. Ở chế độ đăng nhập luồng mang cookie phiên, đóng khi hết phiên và mở
+  // lại khi có phiên mới; đổi người (`viewer`) cũng mở lại, vì máy chủ lọc sự kiện theo xã của người xem.
+  const { phase, session } = useAuth();
+  const withCredentials = phase === "signedIn";
+  const live = withCredentials || phase === "demo";
+  const viewer = session ? `${session.identity.actorId}/${session.identity.role}` : null;
 
   useEffect(
     () =>
-      startEventStream({
+      live ? startEventStream({
         open: (since) =>
-          new EventSource(since === null ? `${API_BASE}/api/events` : `${API_BASE}/api/events?since=${since}`),
-        invalidate: (key) => void qc.invalidateQueries(key ? { queryKey: key } : undefined),
+          new EventSource(since === null ? `${API_BASE}/api/events` : `${API_BASE}/api/events?since=${since}`, { withCredentials }),
+        invalidate: (key) => {
+          // `invalidateQueries` không đọc lại lượt đọc ĐẦU còn dở, mà lượt đó có thể chụp trước khi nối luồng: bỏ nó, đọc mới.
+          if (!key) void qc.cancelQueries({ queryKey: qk.incidents });
+          void qc.invalidateQueries(key ? { queryKey: key } : undefined);
+        },
         upsertIncidents: (views) => {
           noteLiveIncidents(views);
           qc.setQueriesData<IncidentView[]>({ queryKey: qk.incidents }, (old) =>
@@ -50,9 +61,15 @@ export function EventStreamProvider({ children }: { children: ReactNode }) {
         },
         setStatus,
         updateOverdue: setOverdue,
-        warn: (title, description, overdueId) => {
+        warn: (title, description, overdueId, incidentId) => {
+          const open = (id: string) => router.push(`/?id=${encodeURIComponent(id)}`);
           if (!overdueId) {
-            toast.warning(title, { description });
+            toast.warning(
+              title,
+              incidentId
+                ? { description, duration: 10_000, action: { label: "Xem", onClick: () => open(incidentId) } }
+                : { description },
+            );
             return;
           }
           const ids = grouped.current.add(overdueId);
@@ -61,13 +78,13 @@ export function EventStreamProvider({ children }: { children: ReactNode }) {
           toast.warning(one ? "Nơi cần cứu ngay chưa có đội" : `${ids.size} nơi cần cứu ngay chưa có đội`, {
             id: "p1-qua-han",
             duration: 10_000,
-            action: { label: "Xem", onClick: () => router.push(one ? `/?id=${encodeURIComponent(overdueId)}` : "/") },
+            action: { label: "Xem", onClick: () => (one ? open(overdueId) : router.push("/")) },
             onDismiss: forget,
             onAutoClose: forget,
           });
         },
-      }),
-    [qc, router],
+      }) : undefined,
+    [qc, router, live, withCredentials, viewer],
   );
 
   const value = useMemo(() => ({ status, overdue }), [status, overdue]);

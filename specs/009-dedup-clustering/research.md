@@ -260,6 +260,7 @@ thường sót lại ("vách", "rẫy", "vườn"): không liệt kê hết đư
   chặn được trích dẫn bịa, không chặn được suy luận sai. Đề nghị cho Q2: không bật `gop`; nếu cần thì chỉ `goi_y`.
 - **Đã quyết ngày 23/12/2026 (Vai A, qua câu hỏi): chỉ gợi ý** (Q2). Chế độ `gop` bị bỏ: công tắc
   `CUUNAN_DEDUP_ADJUDICATION` chỉ còn `tat` (mặc định) và `goi_y`; cấu hình cũ đặt `gop` thì hệ thống không khởi động.
+- **Đo lại với mô hình ghim `qwen3:1.7b` ngày 30/12/2026** (`npx promptfoo@0.126.0 eval -c eval/dedup-pairs.yaml -j 1 --no-cache`, commit `476823ef`, máy Intel i7-11850H / 31,7 GB RAM / NVIDIA T1200 4 GB, tập phát triển): lượt `gia-lap` đạt **8/8**; lượt `ollama` đạt **6/8**, mất 1,2–1,9 giây mỗi cặp sau khi nạp mô hình (dưới hạn 5 giây). Trên 3 cặp cùng hộ chỉ 1/3 ra `CO` (ca 08), 2/3 ra `KHONG_CHAC` (giữ cờ an toàn); trên 5 cặp khác hộ vẫn **gộp nhầm 2/5** (ca 03 và 07). Kết quả này củng cố quyết định Q2 của Vai A là giữ tắt mặc định và không cho phép tự gộp.
 
 ## R9 — Đo trên kịch bản giữ riêng (GĐ1)
 
@@ -267,6 +268,19 @@ thường sót lại ("vách", "rẫy", "vườn"): không liệt kê hết đư
   gán nhãn cụm độc lập; báo hệ số đồng thuận. Báo cáo precision, recall, F1 theo cặp, tỉ lệ giảm hàng đợi, số cờ,
   và so với hai cách làm cơ sở "không gộp" và "chỉ gộp khi trùng số".
 - **Bị loại**: đo trên S1 (đã dùng để chỉnh luật, nhãn chưa rà).
+- **Số đo ngày 02/01/2027**: đo một lần trên tập giữ riêng; nhãn do AI gán, chưa có người thứ hai rà. Commit `a3017d8c`, `rules-2027.01.02.4`, hai cấu hình cho cùng số. S2 nay là kịch bản bão Yagi ở Bắc Bộ, S4 là ngập Hà Nội. [Đã đo: `eval/results/2027-01-02-do-mot-lan/`]
+
+  | | S2 | S4 | Mục tiêu |
+  |---|---|---|---|
+  | Precision theo cặp | 0,917 (n = 24) | 0,556 (n = 9) | ≥ 0,95: không đạt |
+  | Recall theo cặp | 0,458 (n = 48) | 0,077 (n = 65) | ≥ 0,80: không đạt |
+  | F1 theo cặp | 0,611 | 0,135 | ≥ 0,85: không đạt |
+  | Tin trùng: gộp / gắn cờ / sót | 17 / 12 / 6 trên 35 | 4 / 9 / 24 trên 37 | |
+  | Cờ; cờ thừa | 21; 7 | 14; 2 | |
+  | Tin trên sự vụ | 1,20 (91 sự vụ, nhãn 74) | 1,06 (102 sự vụ, nhãn 71) | |
+  | Không gộp; chỉ gộp khi trùng số (F1) | 0; 0 | 0; 0 | |
+
+  Chưa có hệ số đồng thuận vì chưa có người gán nhãn thứ hai. Không sửa luật gộp theo kết quả này rồi đo lại trên cùng tập.
 
 ## Câu hỏi chờ trưởng nhóm (mặc định nếu chưa có trả lời)
 

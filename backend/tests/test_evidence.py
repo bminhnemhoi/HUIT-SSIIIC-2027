@@ -638,6 +638,22 @@ def test_rain_evidence_follows_the_incident_commune(tmp_path):
     assert [e.active for e in _mua(inc)] == [False, True]
 
 
+def test_rain_line_reads_in_vietnamese_with_the_commune_name(tmp_path):
+    """Người trực đọc "58,8 mm ở xã Hòa Thịnh", không phải dấu chấm thập phân và mã xã."""
+    rain = _rain(tmp_path, _rain_data((-2, 58.8)))
+    inc = new_incident(_req("r1"))
+    inc.location = inc.location.model_copy(update={"commune_code": "22276", "commune_name": "Xã Hòa Thịnh"})
+    sync_rain_evidence(inc, rain, T0)
+    [ev] = _mua(inc)
+    assert ev.detail.startswith("Mưa 58,8 mm ở xã Hòa Thịnh từ ")
+    assert "22276" not in ev.detail + ev.source
+
+    inc.location = inc.location.model_copy(update={"commune_name": None})
+    inc.evidence = []
+    sync_rain_evidence(inc, rain, T0)
+    assert "ở xã 22276 " in _mua(inc)[0].detail  # chưa có tên thì vẫn nói được là xã nào
+
+
 def test_rain_counts_from_any_report_and_drops_when_that_report_leaves(tmp_path):
     rain = _rain(tmp_path, _rain_data((6, 90)))  # tin đầu lúc trời chưa mưa, tin sau mới mưa
     dry, wet = _req("r1"), _req("r2", at=T0 + timedelta(hours=8))

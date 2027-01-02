@@ -18,6 +18,7 @@ import base64
 import binascii
 import hashlib
 import io
+import logging
 import os
 import threading
 import uuid
@@ -27,9 +28,11 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Literal
 
-from PIL import Image, ImageOps, UnidentifiedImageError
+from PIL import Image, ImageOps
 
 from cuunan.nlp.normalize import PiiVault
+
+log = logging.getLogger(__name__)
 
 VN_TZ = timezone(timedelta(hours=7))
 # Ảnh chụp sau lúc nhận tin quá mức này thì đồng hồ máy chụp sai: bỏ giờ chụp (data-model mục 2)
@@ -44,6 +47,7 @@ _FORMATS: dict[str, tuple[str, str]] = {
 }
 _EXIF_IFD, _GPS_IFD = 0x8769, 0x8825
 _DATETIME_ORIGINAL = 0x9003
+_EXIF_KEYS = ("exif", "Raw profile type exif", "xmp", "XML:com.adobe.xmp")
 
 Mime = Literal["image/jpeg", "image/png", "image/webp", "khac"]
 Problem = Literal["dinh_dang_khong_doc_duoc", "anh_vuot_co"]
@@ -176,10 +180,13 @@ class MediaStore:
             self._put_at[ref] = received_at
             if path.exists():
                 return sha, ref, True
-            self.root.mkdir(parents=True, exist_ok=True)
-            tmp = path.with_name(f".{ref}.{uuid.uuid4().hex}.tmp")
-            tmp.write_bytes(data)
-            os.replace(tmp, path)
+            try:
+                self.root.mkdir(parents=True, exist_ok=True)
+                tmp = path.with_name(f".{ref}.{uuid.uuid4().hex}.tmp")
+                tmp.write_bytes(data)
+                os.replace(tmp, path)
+            except OSError as exc:  # tin vẫn phải được nhận; bên đọc thấy thiếu tệp thì báo ảnh chưa đọc được
+                log.error("không ghi được ảnh vào kho: %s", type(exc).__name__)
         return sha, ref, False
 
 
@@ -190,34 +197,49 @@ def _new_id() -> str:
 def _decode(
     raw: bytes, received_at: datetime
 ) -> tuple[bytes, str, tuple[int, int], datetime | None, bool, tuple[float, float] | None] | None:
-    """Đọc, áp xoay, xóa EXIF và ICC. ``None`` khi không đọc được (sai định dạng, hỏng, bom giải nén)."""
+    """Đọc, áp xoay, xóa EXIF và ICC. ``None`` khi không đọc được (sai định dạng, hỏng, bom giải nén).
+
+    Bắt mọi ngoại lệ: byte do người ngoài gửi làm Pillow ném đủ loại lỗi (``TypeError``, ``struct.error``…), mà một lỗi
+    lọt ra ở đây làm mất cả tin cầu cứu đi kèm."""
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("error", Image.DecompressionBombWarning)
             with Image.open(io.BytesIO(raw)) as img:
-                fmt = img.format or ""
+                fmt = "JPEG" if img.format == "MPO" else img.format or ""  # MPO: JPEG của iPhone kèm ảnh phụ
                 if fmt not in _FORMATS or img.width * img.height > MAX_PIXELS:
                     return None
-                exif = img.getexif()
-                captured_at, invalid = _capture_time(exif, received_at)
-                gps = _gps(exif)
+                img.load()
+                captured_at, invalid, gps = _metadata(img, received_at)
+                # Bỏ trước để ``exif_transpose`` chỉ xoay, không ghi lại EXIF: gặp thẻ hỏng thì bước ghi lại ném lỗi
+                for key in _EXIF_KEYS:
+                    img.info.pop(key, None)
                 upright = ImageOps.exif_transpose(img)
-                upright.load()
-    except (UnidentifiedImageError, OSError, ValueError, SyntaxError, Image.DecompressionBombWarning):
+        upright.info.clear()  # không để EXIF, ICC hay thẻ khác lọt sang bản lưu qua giá trị mặc định của bộ ghi
+        out = io.BytesIO()
+        if fmt == "JPEG":
+            if upright.mode not in ("RGB", "L", "CMYK"):
+                upright = upright.convert("RGB")
+            upright.save(out, "JPEG", quality=92, exif=b"")
+        elif fmt == "PNG":
+            upright.save(out, "PNG", exif=b"")
+        else:
+            upright.save(out, "WEBP", quality=90, exif=b"")
+    except Exception as exc:
+        log.info("ảnh không đọc được: %s", type(exc).__name__)
         return None
-    except Image.DecompressionBombError:
-        return None
-    upright.info.clear()  # không để EXIF, ICC hay thẻ khác lọt sang bản lưu qua giá trị mặc định của bộ ghi
-    out = io.BytesIO()
-    if fmt == "JPEG":
-        if upright.mode not in ("RGB", "L", "CMYK"):
-            upright = upright.convert("RGB")
-        upright.save(out, "JPEG", quality=92, exif=b"")
-    elif fmt == "PNG":
-        upright.save(out, "PNG", exif=b"")
-    else:
-        upright.save(out, "WEBP", quality=90, exif=b"")
     return out.getvalue(), fmt, upright.size, captured_at, invalid, gps
+
+
+def _metadata(
+    img: Image.Image, received_at: datetime
+) -> tuple[datetime | None, bool, tuple[float, float] | None]:
+    """Giờ chụp và GPS. Phần mô tả hỏng thì coi như không có, vẫn giữ được hình."""
+    try:
+        exif = img.getexif()
+        return *_capture_time(exif, received_at), _gps(exif)
+    except Exception as exc:
+        log.info("EXIF không đọc được: %s", type(exc).__name__)
+        return None, False, None
 
 
 def _capture_time(exif: Image.Exif, received_at: datetime) -> tuple[datetime | None, bool]:

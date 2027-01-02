@@ -6,11 +6,12 @@ import { DropdownMenu } from "radix-ui";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { ESCALATION_ROLES, FIELD_EDIT_ROLES, HANDOVER_ROLES } from "@/lib/api/gd1";
-import { useCallbackAction, useLocationAction, usePriorityAction, useReviewAction } from "@/lib/api/queries";
-import type { CallbackResult, IncidentDetail, Priority, ReviewAction } from "@/lib/api/types";
+import { useLocationAction, usePriorityAction, useReviewAction } from "@/lib/api/queries";
+import type { IncidentDetail, Priority, ReviewAction } from "@/lib/api/types";
 import { useIdentity, roleLabel } from "@/lib/identity";
 import { canDecidePriority, REASON_PII_HINT, visibleTab, type ActionTab } from "@/lib/permissions";
-import { CALLBACK_VI, CLOSED_STATES, PRIORITY_LONG_VI } from "@/lib/vocab";
+import { CLOSED_STATES, PRIORITY_LONG_VI } from "@/lib/vocab";
+import { CallbackForm } from "./callback-form";
 import { ConfirmDialog } from "./confirm-dialog";
 import {
   priorityConfirmCopy,
@@ -24,6 +25,7 @@ import {
   type RejectConfirmSnapshot,
 } from "./confirm-copy";
 import { EditFieldsForm } from "./edit-fields-form";
+import { send, sendAndWait } from "@/lib/late-reply";
 import { ErrorNotice } from "./error-notice";
 import { HandoffCard } from "./handoff-card";
 import { LocationFinder } from "./location-finder";
@@ -40,14 +42,6 @@ export interface PinControl {
 }
 
 const LEVELS: Priority[] = ["P1", "P2", "P3"];
-const CALLBACKS: CallbackResult[] = ["xac_nhan", "da_an_toan", "chua_lien_lac_duoc", "sai_thong_tin"];
-/** Chữ ngắn trên nút kết quả gọi lại; nhật ký vẫn ghi câu đầy đủ của `CALLBACK_VI`. */
-const CALLBACK_SHORT: Record<CallbackResult, string> = {
-  xac_nhan: "Còn nguy hiểm",
-  da_an_toan: "Đã an toàn",
-  chua_lien_lac_duoc: "Chưa gọi được",
-  sai_thong_tin: "Tin sai",
-};
 
 export const ACTION_LABEL: Record<ActionTab, string> = {
   "goi-lai": "Gọi lại",
@@ -78,7 +72,7 @@ export const LABEL = "mb-2 block text-ui-sm font-medium text-ink-soft";
  * Nút nối liền nhau dạng radio (chọn một): chỉ bo hai đầu ngoài, chỗ nối để vuông. `cols` = 2 xếp lưới 2×2 (bốn
  * lựa chọn trong khối 372–400 px), khi đó bo bốn góc ngoài của lưới.
  */
-function Segmented<T extends string>({
+export function Segmented<T extends string>({
   name,
   legend,
   options,
@@ -158,11 +152,14 @@ export function IncidentActions({
   pin,
   open,
   onOpen,
+  mergeTarget = null,
 }: {
   detail: IncidentDetail;
   pin: PinControl;
   open: ActionTab | null;
   onOpen: (tab: ActionTab | null) => void;
+  /** F09 T031: sự vụ chọn sẵn cho form gộp khi mở từ cờ "có thể trùng". */
+  mergeTarget?: string | null;
 }) {
   const identity = useIdentity();
   // F13 T013, ma trận F26: bốn thao tác chỉ dành cho cán bộ trực xã và người chỉ huy, đúng với máy chủ (vai khác nhận
@@ -244,16 +241,17 @@ export function IncidentActions({
           role={menuOpen ? "region" : "tabpanel"}
           aria-label={menuOpen ? ACTION_LABEL[current] : undefined}
           aria-labelledby={menuOpen ? undefined : `act-tab-${current}`}
-          className="border-t border-rule px-5 pt-4"
+          // Form dài (bốn câu gọi lại, danh sách gộp) cuộn trong khung của nó: nút gửi không bị đẩy ra ngoài khối chi tiết.
+          className="max-h-[min(58dvh,34rem)] overflow-y-auto overscroll-contain border-t border-rule px-5 pt-4 max-[860px]:max-h-[42dvh]"
         >
-          {current === "goi-lai" && <CallbackForm id={detail.incident_id} done={() => onOpen(null)} />}
+          {current === "goi-lai" && <CallbackForm detail={detail} done={() => onOpen(null)} />}
           {current === "ghim" && <LocationForm detail={detail} pin={pin} done={() => onOpen(null)} />}
           {current === "doi-muc" && <PriorityForm detail={detail} done={() => onOpen(null)} />}
           {current === "duyet" && <ReviewForm detail={detail} done={() => onOpen(null)} />}
           {current === "sua" && <EditFieldsForm detail={detail} done={() => onOpen(null)} />}
           {current === "chuyen" && <HandoffCard id={detail.incident_id} done={() => onOpen(null)} />}
           {current === "tach" && <SplitForm detail={detail} done={() => onOpen(null)} />}
-          {current === "gop" && <MergeForm detail={detail} done={() => onOpen(null)} />}
+          {current === "gop" && <MergeForm key={mergeTarget} detail={detail} initial={mergeTarget} done={() => onOpen(null)} />}
           {current === "tra-ve" && <ReturnQueueForm id={detail.incident_id} done={() => onOpen(null)} />}
         </div>
       )}
@@ -331,61 +329,6 @@ export function IncidentActions({
   );
 }
 
-function CallbackForm({ id, done }: { id: string; done: () => void }) {
-  const m = useCallbackAction();
-  const [result, setResult] = useState<CallbackResult | "">("");
-  // Ghi chú giữ nguyên khi đổi lựa chọn kết quả (hai trạng thái riêng).
-  const [note, setNote] = useState("");
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    if (!result) return;
-    m.mutate(
-      { id, body: { result, note: note.trim() } },
-      {
-        onSuccess: () => {
-          toast.success("Đã ghi kết quả gọi lại", { description: CALLBACK_VI[result] });
-          setNote("");
-          setResult("");
-          done();
-        },
-      },
-    );
-  };
-  return (
-    <form onSubmit={submit} className="space-y-3">
-      <Segmented
-        name="cb-result"
-        legend="Kết quả gọi lại"
-        cols={2}
-        value={result}
-        onChange={setResult}
-        options={CALLBACKS.map((c) => ({ value: c, label: CALLBACK_SHORT[c] }))}
-      />
-      <div>
-        <label htmlFor="cb-note" className={LABEL}>
-          Ghi chú (không ghi số điện thoại)
-        </label>
-        <div className="flex">
-          <input
-            id="cb-note"
-            value={note}
-            maxLength={500}
-            autoComplete="off"
-            onChange={(e) => setNote(e.target.value)}
-            className={cn(FIELD, "h-10 min-w-0 flex-1 rounded-r-none border-r-0")}
-          />
-          <Submit pending={m.isPending} disabled={!result} joined>
-            Ghi kết quả
-          </Submit>
-        </div>
-      </div>
-      {result === "sai_thong_tin" && <p className="text-ui-sm text-ink-soft">Sự vụ sẽ vào hàng chờ duyệt để bác bỏ.</p>}
-      <p className="text-ui-sm text-ink-soft">“Còn nguy hiểm” mới chuyển sang Đã xác minh.</p>
-      <ErrorNotice error={m.error} />
-    </form>
-  );
-}
-
 function inVietnam(lat: number, lon: number) {
   return lat >= 8 && lat <= 23.5 && lon >= 102 && lon <= 110.5;
 }
@@ -400,11 +343,12 @@ function LocationForm({ detail, pin, done }: { detail: IncidentDetail; pin: PinC
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!p || outside) return;
-    m.mutate(
+    send(
+      m,
       { id: detail.incident_id, body: { lat: p[1], lon: p[0], note: note.trim(), source: "ghim" } },
       {
-        onSuccess: () => {
-          toast.success("Đã ghim vị trí", { description: `Sự vụ ${detail.ticket_code ?? detail.incident_id} được xếp lại mức.` });
+        confirm: () => toast.success("Đã ghim vị trí", { description: `Sự vụ ${detail.ticket_code ?? detail.incident_id} được xếp lại mức.` }),
+        close: () => {
           pin.cancel();
           setNote("");
           done();
@@ -515,12 +459,19 @@ function PriorityForm({ detail, done }: { detail: IncidentDetail; done: () => vo
   // Dữ liệu tự làm mới: sự vụ không còn là P1 đó nữa thì hộp đóng, không gửi.
   const confirmLive = confirm != null && prioritySnapshotValid(confirm.snap, detail);
   if (confirm && !confirmLive) setConfirm(null);
-  const send = async (to: Priority | "", text: string) => {
+  const sendPriority = async (to: Priority | "", text: string) => {
     if (!to || text.length < 3) return;
-    await m.mutateAsync({ id: detail.incident_id, body: { priority: to, reason: text } });
-    toast.success(`Đã đổi mức sang ${to}`);
-    setReason("");
-    done();
+    await sendAndWait(
+      m,
+      { id: detail.incident_id, body: { priority: to, reason: text } },
+      {
+        confirm: () => toast.success(`Đã đổi mức sang ${to}`),
+        close: () => {
+          setReason("");
+          done();
+        },
+      },
+    );
   };
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -531,7 +482,7 @@ function PriorityForm({ detail, done }: { detail: IncidentDetail; done: () => vo
       setConfirm({ snap, copy });
       return;
     }
-    void send(priority, reason.trim()).catch(() => undefined);
+    void sendPriority(priority, reason.trim()).catch(() => undefined);
   };
   return (
     <>
@@ -572,7 +523,7 @@ function PriorityForm({ detail, done }: { detail: IncidentDetail; done: () => vo
               setConfirm(null);
               return;
             }
-            await send(confirm.snap.to, confirm.snap.reason);
+            await sendPriority(confirm.snap.to, confirm.snap.reason);
           }}
         >
           <p>{confirm.copy.consequence}</p>
@@ -604,10 +555,17 @@ function ReviewForm({ detail, done }: { detail: IncidentDetail; done: () => void
   const needPriority = action === "doi_muc";
   const valid = reason.trim().length >= 3 && (!needPriority || priority !== "");
   const sendReview = async (body: { action: ReviewAction; priority: Priority | null; reason: string }) => {
-    await m.mutateAsync({ id: detail.incident_id, body });
-    toast.success(body.action === "bac_bo" ? "Đã bác bỏ sự vụ" : "Đã duyệt mức ưu tiên");
-    setReason("");
-    done();
+    await sendAndWait(
+      m,
+      { id: detail.incident_id, body },
+      {
+        confirm: () => toast.success(body.action === "bac_bo" ? "Đã bác bỏ sự vụ" : "Đã duyệt mức ưu tiên"),
+        close: () => {
+          setReason("");
+          done();
+        },
+      },
+    );
   };
   const submit = (e: FormEvent) => {
     e.preventDefault();

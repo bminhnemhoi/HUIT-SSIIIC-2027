@@ -545,6 +545,8 @@ def test_p1_waiting_for_review_keeps_its_team_from_a_p2(center, clock, commander
     ]
     assert [x["incident_id"] for x in sse] == [iid]
     assert "xem lại" in sse[0]["message_vi"]
+    assert center.store.teams[team].name in sse[0]["message_vi"]  # người chỉ huy đọc tên đội, không đọc mã
+    assert team not in sse[0]["message_vi"]
     plan_row = next(e for e in center.ledger if e.action == "PLAN:DE_XUAT")
     assert plan_row.payload["held_for_review"] == {iid: team}
 

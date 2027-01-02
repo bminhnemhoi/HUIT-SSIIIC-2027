@@ -115,6 +115,12 @@ export function precisionVi(loc: IncidentLocation): string {
   return `tin nêu ${loc.hamlet ?? (loc.resolution === "so_nha" ? "số nhà" : "tên thôn")}, điểm mới là tâm xã`;
 }
 
+/** Nhãn trên lệnh điều động khi đội sẽ tới một điểm ước lượng, không phải đúng nhà (F23 AC-F23-08). Đủ chính xác thì null. */
+export function roughPlaceVi(loc: IncidentLocation): string | null {
+  const exact = (loc.resolution === "toa_do" || loc.resolution === "so_nha") && !loc.commune_centre;
+  return exact ? null : `Vị trí: ${precisionVi(loc)}, chưa phải điểm chính xác`;
+}
+
 /** Vị trí ước lượng theo tâm xã/thôn: `uncertainty_m` của máy chủ từ ngưỡng `ESTIMATED_FROM_M` trở lên. */
 export function estimatedFromCommune(loc: IncidentLocation): boolean {
   const m = uncertaintyMetres(loc);
@@ -247,7 +253,7 @@ type IconData = { width: number; height: number; data: Uint8ClampedArray };
 const ICON_SCALE = 2;
 const ICON_FONT = '"Be Vietnam Pro", system-ui, sans-serif';
 
-function drawIcon(width: number, height: number, draw: (ctx: CanvasRenderingContext2D) => void): IconData {
+export function drawIcon(width: number, height: number, draw: (ctx: CanvasRenderingContext2D) => void): IconData {
   const c = document.createElement("canvas");
   c.width = Math.ceil(width * ICON_SCALE);
   c.height = Math.ceil(height * ICON_SCALE);

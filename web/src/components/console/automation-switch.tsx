@@ -5,35 +5,24 @@ import { Loader2Icon } from "lucide-react";
 import { Dialog as DialogPrimitive, Popover as PopoverPrimitive } from "radix-ui";
 import { useId, useRef, useState, type ReactNode, type SubmitEvent } from "react";
 import { toast } from "sonner";
-import { ApiError } from "@/lib/api/client";
+import { ModeChangeDialog, ModeSwitch, type ModeChange } from "@/components/mode-switch";
 import { AUTOMATION_RESUME_ROLES, AUTOMATION_STOP_ROLES } from "@/lib/api/gd1";
 import {
   useAutomation,
   useBlindMode,
-  useChangeMode,
   useMode,
   useResumeAutomation,
   useSetBlindMode,
   useStopAutomation,
 } from "@/lib/api/gd1-queries";
-import {
-  MODE_REASON_MAX,
-  MODE_REASON_MIN,
-  MODE_VI,
-  OPERATING_MODES,
-  canChangeMode,
-  describeModeError,
-  type OperatingMode,
-} from "@/lib/api/mode";
 import { fmtTime } from "@/lib/format";
 import { roleLabel, useIdentity } from "@/lib/identity";
 import { REASON_PII_HINT } from "@/lib/permissions";
 import { ErrorNotice } from "./error-notice";
 
-type Confirm =
-  | { kind: "stop" | "resume" | "blind-on" | "blind-off" }
-  /** `from` là chế độ người bấm nhìn thấy lúc mở hộp: backend so lại, lệch thì 409. */
-  | { kind: "mode"; from: OperatingMode; to: OperatingMode };
+interface Confirm {
+  kind: "stop" | "resume" | "blind-on" | "blind-off";
+}
 
 interface Copy {
   title: string;
@@ -42,15 +31,8 @@ interface Copy {
   toast: string;
 }
 
-/** Hệ quả của từng chế độ, nói theo việc của người trực. */
-const MODE_EFFECT: Record<OperatingMode, string> = {
-  ONLINE: "Được gọi mô hình đám mây; số điện thoại được che trước khi gửi.",
-  DEGRADED: "Mạng chập chờn: tin ngắn gọi mô hình đám mây, tin dài đọc ngay trên máy này.",
-  OFFLINE: "Không gọi ra ngoài. Mọi việc chạy trên máy này.",
-};
-
 /** Chữ của hộp xác nhận cho từng lệnh: dừng là hướng an toàn, bật lại chỉ người chỉ huy. */
-const DIALOG: Record<Exclude<Confirm["kind"], "mode">, Copy> = {
+const DIALOG: Record<Confirm["kind"], Copy> = {
   stop: {
     title: "Dừng tự động hóa?",
     consequence: "Máy ngừng gộp tin, xếp mức và đề xuất; tin mới vẫn được nhận để người trực tự xử lý.",
@@ -76,17 +58,6 @@ const DIALOG: Record<Exclude<Confirm["kind"], "mode">, Copy> = {
     toast: "Đã tắt đánh giá độc lập",
   },
 };
-
-function copyOf(c: Confirm): Copy {
-  if (c.kind !== "mode") return DIALOG[c.kind];
-  const to = MODE_VI[c.to];
-  return {
-    title: `Chuyển từ ${MODE_VI[c.from]} sang ${to}?`,
-    consequence: MODE_EFFECT[c.to],
-    confirm: `Xác nhận chuyển sang ${to}`,
-    toast: `Đã chuyển sang ${to}`,
-  };
-}
 
 /** Nút trong bảng điều khiển: nền bg-secondary, không tím (nút tím chỉ dành cho bước xác nhận). */
 const PANEL_BUTTON =
@@ -120,11 +91,11 @@ export function AutomationSwitch({
   const stop = useStopAutomation();
   const resume = useResumeAutomation();
   const mode = useMode();
-  const changeMode = useChangeMode();
   const blind = useBlindMode();
   const setBlind = useSetBlindMode();
   const [open, setOpen] = useState(false);
   const [confirm, setConfirm] = useState<Confirm | null>(null);
+  const [modeChange, setModeChange] = useState<ModeChange | null>(null);
   const [reason, setReason] = useState("");
   const triggerRef = useRef<HTMLButtonElement>(null);
   const reasonId = useId();
@@ -143,13 +114,10 @@ export function AutomationSwitch({
         ? stop
         : confirm.kind === "resume"
           ? resume
-          : confirm.kind === "mode"
-            ? changeMode
-            : setBlind;
+          : setBlind;
   const busy = active?.isPending ?? false;
   const error = active?.error ?? null;
-  const copy = confirm ? copyOf(confirm) : null;
-  const minReason = confirm?.kind === "mode" ? MODE_REASON_MIN : 1;
+  const copy = confirm ? DIALOG[confirm.kind] : null;
   // Lần đọc lại lỗi (kể cả 404 ở backend cũ) mà chưa từng có dữ liệu thì phần đó không hiện, không báo lỗi.
   const modeState = mode.data;
   const blindState = blind.data;
@@ -158,7 +126,6 @@ export function AutomationSwitch({
   const resetMutations = () => {
     stop.reset();
     resume.reset();
-    changeMode.reset();
     setBlind.reset();
   };
   const closeDialog = () => {
@@ -177,8 +144,8 @@ export function AutomationSwitch({
   const submit = (e: SubmitEvent) => {
     e.preventDefault();
     const text = reason.trim();
-    if (!confirm || text.length < minReason || busy) return;
-    const done = copyOf(confirm).toast;
+    if (!confirm || !text || busy) return;
+    const done = DIALOG[confirm.kind].toast;
     const onSuccess = () => {
       toast.success(done);
       setConfirm(null);
@@ -186,21 +153,7 @@ export function AutomationSwitch({
     };
     if (confirm.kind === "stop") stop.mutate(text, { onSuccess });
     else if (confirm.kind === "resume") resume.mutate(text, { onSuccess });
-    else if (confirm.kind === "mode") {
-      const { from, to } = confirm;
-      changeMode.mutate(
-        { from_mode: from, to_mode: to, reason: text },
-        {
-          onSuccess,
-          onError: async (err) => {
-            // Người khác đổi trước: giữ lý do, đưa hộp về đúng chế độ đang chạy; người bấm tự xác nhận lại.
-            if (!(err instanceof ApiError) || err.status !== 409) return;
-            const now = (await mode.refetch()).data?.mode;
-            if (now) setConfirm((c) => (c?.kind === "mode" ? { ...c, from: now } : c));
-          },
-        },
-      );
-    } else setBlind.mutate({ on: confirm.kind === "blind-on", reason: text }, { onSuccess });
+    else setBlind.mutate({ on: confirm.kind === "blind-on", reason: text }, { onSuccess });
   };
 
   const sinceLine = (() => {
@@ -276,38 +229,15 @@ export function AutomationSwitch({
             </div>
 
             {modeState && (
-              <div className="mt-4 space-y-2 border-t border-rule pt-4">
-                <p className="font-semibold text-ink">Chế độ vận hành</p>
-                <div role="group" aria-label="Chế độ vận hành" className="flex">
-                  {OPERATING_MODES.map((m) => {
-                    const current = m === modeState.mode;
-                    return (
-                      <button
-                        key={m}
-                        type="button"
-                        aria-pressed={current}
-                        disabled={!current && !canChangeMode(modeState, m, identity.role)}
-                        onClick={() => {
-                          if (!current) openDialog({ kind: "mode", from: modeState.mode, to: m });
-                        }}
-                        className={cn(
-                          "h-10 flex-1 bg-secondary px-2 text-ui-sm font-semibold whitespace-nowrap text-ink transition-colors first:rounded-l-control last:rounded-r-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring",
-                          current ? "bg-select" : "hover:bg-muted disabled:cursor-default disabled:bg-secondary disabled:text-ink-faint",
-                        )}
-                      >
-                        {MODE_VI[m]}
-                      </button>
-                    );
-                  })}
-                </div>
-                <p className="text-ink-soft">{MODE_EFFECT[modeState.mode]}</p>
-                {modeState.mode_note && <p className="text-ink-soft">Lưu ý: {modeState.mode_note}.</p>}
-                {modeState.upgrade_suggested && (
-                  <p className="font-medium text-ok-ink">Mạng đã ổn định lại, có thể nâng chế độ.</p>
-                )}
-                {modeState.mode !== "ONLINE" && !modeState.allowed.nang.includes(identity.role) && (
-                  <p className="text-ink-soft">Chỉ người chỉ huy hoặc quản trị được nâng chế độ.</p>
-                )}
+              <div className="mt-4 border-t border-rule pt-4">
+                <ModeSwitch
+                  state={modeState}
+                  onPick={(change) => {
+                    toDialogRef.current = true;
+                    setOpen(false);
+                    setModeChange(change);
+                  }}
+                />
               </div>
             )}
 
@@ -365,7 +295,7 @@ export function AutomationSwitch({
                   value={reason}
                   aria-describedby={reasonHintId}
                   required
-                  maxLength={confirm?.kind === "mode" ? MODE_REASON_MAX : 500}
+                  maxLength={500}
                   rows={2}
                   onChange={(e) => setReason(e.target.value)}
                   className={FIELD}
@@ -374,15 +304,12 @@ export function AutomationSwitch({
                   {REASON_PII_HINT}
                 </p>
               </div>
-              <ErrorNotice
-                error={error}
-                describe={confirm?.kind === "mode" ? (err) => describeModeError(err, confirm.from) : undefined}
-              />
+              <ErrorNotice error={error} />
               <div className="flex justify-end gap-2">
                 <button type="button" onClick={closeDialog} disabled={busy} className={QUIET}>
                   Hủy
                 </button>
-                <button type="submit" disabled={busy || reason.trim().length < minReason} aria-busy={busy} className={SOLID}>
+                <button type="submit" disabled={busy || !reason.trim()} aria-busy={busy} className={SOLID}>
                   {busy && <Loader2Icon className="size-4 animate-spin" aria-hidden />}
                   {copy?.confirm}
                 </button>
@@ -391,6 +318,11 @@ export function AutomationSwitch({
           </DialogPrimitive.Content>
         </DialogPrimitive.Portal>
       </DialogPrimitive.Root>
+      <ModeChangeDialog
+        change={modeChange}
+        onChange={setModeChange}
+        returnFocus={() => triggerRef.current?.focus()}
+      />
     </>
   );
 }

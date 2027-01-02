@@ -25,7 +25,7 @@ for (const suite of report.suites ?? []) walk(suite);
 const line = `Kiểm thử trình duyệt (máy chủ giả): ${counts.passed} đạt, ${counts.failed} lỗi, ${counts.skipped} bỏ qua, ${counts.flaky} không ổn định`;
 console.log(line);
 if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### e2e\n\n${line}\n`);
-if (counts.skipped > 0) {
-  console.error(`LỖI: ${counts.skipped} ca bị bỏ qua; với máy chủ giả mục tiêu là 0.`);
+if (counts.skipped > 0 || counts.passed === 0) {
+  console.error(`LỖI: ${counts.skipped} ca bị bỏ qua, ${counts.passed} ca đạt; với máy chủ giả không ca nào được bỏ qua.`);
   process.exit(1);
 }

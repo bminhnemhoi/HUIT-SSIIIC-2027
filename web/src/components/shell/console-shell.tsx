@@ -6,7 +6,6 @@ import {
   CircleAlertIcon,
   FileTextIcon,
   GlobeIcon,
-  HexagonIcon,
   HistoryIcon,
   KeyboardIcon,
   MapPinnedIcon,
@@ -15,20 +14,28 @@ import {
   RadarIcon,
   RouteIcon,
   ShieldCheckIcon,
+  ShieldQuestionMarkIcon,
   SunIcon,
   UsersRoundIcon,
+  WavesIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { usePageEntrance } from "@/lib/motion";
 import { useLightTheme } from "@/lib/console-theme";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useGeoStatus, useHealth, useReplay } from "@/lib/api/queries";
 import { useAutomation } from "@/lib/api/gd1-queries";
+import { usePolicyWaiting } from "@/lib/api/queries-policy";
 import type { GeoStatus, Health, Role } from "@/lib/api/types";
+import { AccountMenu } from "@/components/auth/account-menu";
 import { AutomationSwitch } from "@/components/console/automation-switch";
+import { MoreMenu } from "@/components/shell/more-menu";
+import { useAuth } from "@/lib/auth";
+import { ModeNotice } from "@/components/console/mode-notice";
+import { WaitingBubble, waitingVi } from "@/components/console/policy-queue";
 import { PRODUCT_NAME } from "@/lib/config";
 import { useEventStream } from "@/lib/events";
 import { fmtTime } from "@/lib/format";
@@ -42,9 +49,9 @@ const NAV: NavItem[] = [
   { href: "/doi", label: "Thẻ nhiệm vụ của đội", short: "Đội", icon: UsersRoundIcon, mobile: true },
   { href: "/bao-cao", label: "Báo cáo và nhật ký", short: "Báo cáo", icon: FileTextIcon, mobile: true },
   { href: "/dien-tap", label: "Diễn tập và phát lại", short: "Diễn tập", icon: HistoryIcon, mobile: true },
+  { href: "/sa-ban", label: "Sa bàn nước dâng (mô phỏng)", short: "Sa bàn", icon: WavesIcon },
   { href: "/toan-canh", label: "Toàn cảnh 3D Đông Hòa", short: "Toàn cảnh", icon: BoxIcon },
   { href: "/ca-nuoc", label: "Atlas cả nước (mô phỏng)", short: "Cả nước", icon: GlobeIcon },
-  { href: "/tinh", label: "Trung tâm tỉnh (mô phỏng)", short: "Tỉnh", icon: HexagonIcon },
 ];
 
 /** Từ 860 px trở xuống thanh icon nằm ở đáy (H-05). Giữ đúng một mốc cho cả khung và Bàn trực. */
@@ -60,9 +67,13 @@ const CONTEXT: Record<string, string> = {
   "/doi": "Hiện trường",
   "/bao-cao": "Báo cáo",
   "/dien-tap": "Diễn tập",
+  "/sa-ban": "Sa bàn nước dâng",
   "/toan-canh": "Toàn cảnh 3D",
   "/ca-nuoc": "Toàn quốc",
-  "/tinh": "Trung tâm tỉnh",
+  "/tinh": "Tổng quan theo xã",
+  "/diem-danh": "Điểm danh an toàn",
+  "/ban-113": "Bàn 113 (mô phỏng)",
+  "/phan-anh": "Phản ánh về dữ liệu cá nhân",
 };
 
 /** Chế độ sáng/tối của bàn trực: đọc thẳng thuộc tính mà script đầu trang đặt trước khi vẽ. */
@@ -97,17 +108,21 @@ function RailTip({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function RailLink({ item, active }: { item: NavItem; active: boolean }) {
+/** Màn Điều động có hàng "Chờ người có thẩm quyền" (F18 T045): số việc đang chờ hiện ngay trên lối vào. */
+const DISPATCH = "/dieu-dong";
+
+function RailLink({ item, active, waiting }: { item: NavItem; active: boolean; waiting: number }) {
   const Icon = item.icon;
   return (
     <RailTip label={item.label}>
       <Link
         href={item.href}
-        aria-label={item.label}
+        aria-label={item.label + waitingVi(waiting)}
         aria-current={active ? "page" : undefined}
-        className={cn(RAIL_BUTTON, active && "bg-ink text-background hover:bg-ink hover:text-background")}
+        className={cn(RAIL_BUTTON, "relative", active && "bg-ink text-background hover:bg-ink hover:text-background")}
       >
         <Icon className="size-[18px]" strokeWidth={1.75} aria-hidden />
+        <WaitingBubble n={waiting} />
       </Link>
     </RailTip>
   );
@@ -203,6 +218,7 @@ function BrandMark({ className }: { className?: string }) {
 
 function SideRail({ pathname, onKeys, keysOpen }: { pathname: string; onKeys?: () => void; keysOpen: boolean }) {
   const { light, toggle } = useConsoleTheme();
+  const waiting = usePolicyWaiting();
   return (
     <nav
       aria-label="Màn hình"
@@ -217,12 +233,13 @@ function SideRail({ pathname, onKeys, keysOpen }: { pathname: string; onKeys?: (
       </Link>
       <div className="flex flex-col items-center gap-1">
         {NAV.slice(0, 5).map((n) => (
-          <RailLink key={n.href} item={n} active={isActive(pathname, n.href)} />
+          <RailLink key={n.href} item={n} active={isActive(pathname, n.href)} waiting={n.href === DISPATCH ? waiting : 0} />
         ))}
         <span className="my-2 h-px w-6 bg-rule-strong" aria-hidden />
         {NAV.slice(5).map((n) => (
-          <RailLink key={n.href} item={n} active={isActive(pathname, n.href)} />
+          <RailLink key={n.href} item={n} active={isActive(pathname, n.href)} waiting={0} />
         ))}
+        <MoreMenu side="right" className={RAIL_BUTTON} />
       </div>
       <div className="mt-auto flex flex-col items-center gap-1">
         {onKeys && (
@@ -259,11 +276,16 @@ function SideRail({ pathname, onKeys, keysOpen }: { pathname: string; onKeys?: (
   );
 }
 
+/** Rộng theo chữ của từng mục: chia đều sáu cột thì "Điều động" xuống hai dòng và bị cắt ở màn 390. */
+const BOTTOM_ITEM =
+  "flex min-w-11 flex-auto flex-col items-center justify-center gap-0.5 rounded-control text-xs font-medium whitespace-nowrap transition-colors";
+
 function BottomNav({ pathname }: { pathname: string }) {
+  const waiting = usePolicyWaiting();
   return (
     <nav
       aria-label="Màn hình"
-      className="fixed inset-x-0 bottom-0 z-40 grid h-13 grid-cols-5 gap-1 border-t border-rule bg-panel px-2 pt-0.5 pb-1 min-[861px]:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 flex h-13 gap-0.5 border-t border-rule bg-panel px-1 pt-0.5 pb-1 min-[861px]:hidden"
     >
       {NAV.filter((n) => n.mobile).map((n) => {
         const Icon = n.icon;
@@ -274,15 +296,28 @@ function BottomNav({ pathname }: { pathname: string }) {
             href={n.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex flex-col items-center justify-center gap-0.5 rounded-control text-xs font-medium transition-colors",
+              BOTTOM_ITEM,
+              "relative",
               active ? "bg-ink text-background" : "text-ink-soft",
             )}
           >
             <Icon className="size-[18px]" strokeWidth={1.75} aria-hidden />
             {n.short}
+            {n.href === DISPATCH && waiting > 0 && (
+              <>
+                <span className="sr-only">{waitingVi(waiting)}</span>
+                <WaitingBubble n={waiting} />
+              </>
+            )}
           </Link>
         );
       })}
+      <MoreMenu
+        side="top"
+        className={cn(BOTTOM_ITEM, "text-ink-soft")}
+      >
+        Khác
+      </MoreMenu>
     </nav>
   );
 }
@@ -378,6 +413,7 @@ export function StatusCluster({ strip = false }: { strip?: boolean }) {
   const replay = useReplay();
   const { status } = useEventStream();
   const identity = useIdentity();
+  const { session } = useAuth();
   const automation = useAutomation();
   const h = health.data;
   const apiDown = health.isError;
@@ -411,18 +447,20 @@ export function StatusCluster({ strip = false }: { strip?: boolean }) {
       </AutomationSwitch>
       <Pill
         hint={
-          !h || apiDown
-            ? "Chưa kiểm tra được chuỗi băm của nhật ký quyết định."
-            : h.ledger_valid === false
-              ? "Chuỗi băm của nhật ký bị lỗi. Xem chi tiết ở Báo cáo."
+          h?.ledger_valid === false
+            ? "Chuỗi băm của nhật ký bị lỗi. Xem chi tiết ở Báo cáo."
+            : !h || apiDown
+              ? "Chưa kiểm tra được chuỗi băm của nhật ký quyết định."
               : `Nhật ký quyết định hợp lệ, ${h.ledger_entries} bản ghi nối chuỗi SHA-256.`
         }
         className={cn(!strip && "max-lg:hidden", strip && "max-[420px]:hidden")}
       >
         {h?.ledger_valid === false ? (
           <CircleAlertIcon className="size-4 text-p1-ink" aria-label="Nhật ký lỗi" />
+        ) : !h || apiDown ? (
+          <ShieldQuestionMarkIcon className="size-4 text-ink-faint" aria-label="Chưa kiểm tra được nhật ký" />
         ) : (
-          <ShieldCheckIcon className={cn("size-4", h ? "text-ok-ink" : "text-ink-faint")} aria-label="Nhật ký hợp lệ" />
+          <ShieldCheckIcon className="size-4 text-ok-ink" aria-label="Nhật ký hợp lệ" />
         )}
         <span>
           <span className="font-semibold tabular">{h?.ledger_entries ?? "—"}</span> <span
@@ -442,7 +480,9 @@ export function StatusCluster({ strip = false }: { strip?: boolean }) {
     </>
   );
 
-  const account = (
+  const account = session ? (
+    <AccountMenu session={session} className={strip ? "ml-auto h-full pr-1.5 pl-2" : "chrome-surface h-9 rounded-full px-3"} />
+  ) : (
     <Select value={identity.role} onValueChange={(v) => setIdentity(v as Role)}>
       <SelectTrigger
         size="sm"
@@ -482,6 +522,7 @@ export function StatusCluster({ strip = false }: { strip?: boolean }) {
           {account}
         </div>
         {stoppedLabel}
+        <ModeNotice />
       </div>
     );
   }
@@ -490,6 +531,7 @@ export function StatusCluster({ strip = false }: { strip?: boolean }) {
       <div className="chrome-surface flex h-9 items-stretch divide-x divide-rule overflow-hidden rounded-full">{pills}</div>
       {account}
       {stoppedLabel}
+      <ModeNotice />
     </div>
   );
 }
@@ -506,13 +548,22 @@ export const DOCK_LEFT_WIDE =
 export const DOCK_SHEET = "inset-x-0 bottom-13 max-h-[46dvh] rounded-t-frame border-t";
 
 /** Các màn có bản đồ phủ kín: tự dựng cột phải (có dải trạng thái) như Bàn trực. */
-const MAP_ROUTES = ["/", "/dieu-dong", "/doi", "/tinh"];
+const MAP_ROUTES = ["/", "/dieu-dong", "/doi", "/tinh", "/diem-danh"];
 
 /** Màn không có bản đồ: dải trạng thái dính mép trên phải; tên màn chỉ cho trình đọc màn hình. */
-function TopBar({ pathname }: { pathname: string }) {
+function TopBar({ pathname, onHeight }: { pathname: string; onHeight: (px: number) => void }) {
   const key = Object.keys(CONTEXT).find((k) => isActive(pathname, k)) ?? "";
+  const bar = useRef<HTMLElement>(null);
+  // Dải này cao thêm khi có dòng "ĐÃ DỪNG" hay dòng chế độ (F19 T021): đo thật để nội dung bên dưới không bị che.
+  useEffect(() => {
+    if (!bar.current) return;
+    const seen = new ResizeObserver(([e]) => e && onHeight(Math.round(e.borderBoxSize[0]?.blockSize ?? 44)));
+    seen.observe(bar.current);
+    return () => seen.disconnect();
+  }, [onHeight]);
   return (
     <header
+      ref={bar}
       className={cn(
         DOCK_RIGHT,
         "w-[424px] rounded-bl-frame border-l max-[1180px]:w-[372px] max-[860px]:left-0 max-[860px]:w-auto max-[860px]:rounded-none max-[860px]:border-l-0",
@@ -534,15 +585,17 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
   const fullMap = MAP_ROUTES.some((r) => (r === "/" ? pathname === "/" : isActive(pathname, r)));
   const main = useRef<HTMLElement>(null);
   const keys = useShortcutHelp(desk);
-  const stopped = useAutomation().data?.state === "DA_DUNG";
+  const [barHeight, setBarHeight] = useState(44);
   usePageEntrance(main, pathname);
   return (
     <div className="relative min-h-dvh bg-background">
       <SideRail pathname={pathname} onKeys={desk ? keys.toggle : undefined} keysOpen={keys.open} />
-      {!fullMap && <TopBar pathname={pathname} />}
+      {!fullMap && <TopBar pathname={pathname} onHeight={setBarHeight} />}
       <main
         ref={main}
-        className={cn("min-h-dvh", fullMap ? "min-[861px]:pl-14" : "pb-24 min-[861px]:pb-0 min-[861px]:pl-14", !fullMap && (stopped ? "pt-19" : "pt-11"))}
+        className={cn("min-h-dvh", fullMap ? "min-[861px]:pl-14" : "pb-24 min-[861px]:pb-0 min-[861px]:pl-14")}
+        // `--bar-h`: phần tử dính (`sticky`) trong màn đứng ngay dưới thanh trên, thanh cao thêm thì nó xuống theo.
+        style={fullMap ? undefined : ({ paddingTop: barHeight, "--bar-h": `${barHeight}px` } as CSSProperties)}
       >
         {children}
       </main>

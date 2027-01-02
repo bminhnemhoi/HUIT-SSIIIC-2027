@@ -225,7 +225,7 @@ class Settings(BaseSettings):
 
     # --- Triage
     # F07 T053: bộ phân loại chữ nhỏ, chạy tại chỗ, soát lại các tin quy tắc xếp P3. Nghi có người đang nguy thì đưa tin
-    # sang người trực; không đặt hay hạ mức nào. Tắt cho tới khi Vai A quyết bật (Chung kết chạy chỉ quy tắc, 24/12/2026).
+    # sang người trực; không đặt hay hạ mức nào. Mặc định tắt; Chung kết bật (Vai A, 25/12/2026, infra/offline/demo.env).
     second_reader: bool = False
     abstain_below_extraction_confidence: float = Field(default=0.5, ge=0, le=1)
     # F22: lớp nguy cơ đã tính (mặc định <data_dir>/reference/commune_risk_s1.json, thiếu thì rơi về lớp minh họa
@@ -266,8 +266,9 @@ class Settings(BaseSettings):
     dispatch_max_km: float = Field(default=80.0, gt=0)
 
     # --- Định tuyến tránh vùng ngập (F23 GĐ1). Mặc định ``none``: bộ giải dùng ước lượng như GĐ0, nhãn "ước lượng,
-    # chưa tránh vùng ngập". ``valhalla``: dịch vụ định tuyến chạy cục bộ (profile routing của infra/docker-compose).
-    router: Literal["none", "valhalla"] = "none"
+    # chưa tránh vùng ngập". ``local``: tìm đường ngay trong tiến trình, trên mạng đường dựng sẵn ở
+    # data/reference/road_graph (ADR-0010). ``valhalla``: dịch vụ định tuyến chạy cục bộ, bộ nối chưa có (T013).
+    router: Literal["none", "local", "valhalla"] = "none"
     # Chỉ dịch vụ trong máy hoặc trong mạng nội bộ của compose: định tuyến không bao giờ gọi ra Internet (F23).
     router_url: str = "http://127.0.0.1:8002"
     router_timeout_s: float = Field(default=3.0, gt=0, le=60)
@@ -295,6 +296,10 @@ class Settings(BaseSettings):
     # data/reference/flood_zones.geojson. Hệ thống chỉ đọc tệp, không gọi mạng.
     # Đường dẫn tương đối tính từ gốc repo khi không có ở thư mục đang chạy.
     flood_layer_file: Path | None = None
+    # Ảnh vệ tinh chụp cách tin quá chừng này giờ (trước hay sau) thì không làm bằng chứng cho tin đó [Mục tiêu], đặt tay
+    flood_image_max_gap_h: float = Field(default=48.0, gt=0)
+    # F40: thư mục gói dữ liệu sa bàn nước dâng (không nằm trong Git). Trống: <data_dir>/sandbox/build.
+    sandbox_dir: Path | None = None
     # F10 T033: bản lưu lượng mưa theo xã (research.md R-06). Trống: không sinh bằng chứng mưa. Chỉ đọc tệp.
     rainfall_file: Path | None = None
     rain_threshold_mm: float = Field(default=50.0, gt=0)  # [Mục tiêu], đặt tay, chưa hiệu chỉnh
@@ -388,20 +393,31 @@ class Settings(BaseSettings):
         return self
 
     @field_validator(
-        "flood_layer_file", "rainfall_file", "commune_risk_file", "area_reference_dir", mode="before"
+        "flood_layer_file",
+        "rainfall_file",
+        "commune_risk_file",
+        "area_reference_dir",
+        "sandbox_dir",
+        mode="before",
     )
     @classmethod
     def _blank_is_unset(cls, v: object) -> object:
         """``CUUNAN_…=`` để trống trong .env là không đặt, không phải đường dẫn tới thư mục đang chạy."""
         return None if isinstance(v, str) and not v.strip() else v
 
-    @field_validator("flood_layer_file", "rainfall_file", "commune_risk_file", "area_reference_dir")
+    @field_validator(
+        "flood_layer_file", "rainfall_file", "commune_risk_file", "area_reference_dir", "sandbox_dir"
+    )
     @classmethod
     def _from_repo_root(cls, v: Path | None) -> Path | None:
         """``data/…`` trong cấu hình phải trỏ đúng tệp dù chạy từ gốc repo hay từ ``backend/``."""
         if v is None or v.is_absolute() or v.exists():
             return v
         return REPO_ROOT / v
+
+    @property
+    def sandbox_folder(self) -> Path:
+        return self.sandbox_dir or self.data_dir / "sandbox" / "build"
 
     def reference_file(self, name: str) -> Path:
         """Tệp tham chiếu của địa bàn: ưu tiên thư mục của kịch bản, không có thì ``data/reference``."""

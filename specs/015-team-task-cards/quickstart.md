@@ -20,8 +20,9 @@ Mong đợi: tất cả xanh trên mã hiện tại. Sau khi F18-T023 gộp, ch�
 2. Phát S1 từ màn Diễn tập. Ở danh tính "Cán bộ trực xã", bấm đề xuất điều động; thử duyệt: bị chặn (POL-004).
 3. Đổi danh tính "Người chỉ huy", duyệt phương án. Hộp thư đi có tin `DA_GIAO_DOI`; chưa có tin `DOI_DANG_DEN`.
 4. Đổi danh tính "Đội trưởng", mở trang Đội, chọn đội có nhiệm vụ, bấm Nhận. Hộp thư đi có thêm một tin `DOI_DANG_DEN`
-   kết thúc bằng dòng tin tự động; sự vụ ở `EN_ROUTE`.
-5. Bấm "Không tiếp cận được" kèm ghi chú với một nhiệm vụ khác: sự vụ về hàng chờ, đội về "sẵn sàng", nhật ký có ghi chú.
+   (hoặc `DOI_DANG_DEN_ETA` khi có giờ ước tính) kết thúc bằng dòng tin tự động; sự vụ ở `EN_ROUTE`.
+5. Bấm "Không tiếp cận được" kèm ghi chú với một nhiệm vụ khác: sự vụ về hàng chờ, nhật ký có ghi chú, đội về
+   "sẵn sàng" nếu không còn việc nào khác.
 6. Không màn nào hiện số điện thoại của người dân. `curl -s http://127.0.0.1:8000/api/ledger/verify` trả chuỗi hợp lệ.
 
 ## GĐ1 (sau User Story 1, 3 và 6)
@@ -41,15 +42,16 @@ Mong đợi: mỗi sự vụ đã duyệt có đúng một thẻ `hieu_luc` cho 
 ### Bước 4 — Đã tới và bấm sai lúc (AC-F15-07, AC-F15-10)
 
 ```bash
-uv run pytest -q tests/test_team_arrived.py tests/test_team_button_errors.py
+uv run pytest -q tests/test_team_arrived.py
 ```
 
-Trên giao diện: bấm "Đã tới" trước "Nhận" thì thấy "Bấm Nhận trước khi báo tiến độ."; sau "Nhận" thì bàn trực thấy giờ tới.
+Trên giao diện: chưa "Nhận" thì thẻ không có nút "Đã tới"; gọi thẳng API lúc đó trả 409 "Bấm Nhận trước khi báo tiến độ.".
+Sau "Nhận" thì bấm được "Đã tới" và bàn trực thấy giờ tới.
 
 ### Bước 5 — Phạm vi đội và xem số (AC-F15-03, AC-F15-11, AC-F15-12)
 
 ```bash
-uv run pytest -q tests/test_contact_assigned_team.py tests/test_team_scope_buttons.py tests/test_team_cards_api.py
+uv run pytest -q tests/test_contact_assigned_team.py tests/test_team_scope_buttons.py tests/test_team_scope_support.py tests/test_team_cards_api.py
 ```
 
 Đăng nhập đội trưởng đội A: "Xem số" hiện số, nhật ký có `CONTACT:XEM` chỉ mang mã thẻ và mã tin. Đăng nhập đội trưởng đội B:
@@ -70,4 +72,7 @@ còn hộ đó.
 cd web && pnpm exec playwright test e2e/field-card.spec.ts
 ```
 
-Mong đợi: xanh khi chặn mọi yêu cầu ra ngoài, như `web/e2e/smoke.spec.ts`.
+Mong đợi: xanh khi chặn mọi yêu cầu ra ngoài, như `web/e2e/smoke.spec.ts`. Ca đăng nhập chỉ chạy khi web và API ở chế độ
+`login`, với `NEXT_PUBLIC_AUTH_MODE=login` và các biến `FIELD_CONTACT_TEST_USER`, `FIELD_CONTACT_TEST_OTHER_USER`,
+`FIELD_CONTACT_TEST_COMMANDER`, `FIELD_CONTACT_TEST_PASSWORD` (ba tài khoản tổng hợp chung mật khẩu thử: đội trưởng hai đội
+khác nhau và người chỉ huy).

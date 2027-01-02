@@ -9,7 +9,7 @@ Hai phương án được so từng dòng, dòng dưới chỉ xét khi mọi d�
 4. ít lệnh cho đội ngoài nhóm được ưu tiên;
 5. ít người chưa có chỗ trên chuyến đầu;
 6. tổng của U nhân thời gian tới nơi nhỏ;
-7. hòa thì theo mã: sự vụ đứng trước nhận đội đứng trước.
+7. hòa thì theo thứ tự đầu vào (``solver.plan_dispatch`` xếp sự vụ theo giờ báo): sự vụ đứng trước nhận đội đứng trước.
 
 Mỗi dòng là một số nguyên cộng được theo từng đội, nên cả danh sách gói vào MỘT số nguyên: trọng số của một dòng lớn hơn
 tổng lớn nhất có thể có của mọi dòng dưới nó. Cộng và so hai số đó đúng bằng cộng và so từng dòng, không có làm tròn.
@@ -20,9 +20,10 @@ trường hợp riêng. Chuỗi ngắn thử trước, chuỗi dài sau; ở m�
 còn sự vụ chưa ai tới thì thử dành hẳn một đội cho nó rồi sửa lại phần còn lại (``rescue``), rồi thử làm lại từ phương án rỗng.
 Sau cùng cũng thử như vậy với mọi sự vụ, để rút ngắn giờ tới, trong nửa phần việc.
 
-Thứ tự thử cố định theo mã, không số ngẫu nhiên, không đọc đồng hồ. Chỉ nhận thay đổi làm phương án tốt hơn, nên kết quả không
+Thứ tự thử cố định theo đầu vào, không số ngẫu nhiên, không đọc đồng hồ. Chỉ nhận thay đổi làm phương án tốt hơn, nên kết quả không
 bao giờ kém phương án khởi đầu. Phần việc của mỗi bậc bị chặn bằng số đếm (``MAX_WORK``), nên thời gian giải có trần; hết phần
-việc thì phương án vẫn đúng luật và vẫn không để sự vụ nào chờ khi còn đội nhận thêm được nó (``settle``).
+việc thì phương án vẫn đúng luật, vẫn không để sự vụ nào chờ khi còn đội nhận thêm được nó (``settle``), và các bước đơn còn
+sót được làm nốt bằng một phần việc riêng nhỏ (``polish``).
 """
 
 from __future__ import annotations
@@ -304,6 +305,7 @@ class _Board:
         self.limit = self.budget // 2  # từ đây chỉ gọt giờ tới: nhường phần còn lại cho sự vụ chưa ai tới
         self.rescue(everyone=True)
         self.settle()
+        self.polish()
 
     def search(self, *, everyone: bool) -> None:
         """Sửa tới khi không còn bước nào làm phương án tốt hơn, hoặc hết phần việc. ``everyone=False``: chỉ chuỗi bắt
@@ -360,6 +362,17 @@ class _Board:
         self.deepen(0)
         while any(self.step(j) for j, t in enumerate(self.home) if t < 0):
             pass
+
+    def polish(self) -> None:
+        """Làm nốt các bước chuyển hay đổi chỗ đơn còn sót khi phần việc chính đã hết. Phần việc riêng, một phần mười, nên trần
+        thời gian giải vẫn giữ."""
+        self.limit = self.work + self.budget // 10
+        self.deepen(1)
+        moved = True
+        while moved and self.work < self.limit:
+            moved = False
+            for j in range(len(self.needs)):
+                moved |= self.work < self.limit and self.step(j)
 
 
 def improve(

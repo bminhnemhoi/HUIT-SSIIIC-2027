@@ -17,7 +17,7 @@ interface LedgerRow {
 }
 
 /** Sự vụ đang mang mã phiếu này, hoặc sự vụ đã nhận tin mang mã này qua bản ghi `MERGE`; chưa xử lý xong thì rỗng. */
-async function findIncident(request: APIRequestContext, api: string, code: string): Promise<Omit<PostedMessage, "ticket_code"> | null> {
+export async function findIncident(request: APIRequestContext, api: string, code: string): Promise<Omit<PostedMessage, "ticket_code"> | null> {
   const list = await request.get(`${api}/api/incidents`);
   if (!list.ok()) return null;
   const rows = (await list.json()) as { incident_id: string; ticket_code?: string | null }[];
@@ -71,4 +71,57 @@ export async function blockExternal(page: Page): Promise<string[]> {
     return route.abort("blockedbyclient");
   });
   return external;
+}
+
+export interface AssignedIncident {
+  incident_id: string;
+  state: string;
+  ticket_code: string;
+  assigned_team_id: string;
+  location: { lat: number; lon: number };
+}
+
+/** Gửi một tin, đề xuất rồi duyệt đúng lệnh của tin đó dưới tên người chỉ huy; trả về sự vụ đã giao đội. */
+export async function assignIncident(
+  request: APIRequestContext,
+  data: Record<string, unknown>,
+  { beforeDispatch }: { beforeDispatch?: (incidentId: string) => Promise<void> } = {},
+): Promise<AssignedIncident> {
+  const headers = { "X-Actor-Id": "e2e-chi-huy", "X-Actor-Role": "chi_huy" };
+  const { incident_id: id } = await postMessage(request, data);
+  await beforeDispatch?.(id);
+  const proposed = await request.post(`${API}/api/dispatch/propose`, { headers });
+  expect(proposed.ok(), await proposed.text()).toBeTruthy();
+  const { plan_id } = (await proposed.json()) as { plan_id: string };
+  const decided = await request.post(`${API}/api/dispatch/${plan_id}/decision`, { headers, data: { approve: [id] } });
+  expect(decided.ok(), await decided.text()).toBeTruthy();
+  const incident = (await (await request.get(`${API}/api/incidents/${id}`, { headers })).json()) as AssignedIncident;
+  expect(incident.state, "Sự vụ phải được giao đội").toBe("ASSIGNED");
+  return incident;
+}
+
+/** Đổi danh tính demo rồi mở màn Đội ở đúng đội. Nút chọn đội hiện tên ngắn như `shortName` trong field-view.tsx. */
+export async function openTeam(page: Page, request: APIRequestContext, teamId: string, role = "doi_truong"): Promise<void> {
+  const teams = (await (await request.get(`${API}/api/teams`)).json()) as { team_id: string; name: string }[];
+  const name = teams.find((t) => t.team_id === teamId)!.name;
+  const shown = name.replace(/\s*\(TỔNG HỢP\)/i, "").replace(/\s*mô phỏng.*$/i, "").trim();
+  await page.addInitScript(
+    (value) => localStorage.setItem("ban-truc.demo-identity", value),
+    JSON.stringify({ role, actorId: `e2e-${role.replace("_", "-")}` }),
+  );
+  await page.goto("/doi");
+  await page.getByRole("radiogroup", { name: "Đội của bạn" }).getByRole("radio", { name: shown }).first().click();
+}
+
+/** Chọn vai ở chế độ demo. */
+export async function chooseRole(page: Page, label: string): Promise<void> {
+  const picker = page.getByRole("combobox", { name: "Vai trò demo" }).first();
+  // Bấm trước khi mã trang chạy thì danh sách không mở: bấm lại tới khi thấy mục cần chọn. Chờ mỗi lần bấm cho xong:
+  // máy CI chậm mà bỏ cuộc sau một giây rồi bấm lại thì lần sau đóng đúng danh sách vừa mở.
+  await expect(async () => {
+    if ((await picker.getAttribute("aria-expanded")) !== "true") await picker.click({ timeout: 10_000 });
+    await expect(page.getByRole("option", { name: label })).toBeVisible({ timeout: 5_000 });
+  }).toPass({ timeout: 45_000 });
+  await page.getByRole("option", { name: label }).click();
+  await expect(picker).toHaveText(label);
 }

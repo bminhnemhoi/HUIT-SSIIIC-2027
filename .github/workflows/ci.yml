@@ -16,8 +16,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  backend:
-    name: backend (ruff, pyright, pytest, replay S1)
+  backend-lint:
+    name: backend, lint, kiểu và phát lại S1
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -49,8 +49,6 @@ jobs:
             echo "::endgroup::"
           done
           exit $status
-      - name: Kiểm thử (gồm thanh an toàn trên kịch bản S1)
-        run: uv run pytest -q -rs --cov=cuunan --cov-report=term-missing:skip-covered
       - name: Chỉ số phát lại S1 (chỉ quy tắc, không LLM)
         shell: bash
         run: uv run cuunan-replay --provider none --json | tee replay-s1.json
@@ -58,6 +56,70 @@ jobs:
         with:
           name: replay-s1
           path: backend/replay-s1.json
+
+  # Bộ kiểm thử backend chạy khoảng 30 phút trên một máy, nên chia theo tệp cho bốn máy. Độ phủ gộp lại ở việc sau.
+  backend-tests:
+    name: backend pytest (${{ matrix.part }}/4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - run: uv python install 3.12
+      - run: uv sync --frozen
+      - name: Kiểm thử (gồm thanh an toàn trên kịch bản S1)
+        shell: bash
+        env:
+          COVERAGE_FILE: .coverage.${{ matrix.part }}
+        run: |
+          mapfile -t files < <(find tests -name 'test_*.py' | sort | awk 'NR % 4 == ${{ matrix.part }} % 4')
+          echo "Phần ${{ matrix.part }}/4: ${#files[@]} tệp"
+          uv run pytest -q -rs --cov=cuunan --cov-report= "${files[@]}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coverage-${{ matrix.part }}
+          path: backend/.coverage.${{ matrix.part }}
+          include-hidden-files: true
+
+  # Tên này nằm trong danh sách bước bắt buộc. Việc bị bỏ qua được GitHub coi là đạt, nên nó luôn chạy và tự đỏ khi một phần đỏ.
+  backend:
+    name: backend (ruff, pyright, pytest, replay S1)
+    needs: [backend-lint, backend-tests]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Các phần của backend phải đạt
+        working-directory: .
+        run: |
+          echo "lint: ${{ needs.backend-lint.result }}, pytest: ${{ needs.backend-tests.result }}"
+          [ "${{ needs.backend-lint.result }}" = success ] && [ "${{ needs.backend-tests.result }}" = success ]
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - run: uv python install 3.12
+      - run: uv sync --frozen
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: coverage-*
+          merge-multiple: true
+          path: backend
+      - run: uv run coverage combine
+      - run: uv run coverage report --show-missing --skip-covered
 
   pilot-db:
     # F02 T044 (US4): kho nhật ký trên CSDL thí điểm. Dựng đúng ảnh infra/db (Postgres 17 + PostGIS + pgvector), nạp
@@ -98,12 +160,12 @@ jobs:
             -c "ALTER ROLE cuunan_app_login PASSWORD '$APP_PW'"
           echo "CUUNAN_DB_URL=postgresql://cuunan_app_login:$APP_PW@127.0.0.1:5432/cuunan" >> "$GITHUB_ENV"
           echo "CUUNAN_DB_ADMIN_URL=postgresql://cuunan:$ADMIN_PW@127.0.0.1:5432/postgres" >> "$GITHUB_ENV"
-      - name: Kiểm thử kho thí điểm (AC-F02-17, AC-F02-18; hàng đợi tin ra F16 T037)
+      - name: Kiểm thử kho thí điểm (AC-F02-17, AC-F02-18; hàng đợi tin ra F16 T037; bảng điểm danh F32 T051)
         env:
           CUUNAN_REQUIRE_PILOT: "1"
         run: >-
           uv run pytest -q -o addopts= -rs tests/test_pilot_audit_log.py tests/test_ledger_store.py tests/test_ledger.py
-          tests/test_schema_sql.py tests/test_outbound_queue_pg.py
+          tests/test_schema_sql.py tests/test_outbound_queue_pg.py tests/test_checkin_schema_pg.py
       - name: Nhật ký CSDL khi lỗi
         if: failure()
         shell: bash
@@ -161,6 +223,7 @@ jobs:
   web:
     name: web (lint, typecheck, build)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: web
@@ -172,16 +235,24 @@ jobs:
       - run: corepack enable
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
-      # F41 T022: tệp token sinh ra phải khớp nguồn. Ba bộ kiểm còn lại của design:check chưa sạch nên chưa bật ở đây.
+      # F41 T022: tệp token sinh ra phải khớp nguồn; đủ bảy luật hình thức, phép đo màu và DESIGN.md. Hai bộ kiểm đầu so với
+      # scripts/design-baseline.json: chỗ còn nợ đã ghi thì qua, thêm chỗ mới là đỏ và in tệp:dòng, sửa bớt thì phải hạ số ghi.
       - run: pnpm tokens --check
+      - run: node scripts/check-design.mjs --baseline scripts/design-baseline.json
+      - run: node scripts/check-contrast.mjs --baseline scripts/design-baseline.json
+      - run: node scripts/check-design-doc.mjs
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
 
-  e2e:
-    name: web e2e (Playwright, máy chủ giả)
+  e2e-parts:
+    name: web e2e, phần ${{ matrix.part }}/3
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
     defaults:
       run:
         working-directory: web
@@ -202,7 +273,7 @@ jobs:
           NEXT_PUBLIC_E2E: "1"
       # playwright.config.ts loại các tệp cần backend thật khỏi lượt chạy này (và giữ operator-console-mock.spec.ts).
       - name: Kiểm thử trình duyệt
-        run: pnpm test:e2e
+        run: pnpm test:e2e --shard=${{ matrix.part }}/3
       # Với máy chủ giả, ca bị bỏ qua là lỗi (mục tiêu 0); số ca ghi vào tóm tắt của lần chạy.
       - name: Số ca bỏ qua phải bằng 0
         if: ${{ !cancelled() }}
@@ -210,11 +281,23 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
-          name: e2e-report
+          name: e2e-report-${{ matrix.part }}
           path: |
             web/playwright-report/
             web/test-results/
           if-no-files-found: ignore
+
+  # Tên này nằm trong danh sách bước bắt buộc: ba phần thì GitHub tạo ba tên khác nhau, nên gộp vào một việc như `backend`.
+  e2e:
+    name: web e2e (Playwright, máy chủ giả)
+    needs: [e2e-parts]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ba phần của kiểm thử trình duyệt phải đạt
+        run: |
+          echo "trình duyệt: ${{ needs.e2e-parts.result }}"
+          [ "${{ needs.e2e-parts.result }}" = success ]
 
   eval:
     name: đánh giá trích xuất (quy tắc)

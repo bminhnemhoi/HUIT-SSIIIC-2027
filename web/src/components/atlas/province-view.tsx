@@ -1,21 +1,15 @@
 "use client";
 
-import { CountUp } from "@/lib/count-up";
 import { cn } from "@/lib/utils";
-import { ArrowRightIcon } from "lucide-react";
-import Link from "next/link";
 import { useMemo, useState } from "react";
-import { useIncidents } from "@/lib/api/queries";
-import { useMedia } from "@/lib/use-media";
+import { DataState } from "@/components/design/data-state";
+import { Chip } from "@/components/console/marks";
 import { DOCK_LEFT, DOCK_LEFT_WIDE, DOCK_RIGHT, DOCK_RIGHT_WIDE, DOCK_SHEET, NARROW_QUERY, StatusCluster } from "@/components/shell/console-shell";
-import { CLOSED_STATES } from "@/lib/vocab";
+import { OVERVIEW_ROLES, useProvinceOverview, type CommuneCounts, type ProvinceOverview } from "@/lib/api/queries-admin";
+import { fmtTime } from "@/lib/format";
+import { useIdentity } from "@/lib/identity";
+import { useMedia } from "@/lib/use-media";
 import { DAK_LAK_COMMUNES } from "./shapes";
-import { SimulatedLabel } from "./simulated";
-
-type Load = { open: number; p1: number; p1NoTeam: number };
-const EMPTY: Load = { open: 0, p1: 0, p1NoTeam: 0 };
-/** Xã "quá tải": từ 3 sự vụ P1 chưa có đội trở lên (ngưỡng minh họa cho GĐ2+, chưa phải quy định). */
-const OVERLOAD_P1 = 3;
 
 /** Màu tải: một sắc cam đậm dần theo số sự vụ đang mở (thang tuần tự, không dùng màu ưu tiên). */
 function loadFill(n: number, max: number): { fill: string; opacity: number } {
@@ -23,33 +17,23 @@ function loadFill(n: number, max: number): { fill: string; opacity: number } {
   return { fill: "var(--color-risk-3)", opacity: 0.18 + 0.72 * Math.min(1, n / Math.max(1, max)) };
 }
 
-/** Trung tâm tỉnh (S18): bản đồ xã tô theo tải thật của bàn trực xã; luồng tỉnh hỗ trợ là GĐ2+ (mô phỏng). */
+/** Tên trong tệp hình (SVG) còn mã ký tự của dấu nháy: "Xã Cư M&#x27;gar". */
+const SHAPES = DAK_LAK_COMMUNES.map((c) => ({ ...c, name: c.name.replaceAll("&#x27;", "'") }));
+const SHAPE_NAMES = new Set(SHAPES.map((s) => s.name));
+
+/**
+ * Tổng quan theo xã (F33, `GET /api/province/overview`), chỉ đọc: mỗi xã một hàng, xã quá tải lên đầu. Mọi con số do máy
+ * chủ đếm bằng đúng phép đếm của báo cáo nhanh, bản đồ và bảng dùng chung một câu trả lời.
+ */
 export function ProvinceView() {
-  const incidents = useIncidents();
+  const allowed = OVERVIEW_ROLES.includes(useIdentity().role);
+  const overview = useProvinceOverview(allowed);
   const [hover, setHover] = useState<string | null>(null);
   const narrow = useMedia(NARROW_QUERY);
-
-  const load = useMemo(() => {
-    const m = new Map<string, Load>();
-    for (const i of incidents.data ?? []) {
-      if (CLOSED_STATES.includes(i.state) || !i.location.commune) continue;
-      const l = m.get(i.location.commune) ?? { ...EMPTY };
-      l.open += 1;
-      if (i.priority === "P1") {
-        l.p1 += 1;
-        if (!i.assigned_team_id) l.p1NoTeam += 1;
-      }
-      m.set(i.location.commune, l);
-    }
-    return m;
-  }, [incidents.data]);
-
-  const ranked = [...load.entries()].sort((a, b) => b[1].p1NoTeam - a[1].p1NoTeam || b[1].open - a[1].open);
-  const max = Math.max(1, ...[...load.values()].map((l) => l.open));
-  const overloaded = ranked.filter(([, l]) => l.p1NoTeam >= OVERLOAD_P1);
-  const totalOpen = [...load.values()].reduce((s, l) => s + l.open, 0);
-  const noCommune = (incidents.data ?? []).filter((i) => !CLOSED_STATES.includes(i.state) && !i.location.commune).length;
-  const hovered = hover ? { name: hover, ...(load.get(hover) ?? EMPTY) } : null;
+  const data = overview.data;
+  const byName = useMemo(() => new Map((data?.communes ?? []).map((c) => [c.commune_name, c])), [data]);
+  const max = Math.max(1, ...(data?.communes ?? []).map((c) => c.open));
+  const hovered = hover ? byName.get(hover) : undefined;
 
   return (
     <>
@@ -58,12 +42,12 @@ export function ProvinceView() {
           viewBox="-300 20 1270 960"
           className={cn("h-full w-full", !narrow && "pl-87")}
           role="img"
-          aria-label="Bản đồ các xã Đắk Lắk tô theo số sự vụ đang mở"
+          aria-label="Bản đồ các xã Đắk Lắk tô theo số sự vụ đang mở. Số của từng xã nằm trong bảng."
         >
-          {DAK_LAK_COMMUNES.map((c, i) => {
-            const l = load.get(c.name);
-            const f = loadFill(l?.open ?? 0, max);
-            const over = (l?.p1NoTeam ?? 0) >= OVERLOAD_P1;
+          {SHAPES.map((c, i) => {
+            const row = byName.get(c.name);
+            const f = loadFill(row?.open ?? 0, max);
+            const over = row?.overload?.overloaded ?? false;
             return (
               <path
                 key={c.name}
@@ -75,9 +59,9 @@ export function ProvinceView() {
                 className="[stroke-dasharray:1] transition-[fill-opacity] duration-(--duration-base) motion-safe:animate-[draw-in_1.4s_cubic-bezier(0.77,0,0.175,1)_both]"
                 style={{
                   animationDelay: `${(i % 16) * 40}ms`,
-                  fill: hover === c.name && !l ? "var(--ink)" : f.fill,
+                  fill: hover === c.name && !row?.open ? "var(--ink)" : f.fill,
                   fillOpacity: hover === c.name ? Math.max(0.12, f.opacity + 0.1) : f.opacity,
-                  stroke: over ? "var(--color-p1)" : "var(--ink-soft)",
+                  stroke: over ? "var(--destructive)" : "var(--ink-soft)",
                   strokeOpacity: over ? 1 : 0.45,
                   strokeWidth: over ? 2 : 0.7,
                 }}
@@ -92,8 +76,8 @@ export function ProvinceView() {
               narrow ? "left-3" : "left-91",
             )}
           >
-            <span className="block text-ui-base font-semibold">{hovered.name}</span>
-            {hovered.open} sự vụ mở · {hovered.p1} P1 · {hovered.p1NoTeam} chưa có đội
+            <span className="block text-ui-base font-semibold">{hovered.commune_name}</span>
+            {hovered.open} sự vụ đang mở, {hovered.p1_unassigned} P1 chưa có đội
           </figcaption>
         )}
         <div className={cn("absolute right-3 flex items-center gap-3 text-xs text-ink-soft", narrow ? "top-3" : "bottom-3")}>
@@ -101,7 +85,7 @@ export function ProvinceView() {
             <span className="h-2 w-12 rounded-full bg-gradient-to-r from-risk-3/20 to-risk-3" aria-hidden /> ít → nhiều sự vụ
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="size-3 border-2 border-p1" aria-hidden /> quá tải
+            <span className="size-3 border-2 border-destructive" aria-hidden /> quá tải
           </span>
         </div>
         <p className={cn("absolute bottom-3 text-xs text-ink-faint", narrow ? "left-3" : "left-90")}>
@@ -114,65 +98,126 @@ export function ProvinceView() {
       </div>
 
       <div className={cn(DOCK_LEFT, narrow ? DOCK_SHEET : DOCK_LEFT_WIDE)}>
-        <section className="shrink-0 px-5 pt-4 pb-4">
-          <p className="flex items-center gap-2 text-xs text-ink-soft">
-            Trung tâm tỉnh Đắk Lắk <SimulatedLabel phase="GĐ2+" />
-          </p>
-          <h1 className="mt-1 font-display text-ui-xl leading-tight">
-            {overloaded.length} xã <em className="text-primary">cần tỉnh hỗ trợ</em>
-          </h1>
-          <dl className="mt-3 flex justify-between gap-3 border-t border-rule pt-3">
-            {(
-              [
-                [String(load.size), "xã có sự vụ"],
-                [String(totalOpen), "sự vụ mở"],
-                [String(noCommune), "chưa rõ xã"],
-              ] as const
-            ).map(([v, l]) => (
-              <div key={l}>
-                <dd className="num text-ui-2xl">{/^\d+$/.test(v) ? <CountUp value={Number(v)} /> : v}</dd>
-                <dt className="mt-1 text-xs text-ink-soft">{l}</dt>
-              </div>
-            ))}
-          </dl>
-          <p className="mt-3 text-xs text-ink-soft">Số liệu đếm thật từ bàn trực xã. Luồng tỉnh nhận hỗ trợ là bản mô phỏng.</p>
-        </section>
-
-        {ranked.length > 0 && (
-          <section className="min-h-0 overflow-y-auto overscroll-contain border-t border-rule p-2" aria-label="Xã theo tải">
-            <ul>
-              {ranked.map(([name, l]) => (
-                <li
-                  key={name}
-                  onMouseEnter={() => setHover(name)}
-                  onMouseLeave={() => setHover(null)}
-                  className={cn("rounded-control px-3 py-2.5 transition-colors duration-(--duration-base)", hover === name && "bg-secondary")}
-                >
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span className="truncate text-ui-base font-medium">{name}</span>
-                    <span className="num text-ui-xl">{l.open}</span>
-                  </div>
-                  <div className="mt-1.5 flex items-center gap-2">
-                    <span className="h-1 flex-1 overflow-hidden rounded-full bg-rule">
-                      <span className="block h-full rounded-full bg-risk-3" style={{ width: `${(l.open / max) * 100}%` }} />
-                    </span>
-                    <span className={cn("text-xs", l.p1NoTeam >= OVERLOAD_P1 ? "font-semibold text-p1-ink" : "text-ink-soft")}>
-                      {l.p1NoTeam} P1 chưa có đội
-                    </span>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        <Link
-          href="/"
-          className="flex shrink-0 items-center justify-between gap-2 border-t border-rule px-5 py-3 text-ui-sm font-medium hover:bg-secondary"
-        >
-          Về bàn trực xã <ArrowRightIcon className="size-4" aria-hidden />
-        </Link>
+        <div className="min-h-0 overflow-y-auto overscroll-contain px-5 py-4">
+          {!allowed ? (
+            <p className="text-ui-md text-ink-soft">Cán bộ trực, người chỉ huy và quản trị viên mới xem được tổng quan theo xã.</p>
+          ) : (
+            <DataState
+              status={overview.isPending ? "loading" : overview.isError && !data ? "error" : "ready"}
+              skeleton={<div className="h-64 animate-pulse rounded-control bg-secondary" />}
+              empty={{ text: "" }}
+              error={overview.error}
+              onRetry={() => void overview.refetch()}
+              staleAt={overview.isError && data ? data.at : null}
+            >
+              {data && <OverviewTable data={data} hover={hover} onHover={setHover} />}
+            </DataState>
+          )}
+        </div>
       </div>
+    </>
+  );
+}
+
+const TH = "sticky top-0 bg-panel pb-2 align-bottom text-xs leading-tight font-medium text-ink-soft";
+const TD = "py-2.5 text-right text-ui-base";
+
+function OverviewTable({ data, hover, onHover }: { data: ProvinceOverview; hover: string | null; onHover: (name: string | null) => void }) {
+  const [all, setAll] = useState(false);
+  const overloaded = data.communes.filter((c) => c.overload?.overloaded).length;
+  const busy = data.communes.filter((c) => c.open > 0);
+  const quiet = data.communes.length - busy.length;
+  const rows = all ? data.communes : busy;
+  const noShape = data.communes.filter((c) => !SHAPE_NAMES.has(c.commune_name)).length;
+  const row = (c: CommuneCounts, strong = false) => (
+    <tr
+      key={c.commune_code ?? c.commune_name}
+      onMouseEnter={() => onHover(c.commune_name)}
+      onMouseLeave={() => onHover(null)}
+      className={cn("border-t border-rule transition-colors", hover === c.commune_name && "bg-secondary", strong && "font-semibold")}
+    >
+      <th scope="row" className={cn("py-2.5 pr-2 text-left text-ui-base", strong ? "font-semibold" : "font-medium")}>
+        <span className="block">{c.commune_name}</span>
+        {c.overload?.overloaded && (
+          <Chip tone="danger" title={c.overload.text_vi} className="mt-1">
+            Quá tải
+          </Chip>
+        )}
+      </th>
+      <td className={TD}>{c.open}</td>
+      <td className={TD}>{c.by_priority.P1}</td>
+      <td className={cn(TD, c.p1_unassigned > 0 && "font-semibold")}>{c.p1_unassigned}</td>
+    </tr>
+  );
+  return (
+    <>
+      <h1 className="font-display text-ui-xl leading-tight [text-wrap:balance]">
+        {overloaded > 0 ? (
+          <>
+            {overloaded} xã <em className="text-primary">quá tải</em>
+          </>
+        ) : (
+          <>
+            Chưa xã nào <em className="text-primary">quá tải</em>
+          </>
+        )}
+      </h1>
+      <p className="mt-1 text-ui-sm text-ink-soft [text-wrap:pretty]">
+        Số lấy từ một bàn trực lúc {fmtTime(data.at)}, chưa phải nhiều xã gửi về.
+      </p>
+      {data.simulated && (
+        <Chip tone="info" className="mt-2">
+          Dữ liệu diễn tập
+        </Chip>
+      )}
+      {busy.length === 0 && data.unknown.open === 0 && <p className="mt-4 text-ui-md">Không xã nào có sự vụ đang mở.</p>}
+      {(rows.length > 0 || data.unknown.open > 0) && (
+        <table className="tabular mt-4 w-full border-collapse">
+          <caption className="sr-only">Sự vụ đang mở theo xã, xã quá tải đứng đầu</caption>
+          <thead>
+            <tr>
+              <th scope="col" className={cn(TH, "text-left")}>
+                Xã
+              </th>
+              <th scope="col" className={cn(TH, "w-13 text-right")}>
+                Đang mở
+              </th>
+              <th scope="col" className={cn(TH, "w-9 text-right")}>
+                P1
+              </th>
+              <th scope="col" className={cn(TH, "w-18 pl-3 text-right")}>
+                P1 chưa có đội
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((c) => row(c))}
+            {data.unknown.open > 0 && row(data.unknown)}
+          </tbody>
+          <tfoot>{row(data.totals, true)}</tfoot>
+        </table>
+      )}
+      {quiet > 0 && (
+        <button
+          type="button"
+          onClick={() => setAll((v) => !v)}
+          aria-expanded={all}
+          className="mt-3 min-h-8 text-ui-sm font-medium text-primary underline-offset-2 hover:underline"
+        >
+          {all ? "Chỉ hiện xã đang có sự vụ" : `Hiện cả ${quiet} xã không có sự vụ`}
+        </button>
+      )}
+      {data.totals.level_hidden > 0 && (
+        <p className="mt-2 text-ui-sm text-ink-soft">
+          {data.totals.level_hidden} sự vụ chỉ tính vào cột Đang mở, vì bạn chưa đánh giá độc lập mức của chúng.
+        </p>
+      )}
+      <details className="mt-3 text-ui-sm text-ink-soft">
+        <summary className="cursor-pointer">Cách đếm và ngưỡng quá tải</summary>
+        <p className="mt-2">{data.overload_rule.text_vi}</p>
+        <p className="mt-2">Các con số khớp với báo cáo nhanh cùng lúc. Bảng chỉ để xem, không điều đội từ đây.</p>
+        {noShape > 0 && <p className="mt-2">{noShape} xã chưa có hình trên bản đồ; số của các xã đó vẫn nằm trong bảng.</p>}
+      </details>
     </>
   );
 }

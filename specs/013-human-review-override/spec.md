@@ -503,11 +503,10 @@ xuất được, chưa dùng để chỉnh quy tắc hay mô hình.
   chính xác nền.
 - Thống kê bất đồng chỉ ở dạng tổng hợp theo ca, không xếp hạng từng cán bộ.
 
-## Hiện trạng (đối chiếu mã ngày 15/12/2026, commit f730713)
+## Hiện trạng (đối chiếu mã ngày 02/01/2027, commit 0915a53c)
 
-<!-- Dòng đầu đối chiếu ngày 10/12/2026 ở f79e2cc. Đối chiếu lại ngày 15/12/2026 bằng quickstart.md bước 1–4 trên
-     backend f730713 (PR #109, nhánh t3-blind-switch) và web 959ccdb (PR #112, feat/f12-f13-gd1-web-api); cả hai
-     chưa gộp. Chỉ các AC mà bốn bước đó chạy tới được cập nhật; các dòng GĐ1 khác vẫn là đối chiếu 10/12. -->
+<!-- Chạy trên nhánh ghép feat/ghep-31-12 (PR #276). Kết quả từng bước ở cuối quickstart.md. Ghi chú "commit f730713" và số
+     dòng mã trong bảng là của lần đối chiếu trước; tên kiểm thử thì vẫn đúng và đều xanh ở lần này. -->
 
 | AC-ID | Trạng thái | Bằng chứng (tệp:dòng, tên kiểm thử) | Việc còn lại |
 |---|---|---|---|
@@ -530,7 +529,7 @@ xuất được, chưa dùng để chỉnh quy tắc hay mô hình.
 | AC-F13-17 | Đạt | Cập nhật 25/12 (Claude, Minh chưa rà): `backend/tests/test_human_review.py::test_p1_without_team_stays_actionable_by_human`; hệ thống không tự leo thang: `backend/tests/test_p1_no_team.py::test_system_never_escalates_on_its_own` | — |
 | AC-F13-18 | Đạt | Cập nhật 25/12 (Claude, Minh chưa rà): hàng đợi, chi tiết và nhật ký trong chi tiết không mang đề xuất: `backend/tests/test_human_review.py::test_blind_view_hides_system_proposal`; luồng cập nhật trực tiếp: `backend/tests/test_human_review.py::test_blind_stream_hides_system_proposal`; nhóm "Chờ bạn đánh giá" trên màn hình: `web/e2e/blind-first.spec.ts`; thứ tự theo thời gian chờ: `web/test/needs-review.test.mjs` | — |
 | AC-F13-19 | Đạt | Cập nhật 25/12 (Claude, Minh chưa rà): ghi mức độc lập, mức đề xuất, mức cuối và bắt lý do khi giữ mức thấp hơn P1: `backend/tests/test_human_review.py::test_blind_assessment_logged_and_disagreement_counted`; đề xuất hiện ra sau khi chọn và chỗ bất đồng được tô nổi: `web/e2e/blind-first.spec.ts` | — |
-| AC-F13-20 | Một phần | Phía máy chủ đã xong: `backend/tests/test_human_review.py::test_base_accuracy_absent_reports_unmeasured`, `backend/tests/test_base_accuracy.py`. Tệp số đo chưa có vì chưa chạy lần đo trên tập giữ riêng; màn hình chưa có ba bậc màu và câu phải kèm | T029, T031 |
+| AC-F13-20 | Một phần | Phía máy chủ đã xong: `backend/tests/test_human_review.py::test_base_accuracy_absent_reports_unmeasured`, `backend/tests/test_base_accuracy.py`. Màn hình có ba bậc màu kèm chữ, dòng "chưa đo" và câu phải kèm con số: `web/e2e/blind-first.spec.ts`. Tệp số đo chưa có vì chưa chạy lần đo trên tập giữ riêng | T029 |
 | AC-F13-21 | Đạt | Cập nhật 25/12 (Claude, Minh chưa rà): không lời gọi mô hình, không phương án mới, một bản ghi dừng mang mã người bấm: `backend/tests/test_human_review.py::test_kill_switch_stops_llm_and_proposals`; tin mới không có mức đề xuất: `backend/tests/test_human_review.py::test_kill_switch_keeps_intake`; bàn trực thứ hai hiện nhãn trong 5 giây trên trình duyệt: `web/e2e/kill-switch.spec.ts` | — |
 | AC-F13-22 | Đạt | Cập nhật 25/12 (Claude, Minh chưa rà): tin được lưu, có mã phiếu, che số, nhận mẫu TIEP_NHAN, có cờ tính mạng mà không có mức: `backend/tests/test_human_review.py::test_kill_switch_keeps_intake`; hàng đợi thủ công xếp theo giờ đến: `web/test/needs-review.test.mjs` | — |
 | AC-F13-23 | Đạt | Cập nhật 25/12 (Claude, Minh chưa rà): `backend/tests/test_human_review.py::test_only_commander_resumes_automation`, `backend/tests/test_human_review.py::test_resume_keeps_human_decision_made_in_review` | — |
@@ -541,13 +540,8 @@ xuất được, chưa dùng để chỉnh quy tắc hay mô hình.
 | AC-F13-28 | Đạt | `backend/src/cuunan/replay/labels.py`, `backend/src/cuunan/service/label_export.py`; `backend/tests/test_human_review.py::test_override_labels_export_masked_and_not_frozen`; `backend/tests/test_label_export.py::test_export_writes_one_record_and_changes_nothing_else` | — |
 | AC-F13-29 | Đạt | Cập nhật 25/12 (Claude, Minh chưa rà): `backend/tests/test_blind_switch.py::test_incident_created_before_switch_stays_visible`, `backend/tests/test_blind_switch.py::test_incident_created_after_switch_is_masked_everywhere`, `backend/tests/test_blind_switch.py::test_mode_change_refused_for_other_roles` | — |
 
-Vị trí mã liên quan tới các AC "Chưa" (để người làm tìm nhanh; chưa có phần nào của kịch bản chạy đúng):
-
-- AC-F13-07: Lỗi: `backend/src/cuunan/service/center.py:342` gán thẳng quyết định xếp lại của hệ thống, kể cả khi thấp hơn P1 (bản sửa thuộc F01)
-- AC-F13-08: Lỗi: `backend/src/cuunan/policy/rules/pol_001_p1_downgrade.py:19-22` chỉ chặn hệ thống, mô hình và người không vai trò; `web/src/components/console/incident-actions.tsx:94-96` hiện thẻ "Đổi mức" cho mọi vai trò
-- AC-F13-09: Lời nhắc chỉ có ở ghi chú gọi lại: `web/src/components/console/incident-actions.tsx:157-158`; ô lý do của "Đổi mức" và "Duyệt" chưa có; `backend/src/cuunan/service/center.py:504-515` ghi lý do nguyên văn vào nhật ký
-- AC-F13-17: Lỗi: `backend/src/cuunan/service/center.py:618-622` tự đẩy P1 thiếu đội sang `ESCALATED`; `backend/src/cuunan/domain/state_machine.py:32` chỉ cho `ESCALATED` → `ASSIGNED` (bản sửa thuộc F01, theo tasks của spec F01; spec F03 ở PR #7 không nhận phần này)
-- AC-F13-18: Chỗ sẽ lộ mức đề xuất: `backend/src/cuunan/service/views.py:17-24`; nhật ký trong chi tiết `backend/src/cuunan/api/main.py:166-171`; điểm dừng duyệt gửi mức `backend/src/cuunan/graph/pipelines.py:78-85`
+Không còn AC nào ở trạng thái "Chưa". AC-F13-20 còn "Một phần" vì số đo chỉ có sau lần đo một lần trên tập giữ riêng
+(`eval/PROTOCOL.md` mục 2.1); tới lúc đó bàn trực ghi "chưa đo".
 
 Ghi chú đối chiếu: phần gợi ý địa chỉ, vị trí ứng viên và dịch vụ bản đồ cho ô ghim là việc đang làm — nhánh feat/goong-geo;
 F13 không làm lại và chỉ dùng kết quả khi nhánh đó gộp. Ba lỗi an toàn của #13 mục 5 chạm F13 ở AC-F13-07 (hệ thống tự

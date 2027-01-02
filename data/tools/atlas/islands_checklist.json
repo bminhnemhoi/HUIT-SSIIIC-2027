@@ -1,0 +1,19 @@
+[
+  { "name": "Cô Tô", "province_code": "22", "lon": 107.77, "lat": 20.98 },
+  { "name": "Trà Bản", "province_code": "22", "lon": 107.5, "lat": 20.97 },
+  { "name": "Quan Lạn", "province_code": "22", "lon": 107.5, "lat": 20.88 },
+  { "name": "Cát Bà", "province_code": "31", "lon": 107.0, "lat": 20.8 },
+  { "name": "Bạch Long Vĩ", "province_code": "31", "lon": 107.73, "lat": 20.135 },
+  { "name": "Hòn Mê", "province_code": "38", "lon": 105.92, "lat": 19.37 },
+  { "name": "Cồn Cỏ", "province_code": "44", "lon": 107.34, "lat": 17.16 },
+  { "name": "Cù Lao Chàm", "province_code": "48", "lon": 108.52, "lat": 15.955 },
+  { "name": "Lý Sơn", "province_code": "51", "lon": 109.12, "lat": 15.38 },
+  { "name": "Hòn Tre (Nha Trang)", "province_code": "56", "lon": 109.27, "lat": 12.205 },
+  { "name": "Phú Quý", "province_code": "68", "lon": 108.945, "lat": 10.525 },
+  { "name": "Côn Đảo", "province_code": "79", "lon": 106.61, "lat": 8.69 },
+  { "name": "Phú Quốc", "province_code": "91", "lon": 103.97, "lat": 10.25 },
+  { "name": "Hòn Tre (Kiên Hải)", "province_code": "91", "lon": 104.84, "lat": 9.97 },
+  { "name": "Nam Du", "province_code": "91", "lon": 104.35, "lat": 9.68 },
+  { "name": "Thổ Chu", "province_code": "91", "lon": 103.48, "lat": 9.31 },
+  { "name": "Hòn Khoai", "province_code": "96", "lon": 104.83, "lat": 8.43 }
+]

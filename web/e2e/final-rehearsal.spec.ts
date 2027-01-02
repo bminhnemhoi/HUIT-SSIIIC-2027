@@ -39,6 +39,11 @@ test.beforeEach(() => {
   test.skip(!backendUp, `Không có máy chủ OFFLINE ở ${API}; bỏ qua buổi diễn thử.`);
 });
 
+/** Không để lượt phát lại chạy tiếp sang ca của tệp khác. */
+test.afterAll(async ({ request }) => {
+  if (backendUp) await request.post(`${API}/api/replay/stop`, { headers: CHIEF });
+});
+
 async function incidents(request: APIRequestContext): Promise<IncidentRow[]> {
   const res = await request.get(`${API}/api/incidents`, { headers: CHIEF });
   expect(res.ok()).toBe(true);
@@ -58,7 +63,7 @@ async function openTicket(page: Page, code: string): Promise<Locator> {
   await box.fill(code);
   await page
     .getByRole("listbox", { name: "Danh sách sự vụ" })
-    .getByRole("button", { name: new RegExp(code) })
+    .getByRole("option", { name: new RegExp(code) })
     .click();
   const panel = page.getByRole("complementary", { name: `Phiếu sự vụ ${code}` });
   await expect(panel).toBeVisible();
@@ -325,6 +330,134 @@ test("cac duong ngan cua phan hoi dap", async ({ page, request, context }, testI
   });
 
   await phone.close();
+  expect([...external, ...outside], "Yêu cầu ra Internet").toEqual([]);
+  expect(pageErrors).toEqual([]);
+});
+
+/** Chọn một mục trong menu "Việc khác" của thanh bên. */
+async function otherWork(page: Page, name: string) {
+  await page.getByRole("button", { name: "Việc khác" }).click();
+  await page.getByRole("link", { name }).click();
+}
+
+async function play(page: Page, request: APIRequestContext, speed: string) {
+  await page.goto("/dien-tap");
+  await page.getByLabel("Kịch bản", { exact: true }).selectOption("S1-dong-dak-lak-2025-11");
+  await page.getByLabel("Tốc độ tùy chọn").fill(speed);
+  await page.getByRole("button", { name: "Bắt đầu phát" }).click();
+  await expect
+    .poll(async () => ((await (await request.get(`${API}/api/replay`, { headers: CHIEF })).json()) as { sent: number }).sent, { timeout: 60_000 })
+    .toBeGreaterThan(0);
+}
+
+test("cac man thay cho lenh go tay: thu hoi, ban 113, bao cao buoi, theo xa, diem danh", async ({ page, request, context }, testInfo) => {
+  test.setTimeout(300_000);
+  const external = await blockExternal(page);
+  const pageErrors: string[] = [];
+  page.on("pageerror", (e) => pageErrors.push(e.message));
+  const shot = async (name: string) => {
+    await testInfo.attach(name, { body: await page.screenshot(), contentType: "image/png" });
+  };
+  const phone = await context.newPage();
+  const outside = await blockExternal(phone);
+
+  await resetDemo(page, request);
+  await play(page, request, "20000");
+  await expect(page.getByText("Đã phát xong", { exact: true })).toBeVisible({ timeout: 90_000 });
+
+  await test.step("6.5 bao cao sau buoi dien tap", async () => {
+    await page.getByRole("link", { name: "Xem báo cáo" }).click();
+    const report = page.getByRole("region", { name: "Báo cáo sau diễn tập" });
+    await expect(report.getByRole("table").first().getByRole("row", { name: /^P1/ })).toBeVisible();
+    await expect(report.getByLabel("Lỗi xếp mức, lỗi gộp và lần sửa")).toContainText("P1 bị xếp thấp khi tin đến");
+    const waiting = page.waitForEvent("download");
+    await report.getByRole("button", { name: "Tải báo cáo" }).click();
+    expect((await waiting).suggestedFilename()).toBe("bao-cao-dien-tap-S1-dong-dak-lak-2025-11.md");
+    await shot("moi-1-bao-cao-buoi");
+  });
+
+  await test.step("6.3 thu hoi lenh cua doi chua bam Nhan", async () => {
+    await page.getByRole("link", { name: /Điều động/ }).first().click();
+    await page.getByRole("button", { name: "Đề xuất phương án" }).click();
+    await page.getByRole("button", { name: /^Phê duyệt \d+ lệnh$/ }).click({ timeout: 60_000 });
+    await page.getByRole("button", { name: /^Giao \d+ nhiệm vụ$/ }).click();
+    const given = (await expect
+      .poll(async () => (await incidents(request)).some((i) => i.state === "ASSIGNED"), { timeout: 20_000 })
+      .toBe(true)
+      .then(() => incidents(request))).find((i) => i.state === "ASSIGNED" && i.priority === "P1")!;
+    const row = page.getByRole("list", { name: "Lệnh đã giao" }).getByRole("listitem", { name: `Lệnh ${given.ticket_code}` });
+    await row.getByRole("button", { name: "Thu hồi lệnh" }).click();
+    await row.getByLabel("Lý do thu hồi lệnh (bắt buộc)").fill("Đội chưa bấm Nhận, gọi không được");
+    await row.getByRole("button", { name: "Thu hồi lệnh" }).click();
+    await shot("moi-2-thu-hoi");
+    await page.getByRole("alertdialog").getByRole("button", { name: "Thu hồi lệnh" }).click();
+    await expect(page.getByText(`Đã thu hồi lệnh ${given.ticket_code}`)).toBeVisible();
+    const after = (await incidents(request)).find((i) => i.ticket_code === given.ticket_code)!;
+    expect([after.state, after.priority, after.assigned_team_id]).toEqual(["TRIAGED", "P1", null]);
+  });
+
+  await test.step("6.4 the dien tu toi ban 113 mo phong", async () => {
+    const code = await citizenSends(
+      phone,
+      "Có người lạ phá cửa trộm đồ nhà dân đi sơ tán ở thôn Mỹ Xuân xã Hòa Thịnh, gọi 0900000123",
+    );
+    await expect.poll(async () => (await incidents(request)).some((i) => i.ticket_code === code), { timeout: 15_000 }).toBe(true);
+    await page.getByRole("link", { name: /Bàn trực/ }).first().click();
+    await becomes(page, "Cán bộ trực xã");
+    const panel = await openTicket(page, code);
+    const actions = await menuAction(page, panel, "Chuyển 113, 114, 115");
+    await actions.getByLabel("Nơi nhận").selectOption("113");
+    await actions.getByText("Gửi kèm thẻ điện tử (mô phỏng)").click();
+    const kind = actions.getByLabel("Việc gì đang xảy ra");
+    await kind.selectOption("sap_nha");
+    await expect(actions.getByRole("link", { name: "Gọi 114", exact: true }), "Sập nhà là việc của 114").toBeVisible();
+    await kind.selectOption("trom_cuop");
+    await expect(actions.getByText(/Chỉ gửi bảy dòng trên/)).toBeVisible();
+    await expect(actions, "Thẻ không mang số điện thoại").not.toContainText("0900000123");
+    await shot("moi-3-the-113");
+    await actions.getByRole("button", { name: "Đề nghị gửi thẻ mô phỏng" }).click();
+    await becomes(page, "Người chỉ huy");
+    await page.getByRole("link", { name: /Điều động/ }).first().click();
+    const waiting = page.getByRole("list", { name: "Việc đang chờ quyết" }).getByRole("listitem").first();
+    await waiting.getByRole("button", { name: "Duyệt và gửi thẻ" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Duyệt và gửi thẻ" }).click();
+    await otherWork(page, "Bàn 113 (mô phỏng)");
+    await expect(page.getByRole("list", { name: "Các gói đã nhận" })).toContainText(/MP-113-/, { timeout: 20_000 });
+    await shot("moi-4-ban-113");
+  });
+
+  await test.step("6.7 tong quan theo xa dem dung nhu ban truc", async () => {
+    await otherWork(page, "Tổng quan theo xã");
+    const total = page.getByRole("row", { name: /^Tổng/ });
+    const open = (await incidents(request)).filter((i) => !["RESOLVED", "REJECTED"].includes(i.state));
+    await expect(total.getByRole("cell").first()).toHaveText(String(open.length));
+    await shot("moi-5-theo-xa");
+  });
+
+  await test.step("6.9 mot dot diem danh tu du lieu moi", async () => {
+    await resetDemo(page, request);
+    await play(page, request, "600");
+    await otherWork(page, "Điểm danh an toàn");
+    await page.getByRole("button", { name: "Soạn đợt mới" }).click();
+    await page.getByLabel("Xã", { exact: true }).selectOption({ label: "Xã Hòa Thịnh" });
+    for (const n of [1, 2, 3, 4]) await page.getByRole("checkbox", { name: new RegExp(`^Thôn ${n}\\b`) }).check();
+    await page.getByRole("button", { name: "Xem trước người nhận" }).click();
+    await page.getByRole("button", { name: "Duyệt và gửi" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: /^Gửi cho \d+ hộ$/ }).click();
+    const started = Date.now();
+    await page.getByRole("button", { name: "Cho hộ giả trả lời (mô phỏng)" }).click();
+    const tiles = page.getByLabel("Kết quả điểm danh").locator("dd");
+    await expect.poll(async () => Number((await tiles.allTextContents())[3]), { timeout: 60_000 }).toBeGreaterThan(0); // ô "Ổn"
+    await page.getByRole("button", { name: "Đóng đợt" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Đóng đợt" }).click();
+    await expect(page.getByText("Im lặng không phải là an toàn")).toBeVisible();
+    await testInfo.attach("moi-6-so-lieu", {
+      body: JSON.stringify({ giay: (Date.now() - started) / 1000, o: await tiles.allTextContents() }),
+      contentType: "application/json",
+    });
+    await shot("moi-6-diem-danh");
+  });
+
   expect([...external, ...outside], "Yêu cầu ra Internet").toEqual([]);
   expect(pageErrors).toEqual([]);
 });

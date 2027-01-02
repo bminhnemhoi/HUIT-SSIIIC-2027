@@ -95,8 +95,8 @@ OptionalActorDep = Annotated[Actor, Depends(get_optional_actor)]
 
 # Diễn tập bơm tin tổng hợp vào bàn trực đang chạy và đổi đồng hồ của hệ thống. Người xưng vai trò thì phải là chỉ
 # huy hoặc quản trị. Bản web GĐ0 chưa gửi danh tính trên nút phát lại, nên thiếu header vẫn được và nhật ký ghi
-# ``khong-ro-danh-tinh`` (header GĐ0 là tự khai, không phải xác thực; GĐ1 bắt buộc đăng nhập). Dừng phát lại là hướng
-# an toàn: không bao giờ bị từ chối vì danh tính.
+# ``khong-ro-danh-tinh`` (header GĐ0 là tự khai, không phải xác thực). Ở chế độ đăng nhập, thiếu phiên thì 401 (F26
+# FR-007). Dừng phát lại là hướng an toàn: không bao giờ bị từ chối vì danh tính.
 # Đọc từ dòng ``replay.control`` của ma trận quyền (F26) để chỉ có một nguồn: Vai A quyết 16/12/2026 là chỉ huy và
 # quản trị (F04 AC-F04-23).
 REHEARSAL_ROLES = frozenset(PERMISSIONS["replay.control"].roles)
@@ -128,6 +128,8 @@ def get_rehearsal_operator(request: Request, actor: OptionalActorDep, center: Ce
     phát lại sẽ bơm tin tổng hợp vào cùng kho với tin thật, nên đúng vai cũng không được."""
 
     command = request.url.path.rstrip("/").rsplit("/", 1)[-1]
+    if actor is UNKNOWN_ACTOR and getattr(request.app.state, "auth", None) is not None:
+        raise HTTPException(401, MSG_EXPIRED)  # F26 FR-007: chế độ đăng nhập thì phải có phiên
     if actor is not UNKNOWN_ACTOR and actor.role not in REHEARSAL_ROLES:
         raise refuse_replay(
             center, actor, command, "sai_vai", "chỉ người chỉ huy hoặc quản trị được điều khiển diễn tập"

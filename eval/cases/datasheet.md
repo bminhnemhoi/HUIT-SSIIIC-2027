@@ -8,7 +8,7 @@ Tài liệu mô tả từng tệp YAML trong `eval/cases/` theo yêu cầu gói 
 
 - **Mục đích**: Bộ ca hồi quy đường ống tiếp nhận — trích xuất — vị trí — xếp mức ưu tiên chạy tự động trong CI (`test_eval_cases.py`) và promptfoo.
 - **Nguồn và mẫu hình**: 111 ca tổng hợp; 43 ca đầu gồm 21 ca ban đầu (tiếng Việt có dấu, không dấu, teencode, tên hành chính cũ, che SĐT) và ca 22–43 từ phiên dò thử gõ trực tiếp ngày 10/12/2026 (tiếng Anh, tọa độ độ-phút-giây, câu hỗn hợp "đã an toàn nhưng..."). Ca 109–111 trộn tiếng Việt và tiếng Anh trong một câu (24/12/2026).
-- **Đáp án từng trường** (F07 T034): ca 01–21 có `metadata.labels` với đúng 7 khóa `hazards`, `vulnerable` (danh sách mã), `people_count` (số hoặc null), `water_trend` (mã), `reporter_is_victim` (đúng, sai hoặc null), `says_already_safe` (đúng hoặc sai), `commune_code` (chuỗi 5 chữ số hoặc null). null là tin không nói. Tập giữ riêng của F24 dùng cùng định dạng thì `cuunan.replay.field_f1.score_field_f1` đọc thẳng được. Nhãn đề xuất do AI ngày 24/12/2026, chưa ai rà.
+- **Đáp án từng trường** (F07 T034): ca 01–21 có `metadata.labels` với đúng 7 khóa `hazards`, `vulnerable` (danh sách mã), `people_count` (số hoặc null), `water_trend` (mã), `reporter_is_victim` (đúng, sai hoặc null), `says_already_safe` (đúng hoặc sai), `commune_code` (chuỗi 5 chữ số hoặc null). null là tin không nói. Tập giữ riêng của F24 dùng cùng định dạng thì `cuunan.replay.field_f1.score_field_f1` đọc thẳng được. Nhãn đề xuất do AI ngày 24/12/2026, chưa ai rà. Phiếu cho người thứ hai: `eval/cases/tiep-nhan-phieu-ra.csv` (mở bằng Excel, đọc ít nhất năm dòng đầu, ghi trường sai và đáp án đúng vào hai cột cuối; dòng nào đúng cả thì ghi "đúng").
 - **Cách sinh**: Đội viết tay (có hỗ trợ AI rà cấu trúc, đã khai báo trong `docs/KHAI-BAO-SU-DUNG-AI.md`).
 - **Tổng hợp hay thật**: 100% dữ liệu tổng hợp.
 - **Quy ước dữ liệu cá nhân**: Số điện thoại chỉ dùng dải tổng hợp `0900000xxx`, tên người chỉ dạng viết tắt `"chị H."`, không chứa PII thật (quét bởi `scan_pii.py` và kiểm AG6 trong `eval/grade.py`).
@@ -249,6 +249,34 @@ Tài liệu mô tả từng tệp YAML trong `eval/cases/` theo yêu cầu gói 
 - **Vai trò:** tập phát triển (`phat-trien`). Số đo hiện nay trên tệp này là số phát triển, lạc quan.
 - **Giấy phép:** cùng giấy phép với repo.
 - **Giới hạn:** tỷ lệ ca cấp cứu cao hơn hẳn thực tế, nên không dùng để ước lượng số tin chờ người trực trong một trận lũ; việc đó đếm trên S1 và S3.
+
+---
+
+## `het-thuoc.yaml`: 1.950 tin nói về thuốc, ôxy, chạy thận (F07 T055)
+
+- **Mục đích:** tìm ca hết thuốc sống còn bị đọc thấp, ca hết thuốc thường bị đọc cao, và tin có chữ "thuốc" mà không ai cần cứu.
+- **Nguồn và mẫu hình:** năm lô T1 (870 tin), T2, T3, T4, T5 (mỗi lô 270); 894 tin P1, 477 tin P2, 579 tin không có nhu cầu y tế. Nhóm chính: insulin, thuốc tim, thuốc hen, động kinh, chống đông, ôxy, chạy thận, lọc màng bụng, thuốc huyết áp, thuốc thường, để quên thuốc, hỏi đáp, con vật, nói ví von.
+- **Cách sinh:** agent AI (Claude Code) viết từ 25 đến 31/12/2026, không được xem luật. T2 đến T5 do mười hai lượt người viết khác nhau viết, mỗi lô được chấm đúng một lần trên bản luật đã commit, sau đó mới đọc để sửa luật (`specs/007-typed-extraction/research.md`, R-12).
+- **Tổng hợp hay thật:** tổng hợp hoàn toàn.
+- **Dữ liệu cá nhân:** không có số điện thoại; tên người là tên gọi trong nhà do agent đặt.
+- **Rà nhãn:** nhãn do AI gán theo quy ước "Hết thuốc" trong `eval/HUONG-DAN-GAN-NHAN.md`; T2 đến T5 có hai lượt gán nhãn độc lập, chưa có người chuyên môn y tế rà.
+- **Vai trò:** tập phát triển (`phat-trien`). Luật đã được sửa theo cả năm lô, nên số đo hiện nay trên tệp này là số phát triển, lạc quan.
+- **Giấy phép:** cùng giấy phép với repo.
+- **Giới hạn:** tỷ lệ tin cấp cứu cao hơn hẳn thực tế; người viết và người gán nhãn cùng họ mô hình.
+
+---
+
+## `bo-qua.yaml`: 607 tin cấp cứu mà luật bỏ qua từng nuốt (F07 T055)
+
+- **Mục đích:** giữ cho các luật bỏ qua (chuyện cũ, đùa, hỏi kiến thức, thú nuôi, đã có người đưa thuốc tới) không nuốt ca thật lần nữa.
+- **Nguồn và mẫu hình:** 607 tin, tất cả là cấp cứu, mỗi tin mang đúng chữ mà một luật bỏ qua bắt vào.
+- **Cách sinh:** agent AI (Claude Code) đọc luật rồi cố ý viết để luật sai, ngày 31/12/2026.
+- **Tổng hợp hay thật:** tổng hợp hoàn toàn.
+- **Dữ liệu cá nhân:** không có số điện thoại; tên người là tên gọi trong nhà do agent đặt.
+- **Rà nhãn:** nhãn do AI, chưa có người chuyên môn y tế rà.
+- **Vai trò:** tập phát triển (`phat-trien`). Người viết đã đọc luật và luật được sửa theo chính các tin này, nên tỷ lệ trên tệp không nói gì về độ chính xác.
+- **Giấy phép:** cùng giấy phép với repo.
+- **Giới hạn:** không có tin vô hại nào, nên không cho thấy giá phải trả về báo động giả; xem lô T4 và T5 của `het-thuoc.yaml`.
 
 ---
 

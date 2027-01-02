@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import json
+import sys
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 import pytest
 
@@ -28,6 +30,9 @@ from cuunan.triage.conformal import (
     split_by_incident,
 )
 from cuunan.triage.scoring import TRIAGE_THETA1_DEFAULT, TRIAGE_THETA2_DEFAULT, triage
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from eval import conformal_report
 
 VN_TZ = timezone(timedelta(hours=7))
 T0 = datetime(2025, 11, 19, 22, 0, tzinfo=VN_TZ)
@@ -211,3 +216,99 @@ def test_unusable_thresholds_keep_theta(settings, tmp_path, content):
     assert decision.category in {Priority.P2, Priority.P3}
     assert center.conformal_version is None
     assert "conformal_version" not in _last_triage(center)
+
+
+# ---- lệnh báo cáo eval/conformal_report.py (T027): đo trên S3, không bật ----
+
+
+def test_the_report_uses_only_incidents_whose_level_comes_from_the_score(monkeypatch):
+    """Ca có luật tính mạng hay luật chờ người không vào hiệu chuẩn: conformal không bao giờ được hỏi tới chúng."""
+    incidents = conformal_report.replayed("S1-dong-dak-lak-2025-11", limit=40)
+    rows = conformal_report.scored(incidents)
+    assert 0 < len(rows) < len(incidents)
+    assert {r["level"] for r in rows} <= {"P2", "P3"}
+    assert all((r["u"] >= TRIAGE_THETA2_DEFAULT) == (r["level"] == "P2") for r in rows)
+    # đúng điểm đã ghi lúc hệ thống xếp mức, không chấm lại ở giờ cuối kịch bản (phần thời gian chờ khi đó đã kịch trần)
+    _, _, center = conformal_report.play("S1-dong-dak-lak-2025-11", 40)
+    said = {(i.triage.urgency, i.triage.category.value) for i in center.store.incidents.values() if i.triage}
+    assert {(r["u"], r["level"]) for r in rows} <= said
+    few = [
+        {"incident_id": f"x{i}", "u": 30.0 + i, "gold": g, "level": "P3"}
+        for i, g in enumerate(["P2", "P3", "P3", "P2", "P1"])
+    ]
+    monkeypatch.setattr(conformal_report, "replayed", lambda *_: few)
+    out = conformal_report.report("bất kỳ")
+    assert out["enabled"] is False
+    assert out["gold_p1_among_scored"] == ["x4"]
+    assert out["calibration_n"] + out["conformal"]["n"] == 4
+    assert out["calibration_n_needed"] == 19
+
+
+@pytest.mark.parametrize("why", ["tập giữ riêng", "ghi vào data/", "quá ít sự vụ"])
+def test_the_report_refuses(why, monkeypatch, tmp_path):
+    target = tmp_path / "bao-cao.json"
+    if why == "tập giữ riêng":
+        monkeypatch.setattr(conformal_report, "is_held_out", lambda *_: True)
+    if why == "ghi vào data/":
+        target = conformal_report.ROOT / "data" / "reference" / "conformal_thresholds.json"
+    if why == "quá ít sự vụ":
+        monkeypatch.setattr(conformal_report, "replayed", lambda *_: [])
+    else:
+        monkeypatch.setattr(conformal_report, "replayed", lambda *_: pytest.fail("không được phát"))
+    assert conformal_report.main(["--out", str(target)]) == 2
+    assert not target.exists()
+
+
+def _saved_rows(path: Path, scenario: str, rows: list[tuple]) -> Path:
+    """Tệp ``--rows`` như trình phát lại ghi: (tin, sự vụ, nhãn, mức cuối, điểm U)."""
+    keys = ("msg_id", "system_cluster", "gold_urgency", "final_level", "score_u")
+    run = {"git_commit": "abc123", "ruleset_version": "r", "started_at": "2027-01-02", "second_reader": True}
+    body = {"scenario": scenario, "run": run, "rows": [dict(zip(keys, r, strict=True)) for r in rows]}
+    path.write_text(json.dumps(body), encoding="utf-8")
+    return path
+
+
+def test_saved_thresholds_apply_to_the_one_off_run_without_a_replay(tmp_path, monkeypatch, capsys):
+    """T029: chỉ đọc kết quả đã lưu, kể cả của tập giữ riêng; không phát lại, không đổi ngưỡng."""
+    monkeypatch.setattr(conformal_report, "replayed", lambda *_: pytest.fail("không được phát"))
+    monkeypatch.setattr(conformal_report, "is_held_out", lambda *_: True)
+    # Cỡ dải chuẩn hóa 10, q_hat 0,5: điểm trong 35–45 có hai mức nên chuyển người
+    saved = tmp_path / "nguong.json"
+    saved.write_text(
+        json.dumps({"thresholds": json.loads(_thresholds(std_u=10.0, q_hat=0.5))}), encoding="utf-8"
+    )
+    one = _saved_rows(
+        tmp_path / "a.json",
+        "A",
+        [
+            ("a1", "a1", "P3", "P3", 20.0),
+            ("a2", "a1", "P2", "P3", 20.0),  # cùng sự vụ: nhãn là mức cao nhất, máy tự xếp P3 là sai
+            ("a3", "a3", "P2", "P2", 42.0),  # sát ngưỡng: chuyển người
+            ("a4", "a4", "P1", "P1", None),  # luật tính mạng quyết: ngoài phần này
+            ("a5", None, "P1", None, None),  # tin làm hệ thống ném lỗi
+        ],
+    )
+    two = _saved_rows(tmp_path / "b.json", "B", [("b1", "b1", "P2", "P2", 60.0)])
+    out = tmp_path / "ra.json"
+    argv = ["--rows", str(one), str(two), "--thresholds", str(saved), "--out", str(out)]
+    assert conformal_report.main(argv) == 0
+    body = json.loads(out.read_text(encoding="utf-8"))
+    assert body["enabled"] is False
+    assert [(r["scenario"], r["git_commit"], r["messages_lost"]) for r in body["runs"]] == [
+        ("A", "abc123", 1),
+        ("B", "abc123", 0),
+    ]
+    a, both = body["sets"]["A"], body["sets"]["gop"]
+    assert (a["incidents_labelled"], a["conformal"]["n"], a["conformal"]["handoff_count"]) == (3, 2, 1)
+    assert (a["conformal"]["accepted_count"], a["conformal"]["accepted_error_rate"]) == (1, 1.0)
+    assert (both["conformal"]["n"], both["conformal"]["accepted_count"]) == (3, 2)
+    assert both["theta_only"] == {"n": 3, "errors": 1}
+    # Tệp do bản cũ ghi không có điểm U: nói rõ, không ra số
+    old = json.loads(one.read_text(encoding="utf-8"))
+    for row in old["rows"]:
+        del row["score_u"]
+    one.write_text(json.dumps(old), encoding="utf-8")
+    out.unlink()
+    assert conformal_report.main(argv) == 2
+    assert "score_u" in capsys.readouterr().err
+    assert not out.exists()

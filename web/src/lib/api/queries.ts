@@ -1,6 +1,7 @@
 "use client";
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
+import { reauthHeaders } from "@/lib/auth";
 import { useIdentity } from "@/lib/identity";
 import { api, type Identity } from "./client";
 import { fetchCapXml, resetDemo, startReplay, stopReplay } from "./commands";
@@ -22,6 +23,7 @@ import type {
   LocationCandidates,
   LocationIn,
   MessageIn,
+  MessageReceipt,
   TicketReceipt,
   Meta,
   OutboxMessage,
@@ -106,6 +108,11 @@ export function useTeams() {
     queryFn: ({ signal }) => api<Team[]>("/api/teams", { signal }),
     refetchInterval: 30000,
   });
+}
+
+/** Mã đội → tên đội, để màn hình không in mã. Chưa tải xong thì rỗng, dòng chữ giữ nguyên mã. */
+export function useTeamNames(): Record<string, string> {
+  return Object.fromEntries((useTeams().data ?? []).map((t) => [t.team_id, t.name]));
 }
 
 export function usePlans() {
@@ -255,7 +262,7 @@ function useInvalidate() {
   return (...keys: QueryKey[]) => Promise.all(keys.map((k) => qc.invalidateQueries({ queryKey: k })));
 }
 
-const AFTER_INCIDENT_CHANGE: QueryKey[] = [qk.incidents, qk.reviews, qk.ledger, qk.sitrep, qk.outbox, qk.health];
+const AFTER_INCIDENT_CHANGE: QueryKey[] = [qk.incidents, qk.callbackQueue, qk.reviews, qk.ledger, qk.sitrep, qk.outbox, qk.health];
 
 export function useIncidentAction<TBody>(kind: "callback" | "location" | "priority" | "review") {
   const identity = useIdentity();
@@ -290,9 +297,14 @@ export function useDecidePlan() {
   const identity = useIdentity();
   const invalidate = useInvalidate();
   return useMutation({
-    mutationFn: ({ planId, body }: { planId: string; body: PlanDecision }) =>
-      api<DispatchPlan>(`/api/dispatch/${encodeURIComponent(planId)}/decision`, { method: "POST", body, identity }),
-    onSettled: () => invalidate(qk.plans, qk.teams, ...AFTER_INCIDENT_CHANGE),
+    mutationFn: async ({ planId, body }: { planId: string; body: PlanDecision }) =>
+      api<DispatchPlan>(`/api/dispatch/${encodeURIComponent(planId)}/decision`, {
+        method: "POST",
+        body,
+        identity,
+        headers: await reauthHeaders(planId), // chế độ đăng nhập: hỏi lại mật khẩu trước khi duyệt (F26 FR-013)
+      }),
+    onSettled: () => invalidate(qk.plans, qk.teams, qk.teamCards, ...AFTER_INCIDENT_CHANGE),
   });
 }
 
@@ -302,7 +314,7 @@ export function useTeamStatus() {
   return useMutation({
     mutationFn: ({ teamId, body }: { teamId: string; body: TeamUpdateIn }) =>
       api<IncidentDetail>(`/api/teams/${encodeURIComponent(teamId)}/status`, { method: "POST", body, identity }),
-    onSettled: (_d, _e, v) => invalidate(qk.teams, qk.incident(v.body.incident_id), ...AFTER_INCIDENT_CHANGE),
+    onSettled: (_d, _e, v) => invalidate(qk.teams, qk.teamCards, qk.incident(v.body.incident_id), ...AFTER_INCIDENT_CHANGE),
   });
 }
 
@@ -348,7 +360,7 @@ export function useSendMessage() {
   return useMutation({
     // F05 T039: cùng một bản nháp luôn mang cùng Idempotency-Key, nên gửi lại sau khi rớt mạng không tạo tin thứ hai.
     mutationFn: ({ body, idempotencyKey }: { body: MessageIn; idempotencyKey: string }) =>
-      api<TicketReceipt>("/api/messages", { method: "POST", body, headers: { "Idempotency-Key": idempotencyKey } }),
+      api<MessageReceipt>("/api/messages", { method: "POST", body, headers: { "Idempotency-Key": idempotencyKey } }),
   });
 }
 

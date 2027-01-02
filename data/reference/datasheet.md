@@ -161,7 +161,7 @@ Tài liệu mô tả đầy đủ các tệp tham chiếu tĩnh trong `data/refe
 ## `flood_zones.geojson`
 
 - **Mục đích**: Cung cấp các đa giác vùng ngập minh họa hiển thị trên bản đồ bàn trực và kiểm luồng bằng chứng vùng ngập (F10, F12).
-- **Nguồn và mẫu hình**: Đa giác tổng hợp đặt quanh chính các tâm xã trong kịch bản S1 (`source = minh_hoa_tong_hop`), **tự sinh bằng chứng vùng ngập cho 44/59 sự vụ của S1** cho tới khi F10 thay bằng lớp ngập vệ tinh thực tế (như Copernicus EMSR848).
+- **Nguồn và mẫu hình**: Đa giác tổng hợp đặt quanh chính các tâm xã trong kịch bản S1 (`source = minh_hoa_tong_hop`), **tự sinh bằng chứng vùng ngập cho 44/59 sự vụ của S1**. Từ 31/12/2026, phát lại S1 dùng ảnh vệ tinh thật `flood_zones_emsr848.geojson`; tệp này còn dùng cho S5, cho kiểm thử và khi không khai lớp nào.
 - **Cách sinh**: Sinh bởi `data/tools/build_s1.py` với hạt giống cố định.
 - **Tổng hợp hay thật**: Dữ liệu tổng hợp minh họa, không phải quan trắc thủy văn hay ảnh vệ tinh thật.
 - **Quy ước dữ liệu cá nhân**: Không chứa dữ liệu cá nhân (chỉ gồm đa giác vùng cấp xã).
@@ -169,6 +169,26 @@ Tài liệu mô tả đầy đủ các tệp tham chiếu tĩnh trong `data/refe
 - **Vai trò trong đánh giá**: `phat-trien` — chỉ dùng minh họa demo và kiểm thử F10/F23; không dùng để chứng minh năng lực kiểm chứng bằng chứng thật.
 - **Giấy phép**: CC BY 4.0 (đa giác tổng hợp của đội).
 - **Giới hạn**: Vì đặt quanh chính tâm xã nơi các sự vụ S1 bám vào nên sẽ tự sinh bằng chứng cho phần lớn sự vụ S1 nếu không lọc theo nguồn; bắt buộc thay bằng lớp quan trắc/vệ tinh thật khi vận hành.
+
+---
+
+## `flood_zones_emsr848.geojson`
+
+Phần chữ do Claude soạn ngày 31/12/2026, Minh chưa rà. Vai A quyết ngày 31/12/2026: dùng lớp này ở Chung kết, được tính làm bằng chứng và dùng để tránh đường ngập.
+
+- **Mục đích**: Vùng nước quan sát được trên ảnh vệ tinh ở đồng bằng Tuy Hòa. Kịch bản S1 dùng làm bằng chứng vùng ngập, làm vùng chặn đường khi tính tuyến và làm lớp ngập trên bản đồ (F10 `T030`, `T035`; F23).
+- **Nguồn và mẫu hình**: Copernicus Emergency Management Service, kích hoạt EMSR848, vùng AOI17 Tuy Hòa, lớp `observedEventA` của sản phẩm phân định ngập đầu tiên (https://mapping.emergency.copernicus.eu/activations/EMSR848/). Ảnh radar Sentinel-1 chụp 22:36 ngày 20/11/2025 giờ UTC, tức 05:36 ngày 21/11/2025 giờ Việt Nam. Không dùng hai sản phẩm theo dõi MONIT01 (ICEYE) và MONIT02 (TerraSAR-X) vì là ảnh thương mại, không dùng lớp mô hình `modelledEventA` và `floodDepthA` vì không phải quan sát.
+- **Cách sinh**: `cd backend && uv run python ../data/tools/build_flood_layer.py <AOI17_DEL_PRODUCT.zip>`. Cùng gói thì ra cùng tệp từng byte; mã băm của gói nằm ở `source_sha256`. Công cụ cắt theo khung S1 (kinh độ 108,6 đến 109,6; vĩ độ 12,6 đến 13,9) và vùng quan sát của sản phẩm, đơn giản hóa với sai số đặt 20 m, bỏ lỗ dưới 2 500 m² (đơn vị nhỏ nhất nơi cấp vẽ). Kết quả: 584 vùng, 26 861 đỉnh (gốc 87 160), 800 KB (143 KB khi nén). Đường bờ lệch nhiều nhất 37,6 m, nhỏ hơn sai số vị trí 40 m nơi cấp công bố; diện tích 226,15 km² so với 226,06 km² gốc, phần không trùng nhau 4,74%. Sáu vùng còn trên 500 đỉnh, lớn nhất 4 161: đó là vùng nước liền một khối của đồng bằng, không cắt nhỏ vì sẽ có đường nối giả trên bản đồ.
+- **Tổng hợp hay thật**: Dữ liệu thật, quan trắc từ ảnh vệ tinh (`source_type = quan_trac`).
+- **Quy ước dữ liệu cá nhân**: Không có dữ liệu cá nhân, chỉ có đường bờ vùng nước.
+- **Trạng thái rà nhãn**: Không có nhãn sự vụ. Đa giác do nơi cấp vẽ bán tự động, đội không sửa hình ngoài bước cắt và đơn giản hóa.
+- **Vai trò trong đánh giá**: `phat-trien`. Chỉ kịch bản S1 dùng, qua `suggested_env` của `scenario.json`. S3 và S5 không dùng, tập giữ riêng cũng không.
+- **Giấy phép**: Theo điều khoản của Copernicus Emergency Management Service (https://mapping.emergency.copernicus.eu/terms-and-conditions/, bản sửa 07/06/2023, đọc ngày 31/12/2026): được miễn phí sao chép, phân phối, truyền đạt, chỉnh sửa và kết hợp với dữ liệu khác; khi phân phối phải cho biết nguồn; dữ liệu chỉ để tham khảo. Trang câu ghi công mẫu trả lỗi 404, nên câu ghi công trong tệp do đội soạn: "Copernicus Emergency Management Service (© Liên minh châu Âu, 2025), EMSR848 AOI17, đã cắt và đơn giản hóa". Siêu dữ liệu đi kèm gói lại ghi điều kiện dùng là chưa rõ ("conditions to access and use unknown").
+- **Giới hạn**:
+  - Một ảnh duy nhất, chụp 24 phút trước khi S1 kết thúc, và sản phẩm chỉ có sau đó nhiều giờ. Trong đợt lũ thật không ai có lớp này lúc nhận tin: dùng nó khi phát lại S1 là nhìn lại sau sự việc. Vì vậy bằng chứng luôn ghi ảnh chụp trước hay sau tin bao nhiêu giờ, và ảnh chụp cách tin quá 48 giờ thì không dùng [Mục tiêu].
+  - Vùng phủ chỉ gồm đồng bằng Tuy Hòa. 8 trong 48 sự vụ S1 có vị trí nằm ngoài ảnh: hệ thống ghi "Không có ảnh vệ tinh ở vị trí này", không ghi là không ngập.
+  - Ảnh radar hay sót nước trong khu dân cư và dưới tán cây (nơi cấp ghi trên bản đồ), nước cũng có thể đã rút trước giờ chụp. Điểm khô trên ảnh vẫn có thể đang ngập.
+  - Không có độ sâu. Không trừ thêm sông hồ: gói không có lớp thủy văn, và nơi cấp ghi vùng ngập đã loại nước thường ngày.
 
 ---
 
@@ -240,9 +260,25 @@ Tài liệu mô tả đầy đủ các tệp tham chiếu tĩnh trong `data/refe
 - **Giấy phép**: CDLA-Permissive-2.0, nguyên văn ở `nha-theo-o.LICENSE.txt` cạnh tệp này; phân phối tệp số nhà thì phải kèm bản đó. Trưởng nhóm duyệt ngày 24/12/2026 và ghi vào ADR-0007.
 - **Giới hạn**: Có cả nhà kho, trường học, chuồng trại; thiếu nhà bị cây che. Trên địa chỉ thật ở xã rộng, 7% tới 10% (tỉnh phát triển) và 22% tới 23% (tỉnh giữ riêng) nằm ở ô không có công trình nào trên ảnh.
 
+## `rainfall_s1.json`
+
+Phần chữ do Claude soạn ngày 31/12/2026, Minh chưa rà. Vai A quyết nguồn này ngày 31/12/2026 (F10 `T029`).
+
+- **Mục đích**: Lượng mưa 6 giờ theo xã trong ba ngày 19 đến 21/11/2025, làm bằng chứng loại `mua` cho kịch bản S1 (F10 `T032`, AC-F10-15).
+- **Nguồn và mẫu hình**: Open-Meteo, dữ liệu lịch sử theo giờ (https://archive-api.open-meteo.com/v1/archive), lấy tại tâm 11 xã của S1. Đây là phân tích lại của mô hình thời tiết theo ô lưới (ECMWF IFS, ERA5, ERA5-Land), không phải số đo của trạm mưa.
+- **Cách sinh**: `cd backend && uv run python ../data/tools/cache_rainfall.py`, chạy một lần khi có mạng ngày 31/12/2026. Yêu cầu gửi đi chỉ có tọa độ tâm xã và khoảng ngày. Mỗi khoảng 6 giờ là tổng sáu giá trị theo giờ; thiếu một giờ thì công cụ báo lỗi và không ghi tệp.
+- **Tổng hợp hay thật**: Số thật của nguồn (`synthetic: false`), nhưng là số mô hình.
+- **Quy ước dữ liệu cá nhân**: Không có dữ liệu cá nhân. Tọa độ là tâm xã, không phải vị trí của hộ hay sự vụ.
+- **Trạng thái rà nhãn**: Không có nhãn. `backend/tests/test_cache_rainfall.py` kiểm cách cộng giờ và nội dung tệp.
+- **Vai trò trong đánh giá**: `phat-trien`. Chỉ kịch bản S1 dùng, qua `suggested_env` của `scenario.json`.
+- **Giấy phép**: CC BY 4.0 (https://open-meteo.com/en/licence, đọc ngày 31/12/2026). Câu ghi công "Weather data by Open-Meteo.com" kèm liên kết https://open-meteo.com/, và nói rõ đã cộng thành từng 6 giờ; Open-Meteo yêu cầu có liên kết ở nơi hiện số. Số liệu được dùng lại theo giấy phép đó; điều kiện của gói API miễn phí lúc tải ghi ở `docs/KHAI-BAO-SU-DUNG-AI.md` mục 4.
+- **Giới hạn**: Ô lưới rộng nhiều km nên mưa đỉnh ở vùng núi thường bị làm nhẹ: khoảng lớn nhất là 61,1 mm (Hòa Thịnh, 00:00 đến 06:00 ngày 20/11). Với ngưỡng 50 mm trong 6 giờ [Mục tiêu] chỉ Hòa Thịnh và Hòa Mỹ có bằng chứng mưa. Mưa dưới ngưỡng không có nghĩa là mưa nhỏ, và số này không dùng để nói về lượng mưa thật của trận lũ.
+
+---
+
 ## `rainfall_s1_tong_hop.json`
 
-- **Mục đích**: Bảng mưa 6 giờ theo xã để thử công cụ tính sẵn lớp nguy cơ (F22 `T013`) khi giấy phép nguồn mưa thật còn chờ duyệt (F10 `T029`).
+- **Mục đích**: Bảng mưa 6 giờ theo xã để thử công cụ tính sẵn lớp nguy cơ (F22 `T013`) khi chưa có bảng mưa thật (F10 `T032`).
 - **Nguồn và mẫu hình**: Số tròn do đội đặt tay cho sáu khung 6 giờ, từ 18:00 ngày 19/11/2025 tới 06:00 ngày 21/11/2025, chọn để công thức đi qua cả ba khoảng: dưới 25 mm, 25 đến 50 mm, từ 50 mm.
 - **Cách sinh**: Viết tay, theo dạng tệp mưa của F10 (`backend/src/cuunan/fusion/rain.py`).
 - **Tổng hợp hay thật**: Dữ liệu tổng hợp (`synthetic: true`). Không lấy từ trạm đo hay mô hình thời tiết nào.
@@ -250,7 +286,35 @@ Tài liệu mô tả đầy đủ các tệp tham chiếu tĩnh trong `data/refe
 - **Trạng thái rà nhãn**: Không có nhãn. `backend/tests/test_commune_risk.py` kiểm tệp đọc được bằng bộ nạp của F10 và luôn bị coi là số tổng hợp.
 - **Vai trò trong đánh giá**: `phat-trien` — chỉ là đầu vào của công cụ. Hệ thống không đọc tệp này lúc chạy.
 - **Giấy phép**: CC BY 4.0 (dữ liệu tổng hợp của đội).
-- **Giới hạn**: Không dùng để nói về lượng mưa của trận lũ 11/2025. Bảng mưa thật (F10 `T032`) sẽ là `rainfall_s1.json`.
+- **Giới hạn**: Không dùng để nói về lượng mưa của trận lũ 11/2025. Bảng mưa của ba ngày đó là `rainfall_s1.json`.
+
+---
+
+## `road_graph/*.npz`
+
+- **Mục đích**: Mạng đường cho bộ tìm đường cục bộ (F23, ADR-0010): tuyến xe tránh vùng ngập, không cần mạng.
+- **Nguồn và mẫu hình**: OpenStreetMap, bản trích Việt Nam của Geofabrik ngày 22/12/2026, md5 `aedfc6eebffdb9898b0316e0687ae9bf`.
+- **Cách sinh**: `data/tools/build_road_graph.py` (tất định); cách rút gọn và lệnh dựng ở `road_graph/README.md`.
+- **Tổng hợp hay thật**: Dữ liệu địa lý công khai có thật. Tốc độ theo loại đường không nằm trong tệp mà là giả định của đội trong mã.
+- **Quy ước dữ liệu cá nhân**: Không chứa dữ liệu cá nhân; chỉ có hình, loại và chiều của đường.
+- **Trạng thái rà nhãn**: Không có nhãn. Chưa có người địa phương rà đường. `backend/tests/test_road_data.py` kiểm mọi căn cứ đội xe tới được mọi điểm trong nhãn S1, S3, trừ một điểm vùng núi không có đường.
+- **Vai trò trong đánh giá**: `phat-trien` — dữ liệu tham chiếu cố định; so với cách ước lượng cũ bằng `eval/road_estimate_compare.py`.
+- **Giấy phép**: ODbL 1.0, © OpenStreetMap contributors. Hai tệp là cơ sở dữ liệu dẫn xuất nên giữ nguyên ODbL.
+- **Giới hạn**: Không có cấm rẽ, tải trọng cầu, cầu tràn hay đường hỏng; thiếu đường ở vùng xa; `mien-trung.npz` chỉ phủ vùng của S3.
+
+---
+
+## `sitrep_template.json`
+
+- **Mục đích**: Mẫu báo cáo nhanh (F17) xếp theo năm nội dung mà điểm b khoản 2 Điều 8 Thông tư 59/2026/TT-BNNMT đòi ở báo cáo nhanh hằng ngày. Mặc định hệ thống dùng mẫu tám mục của đội; đặt `CUUNAN_SITREP_TEMPLATE` để dùng tệp này.
+- **Nguồn và mẫu hình**: Thông tư 59/2026/TT-BNNMT ngày 27/11/2026, hiệu lực 11/01/2027 (<https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/11/59-bnnmt.signed.pdf>, đọc ngày 31/12/2026).
+- **Cách sinh**: Viết tay trong kho mã nguồn (Claude soạn ngày 31/12/2026, chờ đội rà).
+- **Tổng hợp hay thật**: Tên năm nội dung theo văn bản thật; câu chữ là của đội. Chưa đối chiếu với bản một xã đang dùng (F17 `T023`).
+- **Quy ước dữ liệu cá nhân**: Không chứa dữ liệu cá nhân.
+- **Trạng thái rà nhãn**: Không có nhãn phân loại; câu chữ chưa được Vai A duyệt.
+- **Vai trò trong đánh giá**: Không dùng trong đánh giá.
+- **Giấy phép**: CC BY 4.0 (câu chữ của đội); văn bản quy phạm pháp luật không thuộc đối tượng bảo hộ quyền tác giả.
+- **Giới hạn**: Hệ thống không thống kê thiệt hại, sơ tán và hàng cứu trợ nên các phần đó ghi "chưa có, cán bộ điền".
 
 ---
 
@@ -279,3 +343,17 @@ Tài liệu mô tả đầy đủ các tệp tham chiếu tĩnh trong `data/refe
 - **Vai trò trong đánh giá**: `phat-trien` — dữ liệu tham chiếu cố định của bước định vị; số đo trên địa chỉ thật ở `eval/geo/README.md`.
 - **Giấy phép**: ODbL 1.0, © OpenStreetMap contributors. Tệp này là cơ sở dữ liệu dẫn xuất nên giữ nguyên ODbL.
 - **Giới hạn**: Thiếu khoảng một nửa số thôn; 8 xã không có thôn nào. Năm 2026 tỉnh sắp xếp lại thôn, tên mới có thể chưa có trên bản đồ.
+
+---
+
+## `travel_time/travel_times.json`
+
+- **Mục đích**: Thời gian đi theo đường cho kịch bản S1 khi không bật bộ tìm đường (F14 T028).
+- **Nguồn và mẫu hình**: Tính từ `road_graph/dak-lak.npz`; điểm lấy từ `teams.json`, nhãn S1 và danh bạ xã (tâm xã mới và cũ của 11 xã trong nhãn).
+- **Cách sinh**: `data/tools/build_travel_times.py` (tất định).
+- **Tổng hợp hay thật**: Đường có thật; căn cứ đội và tọa độ sự vụ là dữ liệu tổng hợp; tốc độ là giả định của đội, chưa đo.
+- **Quy ước dữ liệu cá nhân**: Không chứa dữ liệu cá nhân; tên điểm là mã đội và mã tin tổng hợp.
+- **Trạng thái rà nhãn**: Không có nhãn riêng; `backend/tests/test_road_data.py` kiểm bảng phủ đủ điểm, khớp mạng đường, và phủ mọi sự vụ khi phát lại S1.
+- **Vai trò trong đánh giá**: `phat-trien` — chỉ dùng cho S1; kịch bản có thư mục tham chiếu riêng không đọc bảng này.
+- **Giấy phép**: ODbL 1.0, © OpenStreetMap contributors (dữ liệu dẫn xuất).
+- **Giới hạn**: Chưa tránh vùng ngập; chỉ đúng với tọa độ có trong bảng; không có ca nô.

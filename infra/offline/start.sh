@@ -23,7 +23,7 @@ PY=""
 for p in python3 python; do
   [ "$("$p" -c 'import sys; print(sys.version_info >= (3, 12))' 2> /dev/null | tr -d '\r')" != "True" ] || { PY="$p"; break; }
 done
-# Mặc định chỉ bộ quy tắc (demo.env). Trình diễn mô hình riêng: CUUNAN_LLM_PROVIDER=ollama bash infra/offline/start.sh
+# Mặc định là bộ quy tắc và người đọc thứ hai, không mô hình ngôn ngữ (demo.env). Trình diễn mô hình riêng: CUUNAN_LLM_PROVIDER=ollama bash infra/offline/start.sh
 PROVIDER="${CUUNAN_LLM_PROVIDER:-$(sed -n 's/^CUUNAN_LLM_PROVIDER=//p' infra/offline/demo.env | tr -d '\r' | head -1)}"
 WITH_MODEL=0
 [ "$PROVIDER" = "ollama" ] && WITH_MODEL=1

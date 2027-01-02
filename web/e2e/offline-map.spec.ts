@@ -93,6 +93,16 @@ async function jumpTo(page: Page, center: [number, number], zoom: number): Promi
   await waitMapIdle(page);
 }
 
+/** Tên nguồn phải hiện trên màn hình, suy từ chính lớp ngập máy chủ đang dùng (AC-F12-16): tổng hợp hay ảnh vệ tinh. */
+async function floodSource(request: APIRequestContext): Promise<string> {
+  const res = await request.get(`${API}/api/reference/flood-zones`);
+  expect(res.ok(), await res.text()).toBeTruthy();
+  const zones = ((await res.json()) as { features: { properties: { source: string } }[] }).features;
+  const names = new Set(zones.map((z) => (z.properties.source.includes("emsr848") ? "Copernicus EMSR848" : "dữ liệu tổng hợp")));
+  expect(names.size, "Lớp ngập phải có vùng, và mỗi lớp chỉ một nguồn").toBe(1);
+  return [...names][0];
+}
+
 interface RenderedCounts {
   clustered: number;
   singles: number;
@@ -497,7 +507,8 @@ test("vong bat dinh: chu thich", async ({ page, request }) => {
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
 });
 
-test("nhan tong hop: chu giai", async ({ page }) => {
+test("nhan tong hop: chu giai", async ({ page, request }) => {
+  const flood = await floodSource(request);
   const external = await blockExternal(page);
   await page.goto("/");
   await waitMapIdle(page);
@@ -512,11 +523,23 @@ test("nhan tong hop: chu giai", async ({ page }) => {
   expect(text).toContain("Vùng ngập");
 
   // AC-F12-16
-  expect(text).toContain("dữ liệu tổng hợp");
+  expect(text).toContain(`Nguồn: ${flood}.`);
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
 });
 
-test("nhan tong hop: dong nguon ban do", async ({ page }) => {
+/** Các điểm trên từng dòng chữ mà một khối khác đang đè lên, hoặc nằm ngoài khung nhìn; rỗng là đọc được trọn. */
+function hiddenText(el: Element): string[] {
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  return [...range.getClientRects()]
+    .filter((r) => r.width > 4)
+    .flatMap((r) => [0.02, 0.25, 0.5, 0.75, 0.98].map((k) => [r.left + r.width * k, r.top + r.height / 2]))
+    .filter(([x, y]) => !document.elementFromPoint(x, y)?.closest(".maplibregl-map"))
+    .map(([x, y]) => `${Math.round(x)},${Math.round(y)}`);
+}
+
+test("nhan tong hop: dong nguon ban do", async ({ page, request }) => {
+  const flood = await floodSource(request);
   const external = await blockExternal(page);
   await page.goto("/");
   await waitMapIdle(page);
@@ -524,15 +547,29 @@ test("nhan tong hop: dong nguon ban do", async ({ page }) => {
   await expect(attribution).toBeVisible();
   const text = await attribution.innerText();
   console.log(`nhan tong hop: dong nguon ban do — ${JSON.stringify(text)}`);
-  // Điều kiện tiên quyết: dòng ghi công đã có nguồn lớp ngập.
-  expect(text).toContain("Ngập");
-
   // AC-F12-16
-  expect(text).toContain("dữ liệu tổng hợp");
+  expect(text).toContain(`Ngập: ${flood}`);
+
+  // Ghi công phải đọc được trọn ở mọi cỡ màn, cả khi hàng đợi và phiếu cùng mở: không khối nào đè lên chữ.
+  await page.getByRole("listbox", { name: "Danh sách sự vụ" }).getByRole("option").first().click();
+  await expect(page.getByRole("complementary", { name: /^Phiếu sự vụ/ })).toBeVisible();
+  for (const [width, height] of [
+    [1280, 720],
+    [1440, 900],
+    [1920, 1080],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await expect
+      .poll(() => attribution.locator(".maplibregl-ctrl-attrib-inner").evaluate(hiddenText), {
+        message: `Chữ ghi công bị che ở cỡ ${width}×${height}`,
+      })
+      .toEqual([]);
+  }
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
 });
 
-test("nhan tong hop: o thong tin", async ({ page }) => {
+test("nhan tong hop: o thong tin", async ({ page, request }) => {
+  const flood = await floodSource(request);
   test.setTimeout(120_000);
   const external = await blockExternal(page);
   await page.goto("/");
@@ -546,7 +583,9 @@ test("nhan tong hop: o thong tin", async ({ page }) => {
       if (!ring.length) continue;
       const lon = ring.reduce((s, p) => s + p[0], 0) / ring.length;
       const lat = ring.reduce((s, p) => s + p[1], 0) / ring.length;
-      const p = m.project([lon, lat]);
+      // Chuột chỉ tới được điểm ảnh nguyên; vùng vệ tinh ở mức nhìn cả xã có khi chỉ rộng vài điểm ảnh.
+      const at = m.project([lon, lat]);
+      const p = { x: Math.round(at.x), y: Math.round(at.y) };
       if (p.x < 0 || p.y < 0 || p.x > m.getContainer().clientWidth || p.y > m.getContainer().clientHeight) continue;
       if (m.queryRenderedFeatures([p.x, p.y], { layers: blockers }).length) continue;
       if (!m.queryRenderedFeatures([p.x, p.y], { layers: ["flood-fill"] }).length) continue;
@@ -564,7 +603,7 @@ test("nhan tong hop: o thong tin", async ({ page }) => {
   await expect(popup).toContainText("Vùng ngập", { timeout: 10_000 });
   const text = await popup.innerText();
   console.log(`nhan tong hop: o thong tin — ${JSON.stringify(text)}`);
-  expect(text).toContain("dữ liệu tổng hợp");
+  expect(text).toContain(flood);
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);
 });
 
@@ -572,16 +611,33 @@ test("nhan tong hop: dong nguon bang chung", async ({ page, request }) => {
   test.setTimeout(120_000);
   await resetDemo(request);
   const external = await blockExternal(page);
-  const posted = await sendMessage(request, "Nuoc ngap toi mai, 3 nguoi ket tren noc nha o thon 2 xa Hoa Thinh");
-  expect(posted.merged).toBe(false);
-  await page.goto(`/?id=${encodeURIComponent(posted.incident_id)}`);
+  const flood = await floodSource(request);
+  // Ảnh vệ tinh chỉ làm bằng chứng cho tin gần giờ chụp, nên phải phát S1: tin gửi bây giờ không có bằng chứng ngập.
+  const started = await request.post(`${API}/api/replay/start`, { headers: CHI_HUY, data: { speed: 20_000 } });
+  expect(started.ok(), await started.text()).toBeTruthy();
+  await expect
+    .poll(async () => ((await (await request.get(`${API}/api/replay`)).json()) as { running: boolean }).running, { timeout: 60_000 })
+    .toBe(false);
+  type Detail = { incident_id: string; evidence: { type: string; source: string }[] };
+  let wet: { id: string; source: string } | null = null;
+  for (const { incident_id } of (await (await request.get(`${API}/api/incidents`)).json()) as Detail[]) {
+    const detail = (await (await request.get(`${API}/api/incidents/${incident_id}`, { headers: TRUC_XA })).json()) as Detail;
+    const found = detail.evidence.find((e) => e.type === "vung_ngap");
+    if (found) {
+      wet = { id: incident_id, source: found.source };
+      break;
+    }
+  }
+  expect(wet, "S1 phải có sự vụ nằm trong vùng ngập").not.toBeNull();
+  await page.goto(`/?id=${encodeURIComponent(wet!.id)}`);
   await waitMapIdle(page);
   const panel = page.getByRole("complementary", { name: /Phiếu sự vụ/ });
   await expect(panel).toBeVisible();
   await panel.getByRole("tab", { name: /Bằng chứng/ }).click();
   const evidence = panel.getByRole("tabpanel");
-  // Dòng nguồn của bằng chứng vùng ngập (backend c1-kiemthu ghi "Vùng ngập minh họa (dữ liệu tổng hợp) [flood_zones.geojson:10]").
-  const source = evidence.getByText(/Vùng ngập minh họa \(dữ liệu tổng hợp\)/).first();
+  // AC-F12-16: dòng bằng chứng nêu đúng nguồn của lớp đang dùng, và đó là chữ máy chủ ghi.
+  expect(wet!.source).toContain(flood === "Copernicus EMSR848" ? "EMSR848" : flood);
+  const source = evidence.getByText(wet!.source).first();
   await expect(source).toBeVisible();
   console.log(`nhan tong hop: dong nguon bang chung — ${JSON.stringify(await source.innerText())}`);
   expect(external, `Yêu cầu ra Internet: ${external.join(", ")}`).toEqual([]);

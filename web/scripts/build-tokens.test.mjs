@@ -194,6 +194,14 @@ test("base tokens are emitted once in :root", () => {
   assert.doesNotMatch(ts, /ease-out/);
 });
 
+test("token marked css: false stays out of tokens.css but not out of tokens.ts", () => {
+  const tokens = sampleTokens();
+  tokens.light.color.priority.p1.$extensions.cuunan.css = false;
+  assert.doesNotMatch(buildCss(tokens), /--p1:/);
+  assert.match(buildCss(tokens), /--primary:/);
+  assert.match(buildTs(tokens), /"p1": "#b8322b"/);
+});
+
 test("fails on empty usage", () => {
   const light = sampleTokens();
   light.light.color.accent.primary.$extensions.cuunan.usage = [];
@@ -255,6 +263,9 @@ test("repo token scales match the F41 data model", () => {
     "duration-theme": ["200ms", "duration"],
     "ease-out": ["cubic-bezier(0.23, 1, 0.32, 1)", "cubicBezier"],
     "ease-in-out": ["cubic-bezier(0.77, 0, 0.175, 1)", "cubicBezier"],
+    // H-18: gạch chéo của ô vùng im lặng (T026).
+    "pattern-silent-gap": ["6px", "dimension"],
+    "pattern-silent-angle": ["45", "number"],
   };
 
   const actual = {};

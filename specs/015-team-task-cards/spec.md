@@ -330,15 +330,15 @@ Chỉ các dòng ghi "cập nhật 22/12", "23/12" được đối chiếu lại
 | AC-F15-08 | Đạt | `backend/tests/test_center_flow.py::test_full_rescue_flow` (đội về "sẵn sàng"); `backend/src/cuunan/service/center.py:751-752` | — |
 | AC-F15-09 | Đạt | `backend/tests/test_team_buttons.py::test_accept_resolve_block_paths` (cập nhật 23/12, Claude, Minh chưa rà) | — |
 | AC-F15-10 | Đạt | `backend/tests/test_team_arrived.py::test_double_tap_once`; `backend/tests/test_team_arrived.py::test_wrong_state_message_vi` (cập nhật 23/12, Claude, Minh chưa rà) | — |
-| AC-F15-11 | Đạt | `backend/tests/test_team_scope_buttons.py::test_other_team_leader_cannot_accept` (chế độ đăng nhập; ở chế độ demo đội là do người gọi tự khai) (cập nhật 23/12, Claude, Minh chưa rà) | — |
+| AC-F15-11 | Đạt | `backend/tests/test_team_scope_buttons.py::test_other_team_leader_cannot_accept` (chế độ đăng nhập; ở chế độ demo đội là do người gọi tự khai) (cập nhật 23/12, Claude, Minh chưa rà); đội hỗ trợ khai mã đội chính: `backend/tests/test_team_scope_support.py::test_support_leader_cannot_press_as_the_lead_team` (30/12, Claude, Hiếu chưa rà) | — |
 | AC-F15-12 | Đạt | `backend/tests/test_contact_assigned_team.py::test_old_team_loses_contact`; `backend/tests/test_team_cards_api.py::test_revoked_card_is_only_a_notice` (cập nhật 23/12, Claude, Minh chưa rà) | — |
 | AC-F15-13 | Đạt | `backend/tests/test_center_flow.py::test_raw_phone_never_stored_outside_vault` (nhật ký không chứa số điện thoại) | — |
 | AC-F15-14 | Đạt | `backend/tests/policy/test_pol_009_no_eta_before_en_route.py::test_eta_before_en_route_blocked`; `backend/tests/policy/test_pol_009_no_eta_before_en_route.py::test_no_eta_promise_before_en_route`; `backend/tests/test_team_citizen_messages.py::test_on_the_way_only_after_accept` (cập nhật 23/12, Claude, Minh chưa rà) | — |
 | AC-F15-15 | Đạt | `backend/tests/test_team_citizen_messages.py::test_on_the_way_only_after_accept` (cập nhật 23/12, Claude, Minh chưa rà) | — |
 | AC-F15-16 | Đạt | `backend/tests/test_team_channel.py::test_channel_replies_use_same_rules` (bản mô phỏng); `backend/tests/test_team_channel_adapter.py::test_channel_replies_use_same_rules` (bộ nối Telegram trên máy chủ Bot API giả, chưa thử với Telegram thật) (24/12, Claude, Minh chưa rà) | — |
-| AC-F15-17 | Một phần | `backend/tests/test_team_channel.py::test_channel_down_flags_console` (24/12, Claude, Minh chưa rà): máy chủ báo cờ cho bàn trực | T026 (hiện cờ, Vai D) |
-| AC-F15-18 | Một phần | `backend/tests/test_card_household_check.py::test_team_marks_household_checked` (18/12/2026): máy chủ ghi dấu qua sổ hộ F38 | T029 (nút "Đã kiểm tra" trên thẻ, Vai D) |
-| AC-F15-19 | Đạt | `backend/tests/test_card_household_check.py::test_other_team_cannot_mark`; `backend/tests/test_card_household_check.py::test_revoked_card_cannot_mark` (18/12/2026) | — |
+| AC-F15-17 | Đạt | `backend/tests/test_team_channel.py::test_channel_down_flags_console` (24/12, Claude, Minh chưa rà): máy chủ báo cờ cho bàn trực. Giao diện `web/e2e/field-card.spec.ts` (30/12/2026). Dữ liệu tổng hợp, giả lập riêng phản hồi kênh lỗi. | — |
+| AC-F15-18 | Đạt | `backend/tests/test_card_household_check.py::test_team_marks_household_checked` (18/12/2026): máy chủ ghi dấu qua sổ hộ F38. Giao diện `web/e2e/field-card.spec.ts` (30/12/2026). Dữ liệu tổng hợp, giả lập riêng phản hồi kênh lỗi. | — |
+| AC-F15-19 | Đạt | `backend/tests/test_card_household_check.py::test_other_team_cannot_mark`; `backend/tests/test_card_household_check.py::test_revoked_card_cannot_mark` (18/12/2026); `backend/tests/test_team_scope_support.py::test_support_leader_cannot_use_the_lead_card_for_households` (30/12/2026) | — |
 | AC-F15-20 | Đạt | `backend/tests/test_place_note.py::test_the_team_reads_what_the_point_is_and_which_hamlet_was_named`, `::test_a_pin_from_the_desk_takes_the_note_off_the_card` (25/12, Claude, Minh chưa rà) | — |
 
 ### Đối chiếu chi tiết
@@ -350,6 +350,6 @@ Chỉ các dòng ghi "cập nhật 22/12", "23/12" được đối chiếu lại
 | Kiểm tra sự vụ có đúng đang giao cho đội được nêu | Đã có từ F26 T010 ở chế độ đăng nhập: đội lấy từ tài khoản. Ở chế độ demo đội là do người gọi tự khai |
 | Plus Code đọc được khi người dân gửi mã vào; thẻ có Plus Code sinh từ tọa độ (`backend/src/cuunan/geo/pluscode.py`, T004) | — |
 | Số điện thoại nằm ở kho riêng, mọi nơi chỉ thấy `contact_ref`; giao diện chỉ biết "có liên lạc hay không" | Máy chủ đã có `GET /api/cards/{card_id}/contact` (T018, 23/12/2026); còn nút "Xem số" trên trang hiện trường (T020) |
-| Trang "Hiện trường" trên giao diện web có nút Nhận, Đã tới, báo an toàn, không tiếp cận được; thẻ có khóa chống lặp (T002, T005); gửi được qua bot Telegram của đội (T025, tắt mặc định) | Bàn trực chưa hiện cờ "đội chưa nhận qua kênh nhắn tin" và nhãn "mô phỏng" (T026) |
+| Trang "Hiện trường" trên giao diện web có nút Nhận, Đã tới, báo an toàn, không tiếp cận được; thẻ có khóa chống lặp (T002, T005); gửi được qua bot Telegram của đội (T025, tắt mặc định) | — |
 
 **Phát hiện chéo cho F16 (Tiến).** Mẫu tin gửi người dân lúc giao đội đang hứa "dự kiến tới trong khoảng N phút" ngay khi đội được phân công, trước khi đội bấm Nhận. Hiến pháp nguyên tắc XII quy định tin gửi người dân "không hứa giờ đến khi đội chưa lên đường". F15 quy định thời điểm (FR-010); nội dung mẫu thuộc F16.

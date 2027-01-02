@@ -23,10 +23,12 @@ import subprocess
 from collections import defaultdict
 from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass
+from datetime import datetime
 from itertools import combinations
 from pathlib import Path
 from typing import Any
 
+from cuunan.domain.enums import ActorKind, Priority
 from cuunan.domain.models import ExtractedRequest, Incident
 from cuunan.ledger.audit import audit
 from cuunan.nlp.normalize import fold
@@ -34,7 +36,7 @@ from cuunan.replay.frozen import require_frozen
 from cuunan.replay.runner import Arrival
 from cuunan.replay.scenario import Scenario
 from cuunan.service.center import CommandCenter
-from cuunan.triage.scoring import LOW_CREDIBILITY
+from cuunan.triage.scoring import LOW_CREDIBILITY, triage
 
 # Trường trích xuất được chấm F1 (data-model F04 mục 5). Hai trường đầu là tập nhãn, còn lại là một giá trị.
 FIELDS = ("vulnerable", "hazards", "people_count", "water_trend", "reporter_is_victim", "ward_code")
@@ -341,6 +343,26 @@ def _judged(
     )
 
 
+def _score_u(center: CommandCenter, inc: Incident, now: datetime) -> float | None:
+    """Điểm U của sự vụ khi chính điểm đó quyết mức; ``None`` khi luật, sàn mức hay người đã quyết trước."""
+    if inc.triage is None or inc.triage.decided_by == ActorKind.HUMAN:
+        return None
+    s = center.settings
+    # θ2 thấp nhất cho P2, cao nhất cho P3: mức đổi theo θ2 nghĩa là không gì khác quyết trước
+    low, high = (
+        triage(
+            inc,
+            now,
+            abstain_below_confidence=s.abstain_below_extraction_confidence,
+            theta1=s.triage_theta1,
+            theta2=theta2,
+        )
+        for theta2 in (0.0, s.triage_theta1 - 0.001)
+    )
+    # U đúng bản ghi lúc hệ thống xếp mức. Chấm lại ở giờ cuối thì phần thời gian chờ đã kịch trần, U cao hơn khoảng 15 điểm
+    return inc.triage.urgency if (low.category, high.category) == (Priority.P2, Priority.P3) else None
+
+
 def message_rows(
     center: CommandCenter, scenario: Scenario, arrivals: Mapping[str, Arrival] | None = None
 ) -> list[dict[str, Any]]:
@@ -349,12 +371,16 @@ def message_rows(
     Đầu vào của script chỉ số F24 (``eval/metrics.py``), nơi cần từng tin để lấy mẫu lại theo sự vụ. ``level`` là mức
     lúc tin đến (thiếu ảnh chụp thì là mức cuối); ``system_cluster`` là mã tin đầu tiên của sự vụ do hệ thống gộp
     (mã sự vụ sinh ngẫu nhiên mỗi lượt nên không dùng); ``queue_rank`` là chỗ của sự vụ trong hàng đợi sau tin cuối;
-    ``commune`` là mã xã máy đọc từ chính tin đó, để đặt cạnh xã người làm tay chọn (``eval/human_baseline.py``).
+    ``commune`` là mã xã máy đọc từ chính tin đó, để đặt cạnh xã người làm tay chọn (``eval/human_baseline.py``);
+    ``score_u`` là điểm U của sự vụ sau tin cuối khi mức do điểm đó quyết, để áp ngưỡng conformal lên kết quả đã lưu mà
+    không phát lại (``eval/conformal_report.py``).
     """
     require_frozen(center.settings.data_dir, scenario)
     src_to_msg = {m.source_ref: m.msg_id for m in center.store.messages.values() if m.source_ref}
     ranks = {r["incident_id"]: i for i, r in enumerate(center.queue())}
     snaps = arrivals or {}
+    end = max(map(scenario.at, scenario.messages))
+    scores = {i.incident_id: _score_u(center, i, end) for i in center.store.incidents.values()}
     first_of: dict[str, str] = {}
     out: list[dict[str, Any]] = []
     for order, m in enumerate(scenario.messages):
@@ -386,6 +412,7 @@ def message_rows(
                 "system_cluster": first_of.setdefault(iid, m.msg_id) if iid else None,
                 "final_level": inc.triage.category.value if inc and inc.triage else None,
                 "queue_rank": ranks.get(iid) if iid else None,
+                "score_u": scores.get(iid) if iid else None,
             }
         )
     return out
@@ -441,21 +468,19 @@ def evaluate(
     )
     main = _priority_block(scored)
 
-    # --- mức ưu tiên theo SỰ VỤ: sự vụ vàng là P1 nếu có tin P1; hệ thống bắt được nếu sự vụ chứa tin
-    # đầu tiên của nó đang ở P1. Đo đúng câu hỏi vận hành "có bỏ sót hộ nguy hiểm tính mạng không".
-    gold_inc_p1: dict[str, bool] = defaultdict(bool)
-    first_row: dict[str, tuple] = {}
-    for r in rows:
-        gid = r[1].get("incident_id") or r[0]
-        gold_inc_p1[gid] |= r[1].get("urgency") == "P1"
-        first_row.setdefault(gid, r)
-    inc_tp = sum(1 for gid, is_p1 in gold_inc_p1.items() if is_p1 and _is_p1(first_row[gid][2]))
-    inc_missed = [gid for gid, is_p1 in gold_inc_p1.items() if is_p1 and not _is_p1(first_row[gid][2])]
+    # --- mức ưu tiên theo SỰ VỤ, như eval/PROTOCOL.md 3.1 và eval/metrics.py: sự vụ vàng P1 được bắt nếu tin P1 ĐẦU
+    # TIÊN của nó được xếp P1. Đo đúng câu hỏi vận hành "có bỏ sót hộ nguy hiểm tính mạng không".
+    order = {sid: i for i, sid in enumerate(scenario_ids)}
+    first_p1: dict[str, Judged] = {}
+    for j in sorted(scored, key=lambda j: order.get(j.msg_id, len(order))):
+        if j.gold.get("urgency") == "P1":
+            first_p1.setdefault(j.gold.get("incident_id") or j.msg_id, j)
+    inc_missed = [gid for gid, j in first_p1.items() if j.level != "P1"]
     sys_p1_incs: dict[str, set[str]] = defaultdict(set)
     for r in rows:
         if _is_p1(r[2]):
             sys_p1_incs[r[2].incident_id].add(r[1].get("incident_id") or r[0])
-    inc_fp = sum(1 for golds in sys_p1_incs.values() if not any(gold_inc_p1[g] for g in golds))
+    inc_fp = sum(1 for golds in sys_p1_incs.values() if golds.isdisjoint(first_p1))
 
     # --- vị trí (theo tin, dùng kết quả trích xuất của chính tin đó)
     with_gold_loc = [r for r in rows if r[1].get("admin_new")]
@@ -501,9 +526,7 @@ def evaluate(
         "p1_precision": main["p1_precision"],
         "p1_missed": main["p1_missed"],
         "p1_undertriage_rate": main["p1_undertriage_rate"],
-        "incident_p1_recall": round(inc_tp / sum(gold_inc_p1.values()), 3)
-        if any(gold_inc_p1.values())
-        else None,
+        "incident_p1_recall": round(1 - len(inc_missed) / len(first_p1), 3) if first_p1 else None,
         "incident_p1_precision": round((len(sys_p1_incs) - inc_fp) / len(sys_p1_incs), 3)
         if sys_p1_incs
         else None,

@@ -1,6 +1,56 @@
-# Hồ sơ nộp Vòng Loại HUIT SSIIC 2026, đề tài DT38
+# Hồ sơ nộp HUIT SSIIC 2026, đề tài DT38
 
-Tài liệu nội bộ: danh mục hồ sơ, nơi để từng tệp, trạng thái và việc còn phải làm trước khi nộp. Cập nhật 10/12/2026; dòng slide, liên kết mã nguồn và mục 3.2 cập nhật 11/12/2026. Tệp này không chứa họ tên, MSSV hay số điện thoại; bản đã điền tên chỉ lưu ngoài Git.
+Tài liệu nội bộ. Phần A là hồ sơ **Chung kết 08/01/2027**, soạn ngày 02/01/2027. Phần B là hồ sơ Vòng Loại 12/12/2026, giữ nguyên làm lịch sử. Tệp này không chứa họ tên, MSSV hay số điện thoại; bản đã điền tên chỉ lưu ngoài Git.
+
+# Phần A. Chung kết 08/01/2027
+
+## A1. Nộp gì
+
+Thể lệ Điều 4 khoản 4c đòi báo cáo ngắn, slide, rồi thuyết trình kèm demo và trả lời vấn đáp. Mỗi đội 10–15 phút, trong đó 7–10 phút trình bày và 3–5 phút hỏi đáp. Chưa có thông báo nào của BTC trong repo nói hạn và kênh nộp cho Chung kết; nhóm trưởng cần hỏi.
+
+| # | Hạng mục | Tệp | Trạng thái 02/01/2027 | Còn phải làm |
+|---|---|---|---|---|
+| 1 | Báo cáo Word và PDF | `bao-cao/BaoCao_ChungKet_DT38.docx` | Bản nháp đủ nội dung, số đo ở commit `92343919`. Chưa có thành viên nào đọc lại | Đọc lại; đo và chụp lại sau đóng băng (`bao-cao/README.md` mục 3); điền bìa |
+| 2 | Slide | `trinh-bay/SlideChungKet_DT38.pptx` | Bản nháp: 10 slide nói và 4 slide phụ lục để trả lời câu hỏi. Chưa có thành viên nào đọc lại | Đọc lại; cập nhật số và ảnh (A3); điền bìa (A2) |
+| 3 | Kịch bản nói | `trinh-bay/kich-ban-noi-chung-ket.md` | 9:20 [Mục tiêu], trong đó demo 4:00. Người nói từng slide mới là đề xuất, chưa ai bấm giờ | Chốt người nói, tập ba lượt có bấm giờ |
+| 4 | Liên kết mã nguồn | `{{LINK_REPO}}` | Nhánh mặc định `main` chưa có bản Chung kết | Gộp lên `main`, hoặc dùng liên kết `…/tree/<commit đóng băng>`; mở thử ở cửa sổ ẩn danh |
+| 5 | Video dự phòng | `demo-du-phong-08-01.webm` (ngoài Git) | Quay 30/12, giao diện trước bản ghép 31/12 | Quay lại sau đóng băng |
+| 6 | Runbook demo | `11-runbook-chung-ket.md` | Máy đã bấm hết đường chính và các đường ngắn; chưa người nào bấm tay | Tập trên đúng laptop demo, rút mạng thật |
+| 7 | Bộ hỏi đáp | `10-hoi-dap-van-dap.md` | Cập nhật 02/01/2027, đã có kết quả tập giữ riêng (câu 49) | Rà lại |
+| 8 | Khai báo sử dụng AI | `docs/KHAI-BAO-SU-DUNG-AI.md` | Cột người rà soát còn trống ở nhiều dòng | Đội điền trước khi gửi liên kết, ghi theo vai |
+
+Đường dẫn trong bảng, trừ dòng 8, tính từ `docs/HUIT-SSIIC-2026/`.
+
+## A2. Điền tên rồi dựng bản nộp
+
+Báo cáo và slide dùng chung một tệp `bao-cao/bia.local.json` (chép từ `bia.example.json`; `.gitignore` đã loại). Dựng bản nộp vào thư mục **ngoài repo**:
+
+```bash
+cd docs/HUIT-SSIIC-2026/bao-cao
+python build_report.py --config bia.local.json --out <ho-so-nop>/BaoCao_ChungKet_DT38_nop.docx --word --pdf <ho-so-nop>/BaoCao_ChungKet_DT38_nop.pdf
+cd ../trinh-bay
+python build_slides_chung_ket.py --config ../bao-cao/bia.local.json --out <ho-so-nop>/SlideChungKet_DT38_nop.pptx --script-out <ho-so-nop>/KichBanNoi_ChungKet.md --pdf <ho-so-nop>/SlideChungKet_DT38_nop.pdf
+```
+
+`NOI_THOI_GIAN` trong tệp JSON phải là tháng 01/2027 như ở `chung-ket.json`. Xong thì chạy lệnh tìm token ở mục 3.3 bên dưới, mở PDF xem từng trang, và chạy `git status`: không tệp nào chứa họ tên, MSSV được nằm trong repo.
+
+## A3. Sau khi đóng băng mã 05/01/2027
+
+1. Lấy số của đúng commit đóng băng: S1 bằng `cuunan-replay --provider none --json`, số ca kiểm thử từ lượt CI của commit đó.
+2. Kết quả tập giữ riêng đã điền ngày 02/01/2027 (slide 8, câu 49, mục 4.4.8 của báo cáo). Không đo lại; chỉ kiểm ba chỗ khớp `eval/results/2027-01-02-do-mot-lan.md`.
+3. Chụp lại ảnh. Báo cáo theo `bao-cao/README.md` mục 3. Slide: bật máy chủ Chung kết và web như runbook mục 2, rồi chạy trong `web/`:
+
+   ```bash
+   node ../docs/HUIT-SSIIC-2026/trinh-bay/chup-slide.mjs <thư mục ảnh>
+   cd ../docs/HUIT-SSIIC-2026/trinh-bay && python build_slides_chung_ket.py --anh <thư mục ảnh>
+   ```
+
+   Lệnh chụp **làm mới dữ liệu demo** của máy chủ. Slide 6 ghi số của báo cáo sau buổi diễn tập, slide 8 và 11 ghi số S1: đối chiếu lại với ảnh `bao-cao-buoi.png` vừa chụp và kết quả bước 1.
+4. Xem từng slide trong PowerPoint, trên đúng máy sẽ trình chiếu: phông Segoe UI có sẵn trên Windows, máy Mac sẽ thay phông khác.
+
+# Phần B. Vòng Loại 12/12/2026 (lịch sử)
+
+Danh mục hồ sơ, nơi để từng tệp, trạng thái và việc còn phải làm trước khi nộp. Cập nhật 10/12/2026; dòng slide, liên kết mã nguồn và mục 3.2 cập nhật 11/12/2026.
 
 Đường dẫn ghi từ gốc repo, trừ khi ghi "cạnh repo": khi đó là thư mục nằm cạnh thư mục repo trên máy của đội, không có trong Git.
 

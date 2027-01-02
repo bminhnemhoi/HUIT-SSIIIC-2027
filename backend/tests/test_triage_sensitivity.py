@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import sys
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta, timezone
+from pathlib import Path
 
 import pytest
 
@@ -26,6 +29,12 @@ from cuunan.triage.sensitivity import (
     perturb_weight,
     run_sensitivity,
 )
+
+ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from eval import weight_sensitivity  # noqa: E402
 
 VN_TZ = timezone(timedelta(hours=7))
 T0 = datetime(2025, 11, 19, 22, 0, tzinfo=VN_TZ)
@@ -145,3 +154,22 @@ def test_night_variant_uses_local_time():
     """17:00 UTC là nửa đêm ở Việt Nam, 03:00 UTC là 10 giờ sáng."""
     assert _is_night(datetime(2025, 11, 19, 17, 0, tzinfo=UTC))
     assert not _is_night(datetime(2025, 11, 19, 3, 0, tzinfo=UTC))
+
+
+def test_the_command_replays_a_development_scenario_and_fails_when_a_p1_is_lost(monkeypatch, capsys):
+    report = weight_sensitivity.measure("S3-lu-mien-trung-2025-10", limit=6)
+    assert report.total_incidents >= 4
+    assert len(report.rows) == 2 + 6 * len(PERTURBATION_DELTAS)
+    lost = replace(report, rows=(*report.rows[:-1], replace(report.rows[-1], p1_lost=1)))
+    for measured, code in ((report, 0), (lost, 1)):
+        monkeypatch.setattr(weight_sensitivity, "measure", lambda _, found=measured: found)
+        assert weight_sensitivity.main([]) == code
+    assert "| Mốc chuẩn |" in capsys.readouterr().out
+
+
+def test_the_command_refuses_a_held_out_scenario(monkeypatch):
+    monkeypatch.setattr(weight_sensitivity, "is_held_out", lambda *_: True)
+    monkeypatch.setattr(
+        weight_sensitivity, "measure", lambda *_: pytest.fail("không được phát tập giữ riêng")
+    )
+    assert weight_sensitivity.main([]) == 2

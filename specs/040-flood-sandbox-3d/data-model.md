@@ -110,7 +110,7 @@ active → ended(dong_dot)  khi chi_huy đóng đợt của F38
 
 | Trường | Kiểu | Ghi chú |
 |---|---|---|
-| `basis` | `Literal["vung_ngap", "mo_phong"]` | Mặc định `vung_ngap` để không đổi hành vi cũ |
+| `basis` | `Literal["vung_ngap", "mo_phong", "ngoai_anh"]` | Mặc định `vung_ngap` để không đổi hành vi cũ |
 | `simulated_stage_delta_cm` | `int \| None` | Bắt buộc khi `basis = mo_phong` |
 
 `reason_vi` của dòng mô phỏng bắt đầu bằng "Theo mô phỏng +X cm · " rồi tới các cờ như dòng thường.

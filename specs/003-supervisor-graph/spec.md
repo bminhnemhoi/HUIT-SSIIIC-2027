@@ -292,7 +292,7 @@ Các chuyển sau `ASSIGNED` thuộc F15. Phép kiểm I4 (cảnh báo P1 quá h
 | AC-F03-10 | Đạt | `backend/tests/test_restart_resume.py::test_apply_rerun_is_idempotent`; `backend/tests/test_restart_resume.py::test_running_the_apply_node_twice_changes_nothing` | — |
 | AC-F03-11 | Đạt | `backend/tests/test_dispatch_resume.py::test_concurrent_approvals_one_effective`; `backend/tests/test_dispatch_resume.py::test_second_decision_rejected_no_side_effect` | — |
 | AC-F03-12 | Đạt | `backend/tests/test_center_flow.py::test_full_rescue_flow` (cán bộ trực duyệt bị chặn, sự vụ vẫn `PROPOSED`); `backend/tests/test_api.py::test_actions_need_identity_and_role` | — |
-| AC-F03-13 | Một phần | `backend/tests/test_needs_review_api.py::test_filter_by_reason` (API); Cập nhật 25/12 (Claude, Minh chưa rà): lý do của từng tin đã hiện trên bàn trực: `web/e2e/needs-review.spec.ts` | T023, T026: ô lọc theo lý do trên bàn trực (Vai D) |
+| AC-F03-13 | Đạt | `backend/tests/test_needs_review_api.py::test_filter_by_reason` (API); Cập nhật 25/12 (Claude, Minh chưa rà): lý do của từng tin đã hiện trên bàn trực: `web/e2e/needs-review.spec.ts`; trên màn hình: ô lọc theo lý do: ca "danh sach, mo su vu va doc lai" `web/e2e/needs-review.spec.ts` (02/01/2027, Claude, Minh chưa rà) | — |
 | AC-F03-14 | Đạt | `backend/tests/test_needs_review_api.py::test_rerun_replaces_entry_and_logs_actor`; `backend/tests/test_needs_review.py::test_rerun_updates_the_incident_and_keeps_what_the_operator_set` | — |
 | AC-F03-15 | Đạt | `backend/tests/test_periodic_checks.py::test_periodic_tick_without_replay`; `backend/tests/test_restart_resume.py::test_periodic_tick_while_plan_waiting` | — |
 

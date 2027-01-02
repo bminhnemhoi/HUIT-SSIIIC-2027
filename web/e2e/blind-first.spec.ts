@@ -100,6 +100,7 @@ test.describe("Đánh giá độc lập (F13 GĐ1)", () => {
 
     // Chọn mức của mình (P2) — nhãn nút của T030: CHƯA RÕ chữ, dùng vai trò nút.
     await sheet.getByRole("button", { name: "P2" }).click();
+    await expect(page.getByText("Đã ghi mức P2 bạn chọn")).toBeVisible();
 
     // Đề xuất của máy (P1) hiện ra và chỗ bất đồng được tô nổi (AC-F13-19). Cách tô nổi của T030: CHƯA RÕ chữ,
     // tạm dùng vùng thông báo (role=status) trong phiếu.

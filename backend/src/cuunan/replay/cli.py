@@ -184,6 +184,7 @@ def main(argv: list[str] | None = None) -> int:
             "policy_version": POLICY_VERSION,
             "model_versions": sorted({e.model_version for e in center.ledger if e.model_version}),
             "requested_provider": args.provider,
+            "second_reader": settings.second_reader,
             "mode": settings.mode.value,
             "limit": args.limit,
             "files": _digests(s.data_dir, args.scenario),

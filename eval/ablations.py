@@ -122,7 +122,9 @@ def run_variant(
         runner = ReplayRunner(center)
         status = runner.run_sync(scenario, None)
         if status.errors:
-            raise RuntimeError(f"lượt phát lại có lỗi: {status.errors[:3]}")
+            # Chỉ mã tin và loại lỗi: câu ngoại lệ có thể chép chữ của tin
+            kinds = [": ".join(e.split(": ", 2)[:2]) for e in status.errors[:3]]
+            raise RuntimeError(f"lượt phát lại có {len(status.errors)} tin lỗi ({'; '.join(kinds)})")
         rows = message_rows(center, scenario, runner.arrivals)
         return Outcome(rows, _dispatch(center, rows))
 

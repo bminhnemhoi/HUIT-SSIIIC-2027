@@ -75,10 +75,23 @@ Danh tính bắt buộc; mọi vai trò xem được, chỉ `chi_huy` quyết đ
     "requested_at": "2025-11-19T21:40:00+07:00",
     "expires_at": "2025-11-19T23:40:00+07:00",
     "rules": [{"rule_id": "POL-006", "verdict": "HOI_NGUOI", "reason_vi": "Gửi báo cáo ra ngoài cần chỉ huy ký duyệt", "reason_code": "REPORT_RELEASE_NEEDS_COMMANDER"}],
-    "status": "CHO"
+    "status": "CHO",
+    "preview": null
   }
 ]
 ```
+
+`preview` (T063) là nội dung sẽ gửi nếu mục được duyệt, dựng bằng đúng mã lúc gửi:
+
+| `action` | Trường của `preview` | Ai đọc được |
+|---|---|---|
+| `GUI_TIN_DAN` | `kind`, `template_id`, `ticket_code`, `channel`, `pushed` (`false`: chỉ lưu ở hộp thư đi), `body_vi`, `sms` (bản không dấu khi tin đi hoặc có thể đi bằng SMS, không thì `null`) | Quyền `outbox.read` |
+| `GUI_DOI_TAC` | `kind`, `partner_name_vi`, `simulated`, `card_version`, `fields`, `hidden_fields` (đang che vì chưa đánh giá độc lập), `data_drift` (dữ liệu sự vụ đã khác thẻ) | Quyền `interop.send.propose` |
+
+`null` khi mục không còn `CHO`, người gọi không có quyền, không dựng được nội dung, hoặc loại việc không có bản xem trước
+(`XUAT_BAO_CAO`). Không bao giờ có số điện thoại hay khóa liên lạc. Bàn trực khóa nút duyệt của hai loại trên khi `preview` là
+`null`, còn trường đang che, hoặc dữ liệu đã đổi. Máy chủ tự từ chối trường hợp dữ liệu đã đổi, chưa tự từ chối trường hợp
+đang che.
 
 ### `POST /api/policy/pending/{action_id}/decision`
 

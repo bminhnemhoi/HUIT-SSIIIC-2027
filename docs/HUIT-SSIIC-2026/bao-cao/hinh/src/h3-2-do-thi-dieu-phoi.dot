@@ -4,7 +4,7 @@
 //     ngoài khóa kho, không ghi gì; phần sau chạy dưới khóa theo thứ tự nhận tin (CommandCenter.ingest).
 // (b) review: START → ask (gọi interrupt()) → apply → END; apply_review bác bỏ hoặc chốt mức.
 // (c) dispatch: START → propose → route: có lệnh → await_approval (interrupt()) → apply → END; không có lệnh → END.
-// Cả ba compile với checkpointer InMemorySaver (GĐ0); SQLite hoặc Postgres ở GĐ1 (ADR-0005).
+// Cả ba compile với checkpointer SQLite trên máy trực; bộ nhớ khi kiểm thử; Postgres cho thí điểm (ADR-0005).
 digraph G {
   graph [charset="UTF-8", fontname="Times New Roman,", bb="0,0,456,326", pad=0.06,
          splines=false, outputorder=edgesfirst, bgcolor="white",
@@ -50,7 +50,7 @@ digraph G {
   c_yes [pos="228.0,105.0!", label="có", fontsize="9.5", shape="plaintext", style="", margin="0", width="0", height="0"];
   c_no [pos="212.0,71.0!", label="không", fontsize="9.5", shape="plaintext", style="", margin="0", width="0", height="0"];
   c_note [pos="112.0,50.0!", label=<không lệnh nào: lưu<BR/>phương án <FONT FACE="Courier New"><B>KHONG_CO_LENH</B></FONT>>, fontsize="9.5", fontcolor="#555555", shape="plaintext", style="", margin="0", width="0", height="0"];
-  ckpt [pos="418.0,176.0!", label=<<B>Điểm khôi phục</B><BR/><FONT POINT-SIZE="9">(checkpointer)</FONT><BR/><BR/><FONT POINT-SIZE="9"><FONT FACE="Courier New"><B>InMemorySaver</B></FONT></FONT><BR/>GĐ0<BR/>↓<BR/>SQLite hoặc<BR/>Postgres<BR/>GĐ1>, shape="box", style="filled", fillcolor="#F2F2F2", color="#555555", width="1.05", height="1.75", fixedsize="true", fontsize="10"];
+  ckpt [pos="418.0,176.0!", label=<<B>Điểm khôi phục</B><BR/><FONT POINT-SIZE="9">(checkpointer)</FONT><BR/><BR/><FONT POINT-SIZE="9"><FONT FACE="Courier New"><B>SqliteSaver</B></FONT></FONT><BR/>máy trực<BR/>↓<BR/>Postgres<BR/>cho thí điểm>, shape="box", style="filled", fillcolor="#F2F2F2", color="#555555", width="1.05", height="1.75", fixedsize="true", fontsize="10"];
   wp_52 [pos="366.0,274.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
   wq_52 [pos="380.0,226.0!", shape=point, width=0.01, height=0.01, style=invis, label=""];
   wp_52 -> wq_52 [style="dotted", arrowhead="none", color="#555555", penwidth="1.1"];

@@ -31,9 +31,10 @@ PERSON = (
 )
 # Đứng sau các từ này thì danh xưng là chủ sở hữu hoặc nửa từ ghép, không phải người gặp nạn: "đồ đạc nhà chị",
 # "chuồng heo nhà anh", "hoa màu của bà con"
-NOT_SUBJECT = r"(?<!cua )(?<!con )(?<!nha )(?<!ba )(?<!chuong )(?<!dac )"
+# "\b" đứng trước cho nhanh: các điều kiện sau nó chỉ được thử ở đầu từ, không phải ở mọi ký tự
+NOT_SUBJECT = r"\b(?<!cua )(?<!con )(?<!nha )(?<!ba )(?<!chuong )(?<!dac )"
 PERSON_MODS = (
-    r"( (toi|em|tui|minh|noi|ngoai|nho|gai|trai|lon|be|ta|nha (toi|em|tui|minh|chung toi|chung em)))*"
+    r"( (toi|em|tui|minh|noi|ngoai|nho|gai|trai|lon|be|ta|nha (toi|em|tui|minh|chung toi|chung em))){0,4}"
 )
 
 # Danh xưng mà dạng gấp trùng từ khác ("đi", "cứ", "có", "mà", "cầu"): gõ có dấu thì đọc là "người"
@@ -48,7 +49,7 @@ _PEOPLE_ACCENTED = re.compile(
     r"người|ngừơi|ngưòi|ông|bà|bá|bố|mẹ|cháu|chaú|chị|bé|vợ|chồng|thằng|bê"
 )  # "bê" của "bê tông"
 _PEOPLE_PLAIN = re.compile(r"nguoi|ong|ba|anh|chi|em|chau|con|be|me|bo|cha|vo|chong|thang")
-_ACCENTED_WORD = re.compile(r"\w*[^\W\x00-\x7f]\w*")
+_ACCENTED_WORD = re.compile(r"(?<!\w)[0-9A-Za-z_]*[^\W\x00-\x7f]\w*")
 
 
 def only_real_people(orig: str) -> str:
@@ -311,7 +312,7 @@ _FELL_NEARBY = re.compile(
 _STRANDED = re.compile(
     rf"{WHO}( (?!({_THING}|noi|ke|bao)\b)\w+){{0,2}} (mac|ket|bam|om|du|niu|vin)( \w+){{0,2}} ((tru|chan|gam|mong|thanh|lan can) cau|ngon cay|cot dien"
     r"|giua (dong|song|lu|nuoc))\b"
-    rf"|{WHO}( \w+){{0,2}} (om|bam|niu|vin|du|ngoi)( \w+){{1,4}} troi\b"
+    rf"|{WHO}( \w+){{0,2}} (om|bam|niu|vin|du|ngoi)( \w+){{1,4}} (?<!qua )troi\b"
 )
 _ON_BOARD = re.compile(
     r"\b(\d+|may|hai|ba|bon|nam|con) (nguoi|dua|chau|em|anh|chi|me con|cha con|ong|ba)\b|\btren (do|ghe|xuong|thuyen|tau|ca ?no)\b"

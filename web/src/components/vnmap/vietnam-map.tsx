@@ -6,7 +6,8 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, use
 import { SimulatedLabel } from '@/components/atlas/simulated';
 import { t } from './dict';
 import { createMapController, type MapCallbacks, type MapController, type MapData } from './map-controller';
-import { photoOf } from './photos';
+import { photoOf, shotsOf } from './photos';
+import { BoundaryCredit, WeatherCredit } from './credits';
 import { createWeatherFx, dir8, provinceNow, rateTier, type RainCell, type WeatherInput } from './weather-fx';
 import { formatDegree, project } from './projection';
 import { levelName, pad2, unitName, zoneOrder } from './regions-view';
@@ -522,6 +523,9 @@ export function VietnamMap({
               <stop offset="0" />
               <stop offset="0.25" />
             </linearGradient>
+            <pattern id="pattern-no-data" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <path d="M0 0V7" className="no-data-stroke" />
+            </pattern>
             <linearGradient id="fade-hov" x1="0" y1="1" x2="0" y2="0">
               <stop offset="0" />
               <stop offset="0.33" />
@@ -537,7 +541,7 @@ export function VietnamMap({
                   return (
                     <path
                       key={p.code}
-                      className={p.code === sel ? 'prov is-sel' : 'prov'}
+                      className={`prov${p.code === sel ? ' is-sel' : ''}${s ? '' : ' pattern-no-data'}`}
                       d={p.d}
                       data-code={p.code}
                       data-lvl={s || undefined}
@@ -685,6 +689,7 @@ export function VietnamMap({
               {t.wxUpdated(wxTime, wxCached)}
               <span className={wxCached ? 'src-tag' : 'src-tag live'}>{wxCached ? 'cached' : 'live'}</span>
             </span>
+            <WeatherCredit />
           </div>
         )}
         <div className="legend">
@@ -698,9 +703,9 @@ export function VietnamMap({
           </svg>
           <span>{t.legend}</span>
           <ol aria-label={t.scale}>
-            {/* Cấp 0 không tô, chỉ viền mực như tỉnh trên bản đồ (B9: danh sách có ghi "cấp 0"). */}
+            {/* Gạch chéo như tỉnh trên bản đồ. Không có "cấp 0": vắng dữ liệu không phải là an toàn. */}
             <li className="lvl-0">
-              <b aria-hidden="true">0</b>
+              <b aria-hidden="true" />
               {levelName(0)}
             </li>
             {[1, 2, 3, 4, 5].map((n) => (
@@ -715,6 +720,7 @@ export function VietnamMap({
           </span>
           <span className="sat-credit">{t.relief}</span>
         </div>
+        <BoundaryCredit />
       </div>
 
       <aside ref={zonesRef} className={expanded ? 'zones expanded' : 'zones'} aria-labelledby="zones-label" onTouchStart={onSwipeStart} onTouchEnd={onZonesSwipeEnd}>
@@ -752,7 +758,7 @@ export function VietnamMap({
               <li key={code}>
                 <button type="button" className="chip" aria-current={code === sel} onClick={() => choose(code, true)}>
                   <i className="zdot" style={r.severity ? swatch(r.severity) : undefined} aria-hidden="true">
-                    {r.severity}
+                    {t.mark(r.severity)}
                   </i>
                   {r.name}
                   <span className="sr-only">, {t.level(r.severity).toLowerCase()}</span>
@@ -779,7 +785,7 @@ export function VietnamMap({
                     onBlur={() => ctl.current?.hover(null)}
                   >
                     <i className="zdot" style={r.severity ? swatch(r.severity) : undefined} aria-hidden="true">
-                      {r.severity}
+                      {t.mark(r.severity)}
                     </i>
                     <span className="zname">{r.name}</span>
                     <span className="lvl">{t.row(r.severity, r.incidents)}</span>
@@ -870,15 +876,16 @@ function ProvinceBody({
 }) {
   const lv = region.severity;
   const chip = lv ? { background: `var(--lvl-${lv})`, color: `var(--on-lvl-${lv})` } : { border: '1px solid var(--rule)' };
-  const photo = photoOf(region.code);
+  const photos = shotsOf(region.code);
+  const hasWeather = region.rain72mm != null || now != null || rivers.length > 0;
   return (
     <>
       <h2 id={titleId} className="panel-title">
         {region.name}
       </h2>
       <span className="lvl-chip">
-        <i style={chip}>{lv}</i>
-        {t.level(lv)}, {levelName(lv)}
+        <i style={chip}>{t.mark(lv)}</i>
+        {lv ? `${t.level(lv)}, ${levelName(lv)}` : t.noLevel}
       </span>
       {region.note && <p className="panel-note">{region.note}</p>}
       <dl className="panel-stats">
@@ -915,12 +922,25 @@ function ProvinceBody({
           ))}
         </ul>
       )}
-      {photo && (
+      {hasWeather && (
         <p className="panel-credit">
-          Ảnh: {photo.scene}, {photo.author},{' '}
-          <a href={photo.page} target="_blank" rel="noreferrer">
-            {photo.license}
-          </a>
+          Mưa, gió, sông: <WeatherCredit />
+        </p>
+      )}
+      {photos.length > 0 && (
+        <p className="panel-credit">
+          Ảnh:{' '}
+          {/* Mọi ảnh luân phiên, không chỉ ảnh đầu: ảnh nào hiện lên cũng phải có tên tác giả và nói rõ đã sửa gì. */}
+          {photos.map((photo, i) => (
+            <span key={photo.href}>
+              {i > 0 && '; '}
+              {photo.scene}, {photo.author},{' '}
+              <a href={photo.page} target="_blank" rel="noreferrer">
+                {photo.license}
+              </a>
+            </span>
+          ))}
+          . Đã {[...new Set(photos.map((photo) => photo.edit))].join('; ')}.
         </p>
       )}
     </>

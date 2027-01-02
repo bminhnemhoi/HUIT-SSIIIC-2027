@@ -7,6 +7,7 @@ import type { ExpressionSpecification, FilterSpecification, LayerSpecification }
 import type { HouseholdMapProps } from "@/lib/api/queries-households";
 import { MAP_MAX_ZOOM } from "@/lib/config";
 import { MAP_COLORS } from "./geo";
+import { hatchImage } from "./hatch";
 
 export const SILENCE_SOURCE = "silence";
 export const SILENCE_FILL_LAYER = "silence-fill";
@@ -63,6 +64,13 @@ export function splitHouseholds<T extends { properties: HouseholdMapProps }>(fea
   return { cluster, alone };
 }
 
+/** Dòng chú giải của tầng hộ. Hộ ngoài ảnh vệ tinh đếm riêng: chưa biết có ngập, không được gọi là "trong vùng ngập". */
+export function householdsNoteVi(features: readonly { properties: Pick<HouseholdMapProps, "outside_image"> }[]): string {
+  const outside = features.filter((f) => f.properties.outside_image).length;
+  const note = `${features.length - outside} hộ trong vùng ngập`;
+  return `${note}${outside ? `, ${outside} hộ ngoài ảnh vệ tinh chưa biết có ngập` : ""} · nguồn: sổ hộ của xã`;
+}
+
 /** Nguồn số nhà của vùng im lặng: bản demo là dữ liệu tổng hợp, không phải sổ nhà thật. */
 export function silenceSourceVi(source: unknown): string {
   return source === "that" ? "số nhà thật" : "dữ liệu tổng hợp";
@@ -70,7 +78,12 @@ export function silenceSourceVi(source: unknown): string {
 
 const SILENT: FilterSpecification = ["==", ["get", "is_silent"], true] as unknown as FilterSpecification;
 
-/** Ô im lặng nằm dưới điểm sự vụ: nền xám mờ, viền nét đứt xám; không đỏ, không cam. */
+export const SILENCE_HATCH_IMAGE = "silence-hatch";
+
+/** Mẫu gạch chéo "chưa có dữ liệu" của hệ thiết kế (F38 T037): im lặng là thiếu tin, không phải an toàn. */
+export const silenceHatch = () => hatchImage({ color: MAP_COLORS.none, size: 8, width: 1.4 });
+
+/** Ô im lặng nằm dưới điểm sự vụ: gạch chéo xám, viền nét đứt xám; không đỏ, không cam. */
 export function silenceLayers(): LayerSpecification[] {
   return [
     {
@@ -78,7 +91,7 @@ export function silenceLayers(): LayerSpecification[] {
       type: "fill",
       source: SILENCE_SOURCE,
       filter: SILENT,
-      paint: { "fill-color": MAP_COLORS.none, "fill-opacity": 0.14 },
+      paint: { "fill-pattern": SILENCE_HATCH_IMAGE, "fill-opacity": 0.75 },
     },
     {
       id: SILENCE_LINE_LAYER,
@@ -105,6 +118,11 @@ export const HOUSEHOLD_CLUSTER = {
 
 const STATE_ICON: ExpressionSpecification = ["concat", HH_ICON_PREFIX, ["get", "state"]] as unknown as ExpressionSpecification;
 
+/** Hộ đã rõ tình trạng. Hộ chưa rõ và mất liên lạc phải nổi hơn chúng (AC-F38-18), nên chúng nhỏ hơn, mờ hơn, vẽ dưới. */
+export const SETTLED_STATES = ["da_so_tan", "o_lai_an_toan", "da_kiem_tra"] as const satisfies readonly HouseholdMapState[];
+const bySettled = (settled: number, rest: number) =>
+  ["match", ["get", "state"], [...SETTLED_STATES], settled, rest] as unknown as ExpressionSpecification;
+
 /** Các lớp hộ, dưới điểm sự vụ: dấu nhóm, điểm thường, điểm đứng riêng. */
 export function householdLayers(): LayerSpecification[] {
   return [
@@ -124,13 +142,20 @@ export function householdLayers(): LayerSpecification[] {
       type: "symbol",
       source: HH_CLUSTER_SOURCE,
       filter: ["!", ["has", "point_count"]],
-      layout: { "icon-image": STATE_ICON, "icon-allow-overlap": true, "icon-ignore-placement": true },
+      layout: {
+        "icon-image": STATE_ICON,
+        "icon-size": bySettled(0.75, 1.15),
+        "symbol-sort-key": bySettled(0, 1),
+        "icon-allow-overlap": true,
+        "icon-ignore-placement": true,
+      },
+      paint: { "icon-opacity": bySettled(0.65, 1) },
     },
     {
       id: HH_ALONE_LAYER,
       type: "symbol",
       source: HH_ALONE_SOURCE,
-      layout: { "icon-image": STATE_ICON, "icon-allow-overlap": true, "icon-ignore-placement": true },
+      layout: { "icon-image": STATE_ICON, "icon-size": 1.15, "icon-allow-overlap": true, "icon-ignore-placement": true },
     },
   ];
 }

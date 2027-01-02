@@ -89,9 +89,27 @@ không tổng hợp, không đang phát lại kịch bản, và có bản đã d
 cho mỗi mục). Tệp mặc định là mẫu của đội, đúng tám mục hiện có ở `reports/sitrep.py:65-93`. Bảng đối chiếu mục với mẫu
 thật điền ở T023 khi xin được mẫu.
 
-| Mục của mẫu thật | Mục tương ứng của hệ thống | Ghi chú |
+**Cập nhật 31/12/2026 (Claude, Minh chưa rà).** Chưa có mẫu một xã đang dùng: tới 31/12 đội chưa liên hệ được người thực hành nào
+(`docs/gop-y/hieu-nguyen.md` mục 3). AC-F17-13 vì vậy giữ "Chưa". Trong lúc chờ, bảng dưới đối chiếu với **nội dung bắt buộc theo
+văn bản**: Thông tư 59/2026/TT-BNNMT ngày 27/11/2026 (<https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/11/59-bnnmt.signed.pdf>),
+điểm b và c khoản 2 Điều 8. Theo đó, UBND cấp xã giao Ban Chỉ huy Phòng thủ dân sự cấp xã hoặc cơ quan chuyên môn lập báo cáo
+nhanh hằng ngày, gửi Sở Nông nghiệp và Môi trường và Ban Chỉ huy Phòng thủ dân sự cấp tỉnh trước 16 giờ, bản đầu trong vòng 24 giờ.
+Thông tư có hiệu lực từ 11/01/2027 và bãi bỏ Thông tư liên tịch 43/2015/TTLT-BNNPTNT-BKHĐT. Thông tư nêu nội dung và biểu mẫu số
+liệu thiệt hại (Phụ lục I), không ấn định bố cục văn bản, nên bảng này **không thay** cho mẫu thật.
+
+| Nội dung bắt buộc (điểm b khoản 2 Điều 8) | Mục tương ứng của mẫu tám mục | Còn thiếu |
 |---|---|---|
-| (điền ở T023) | | |
+| Diễn biến, phạm vi ảnh hưởng của thiên tai | 1 Tiếp nhận; 8 Theo xã/phường | Lượng mưa, mực nước |
+| Số liệu thiệt hại | không có | Người chết, mất tích, bị thương (Biểu 01), tài sản và hạ tầng (Biểu 02), nông nghiệp (Biểu 03). Hệ thống không thống kê thiệt hại; ghi "chưa có" |
+| Công tác ứng phó, sơ tán, cứu hộ, cứu nạn, khắc phục hậu quả | 3 P1 chưa có đội; 7 Lực lượng; phần "đã an toàn" của mục 1 | Sơ tán, khắc phục hậu quả |
+| Nhu cầu cứu trợ, hỗ trợ | 4 Số người đang chờ cứu; 5 Nhóm dễ tổn thương; phần "đề nghị cấp trên" của mục 3 | Lương thực, nước, thuốc, phương tiện |
+| Thông tin cần thiết khác phục vụ chỉ đạo, điều hành | 2 Mức ưu tiên; 6 Thiếu vị trí | |
+
+`data/reference/sitrep_template.json` xếp các số đang có theo đúng năm nội dung này, phần hệ thống không có thì ghi "chưa có, cán bộ
+điền" (`backend/tests/test_sitrep_template.py::test_circular_59_template_keeps_the_five_required_parts`). Mặc định vẫn là mẫu tám
+mục; đổi bằng `CUUNAN_SITREP_TEMPLATE=../data/reference/sitrep_template.json` sau khi Vai A duyệt câu chữ.
+
+Khi có mẫu thật thì hỏi đúng ba điều: tên và thứ tự các mục, mục nào phải có dù số bằng 0, ai ký và gửi qua đường nào.
 
 **Lý do**: đổi mẫu không cần sửa mã; kiểm thử T022 so tệp mẫu với đầu ra.
 

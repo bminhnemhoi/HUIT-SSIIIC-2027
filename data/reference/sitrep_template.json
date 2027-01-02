@@ -1,0 +1,29 @@
+{
+  "template_id": "bao-cao-nhanh-tt59",
+  "version": "2026-12-31",
+  "source": "Năm nội dung của báo cáo nhanh hằng ngày theo điểm b khoản 2 Điều 8 Thông tư 59/2026/TT-BNNMT (27/11/2026, hiệu lực 11/01/2027). Đội tự soạn câu chữ, chưa đối chiếu với bản một xã đang dùng (research R6, T023). Chỉ dùng khi đặt CUUNAN_SITREP_TEMPLATE.",
+  "title": "BÁO CÁO NHANH HẰNG NGÀY VỀ THIÊN TAI — {area}",
+  "sections": [
+    {
+      "id": "dien_bien",
+      "text": "Diễn biến, phạm vi ảnh hưởng của thiên tai: {reports_total} tin báo, gộp thành {incidents_total} sự vụ, còn mở {incidents_open}. Xã/phường có sự vụ đang mở: {list:by_commune}. Lượng mưa, mực nước: chưa có, cán bộ điền."
+    },
+    {
+      "id": "thiet_hai",
+      "text": "Số liệu thiệt hại: chưa có. Hệ thống không thống kê người chết, mất tích, bị thương, nhà cửa, sản xuất; cán bộ điền và ghi rõ số nào là ước tính hoặc chưa xác minh."
+    },
+    {
+      "id": "ung_pho",
+      "text": "Công tác ứng phó, sơ tán, cứu hộ, cứu nạn, khắc phục hậu quả: {resolved} sự vụ đã an toàn; {teams_busy}/{teams_total} đội đang làm nhiệm vụ; P1 chưa có đội: {p1_unassigned} (chờ lâu nhất {oldest_p1_wait_min} phút). Sơ tán, khắc phục hậu quả: chưa có, cán bộ điền."
+    },
+    {
+      "id": "nhu_cau",
+      "text": "Nhu cầu cứu trợ, hỗ trợ: {people_waiting_known} người đang chờ cứu (theo tin báo, chưa xác minh); sự vụ có nhóm dễ tổn thương: {list:vulnerable}; {escalated} sự vụ đã đề nghị cấp trên hỗ trợ. Hàng cứu trợ: chưa có, cán bộ điền."
+    },
+    {
+      "id": "thong_tin_khac",
+      "text": "Thông tin khác phục vụ chỉ đạo, điều hành: sự vụ đang mở theo mức P1 {by_priority.P1}, P2 {by_priority.P2}, P3 {by_priority.P3}, chờ người duyệt {by_priority.CHO_NGUOI_DUYET}; {need_location} sự vụ thiếu vị trí, đang hỏi lại."
+    }
+  ],
+  "footer": "Số liệu tính trực tiếp từ hệ thống tại thời điểm báo cáo; bản nháp cần Chỉ huy ký duyệt trước khi gửi (POL-006)."
+}

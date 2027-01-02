@@ -105,6 +105,3 @@
     text: "Con ơi cứu bà với, nước vô tới giường rồi con. Thôn 3 Hòa Thịnh, gần nhà ông giáo. Có mình bà, con cháu đi làm xa hết. Leo lên chỗ cao không được, chân bà yếu."
     expect_priority: P1
     expect_vulnerable: [nguoi_gia]
-    known_defect:
-      owner: F07
-      note: "người gọi tự xưng \"bà\", nói \"chân bà yếu\" mà không nói tuổi thì bộ quy tắc chưa nhận ra người già"
