@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { MapSwitch } from "@/components/desk3d/map-switch";
+import { withDrives } from "@/components/desk3d/drive";
 import { approvedRoutes, type DeskRoute } from "@/components/desk3d/plan-lines";
 import { useDeskMap } from "@/components/desk3d/use-desk-map";
 import { DataState } from "@/components/design/data-state";
@@ -19,7 +20,7 @@ import { Input } from "@/components/ui/input";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { ESCALATION_ROLES, HANDOVER_ROLES } from "@/lib/api/gd1";
 import { useEscalateIncident } from "@/lib/api/gd1-queries";
-import { useDecidePlan, useFloodZones, useIncidents, usePlans, useProposeDispatch, useTeams } from "@/lib/api/queries";
+import { useDecidePlan, useFloodZones, useIncidents, usePlans, useProposeDispatch, useReplay, useTeams } from "@/lib/api/queries";
 import type { DispatchPlan, IncidentView, Priority, Team } from "@/lib/api/types";
 import { fmtDateTime, fmtTime } from "@/lib/format";
 import { roleHint, roleLabel, useIdentity } from "@/lib/identity";
@@ -96,6 +97,9 @@ export function DispatchView() {
   // F14 T022: đội chỉ huy đổi trước khi duyệt (plan_id → incident_id → team_id). Nằm ở đây vì bản đồ cũng phải vẽ theo.
   const [swaps, setSwaps] = useState<Record<string, Record<string, string>>>({});
   const [stamp, setStamp] = useState<number | null>(null);
+  // Mốc đội bắt đầu chạy mô phỏng, chỉ cho phương án duyệt ngay trên màn này. Mở lại trang thì đội đứng ở vị trí đã báo.
+  const [approvedAt, setApprovedAt] = useState<Record<string, number>>({});
+  const drill = useReplay().data?.scenario_id != null;
 
   const incById = useMemo(() => new Map((incidents.data ?? []).map((i) => [i.incident_id, i])), [incidents.data]);
   const teamById = useMemo(() => new Map((teams.data ?? []).map((t) => [t.team_id, t])), [teams.data]);
@@ -180,7 +184,8 @@ export function DispatchView() {
   const approvedPlan = useMemo(() => (on3d ? (history.find((p) => p.status === "DA_DUYET") ?? null) : null), [on3d, history]);
   const approvedBase = useMemo(() => approvedRoutes(approvedPlan, incById, teamById), [approvedPlan, incById, teamById]);
   const approvedMap = usePlanMapRoutes(approvedPlan, approvedBase) as DeskRoute[];
-  const routes3d = useMemo<DeskRoute[]>(() => [...approvedMap, ...mapRoutes], [approvedMap, mapRoutes]);
+  const startedAt = drill && approvedPlan ? approvedAt[approvedPlan.plan_id] : undefined;
+  const routes3d = useMemo<DeskRoute[]>(() => [...withDrives(approvedPlan, approvedMap, startedAt), ...mapRoutes], [approvedPlan, approvedMap, startedAt, mapRoutes]);
   const inset = useMemo(() => insetFor(narrow, Boolean(plan)), [narrow, plan]);
 
   const doPropose = () =>
@@ -233,7 +238,11 @@ export function DispatchView() {
       onFocus={setFocus}
       reloading={plans.isFetching}
       onReload={() => void plans.refetch()}
-      onApproved={(n) => n > 0 && setStamp(n)}
+      onApproved={(n) => {
+        if (n <= 0) return;
+        setStamp(n);
+        setApprovedAt((all) => ({ ...all, [plan.plan_id]: Date.now() }));
+      }}
     />
   ) : null;
   const historyCard = (

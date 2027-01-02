@@ -1,5 +1,6 @@
 import type { RouteKind } from "@/components/map/route-layers";
 import { LINE_TONE } from "@/components/province3d/palette";
+import { DRIVE_PACE } from "./drive";
 import { planLines, type DeskRoute } from "./plan-lines";
 
 const KIND_VI: Record<RouteKind, string> = { duong_bo: "Đường bộ, tránh vùng chặn", ca_no: "Ca nô, đường thẳng", uoc_luong: "Ước lượng chim bay" };
@@ -42,6 +43,7 @@ export function LineKey({ routes }: { routes: readonly DeskRoute[] }) {
           {label}
         </li>
       ))}
+      {routes.some((r) => r.drive) && <li className="border-t border-rule pt-1 font-medium">Đội chạy mô phỏng, nhanh gấp {DRIVE_PACE} lần dự kiến</li>}
     </ul>
   );
 }

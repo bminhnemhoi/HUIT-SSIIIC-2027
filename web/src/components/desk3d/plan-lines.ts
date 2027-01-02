@@ -4,7 +4,11 @@ import type { DispatchPlan, IncidentView, Team } from "@/lib/api/types";
 import { inBounds, type Bounds } from "./pins";
 
 /** Tuyến vẽ trên bản đồ 3D. `approved`: chỉ huy đã duyệt lệnh và đội đang giữ lệnh. */
-export type DeskRoute = MapRoute & { approved?: boolean };
+export type DeskRoute = MapRoute & {
+  approved?: boolean;
+  /** Chỉ trong Diễn tập: đội chạy mô phỏng dọc tuyến này từ lúc duyệt. */
+  drive?: { startedAt: number; ms: number };
+};
 export type PlanLine = { points: [number, number][]; color: string; stroke: "solid" | "long" | "short" };
 
 /**

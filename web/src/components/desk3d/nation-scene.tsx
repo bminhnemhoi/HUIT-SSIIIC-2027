@@ -21,7 +21,7 @@ import { attachTestHook } from "@/lib/test-hook";
 import { useMedia } from "@/lib/use-media";
 import { CLOSED_STATES } from "@/lib/vocab";
 import { LineKey } from "./line-key";
-import { ABS, FLY_MS, boxOf, fitRoutes, roomy, useCrossFlags, usePinDrop, usePins, useTeamMarks, type SceneProps } from "./marks";
+import { ABS, FLY_MS, boxOf, fitRoutes, roomy, useCrossFlags, usePinDrop, usePins, useSimTeams, useTeamMarks, type SceneProps } from "./marks";
 import { pinsOf } from "./pins";
 import { planLines, type DeskRoute, type PlanLine } from "./plan-lines";
 import { areaZoom } from "./scene-pick";
@@ -127,6 +127,7 @@ export const NationScene = memo(function NationScene(props: SceneProps) {
     stage?.map.getSource<GeoJSONSource>("bt-tuyen")?.setData(all(planLines(routes).map((l) => line(l.points, l.color, l.stroke))));
   }, [stage, routes]);
   useCrossFlags(stage, routes);
+  useSimTeams(stage, routes, teams, reduced);
   // Có phương án mới mà chưa chọn lệnh nào: thu khung cho thấy mọi tuyến một lần.
   const routeIds = routes.map((r) => `${r.id}/${r.team}`).join();
   useEffect(() => {

@@ -592,6 +592,10 @@ html[data-trinh-chieu] .canh-chieu { left: 0; }
 }
 .desk-team:hover, .desk-team:focus-visible { z-index: 3; }
 .desk-team:hover span, .desk-team:focus-visible span { opacity: 1; }
+/* Đội chạy mô phỏng: viền đứt và chữ luôn hiện, để không ai đọc thành vị trí thật. */
+.desk-sim { z-index: 2; display: grid; justify-items: center; gap: 4px; pointer-events: none; }
+.desk-sim i { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 5px; border: 2px dashed var(--ink); background: var(--panel); color: var(--ink); }
+.desk-sim b { padding: 0 8px; border-radius: 4px; background: var(--panel); color: var(--ink); font-size: 12px; font-weight: 600; line-height: 1.5; white-space: nowrap; }
 /* Tin vừa tới: dòng trượt vào một lần, không lặp. */
 .row-fresh { animation: row-fresh 420ms var(--ease-out); }
 @keyframes row-fresh { from { opacity: 0; transform: translateY(-10px); } }

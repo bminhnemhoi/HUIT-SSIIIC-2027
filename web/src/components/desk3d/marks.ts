@@ -6,6 +6,7 @@ import type { MapInset } from "@/components/map/incident-map";
 import type { IncidentView, Team, TeamMode } from "@/lib/api/types";
 import { PRIORITY_VI, TEAM_MODE_VI, TEAM_STATUS_VI } from "@/lib/vocab";
 import { groupPins, inBounds, notesThatFit, type Bounds, type Pin } from "./pins";
+import { pointAlong } from "./drive";
 import type { DeskRoute } from "./plan-lines";
 
 /** Bản đồ đã dựng xong, đủ để cắm dấu lên. */
@@ -161,6 +162,42 @@ export function useTeamMarks(stage: MarkStage | null, bounds: Bounds | undefined
       });
     return () => made.forEach((x) => x.remove());
   }, [stage, bounds, teams]);
+}
+
+/** Dấu đội chạy mô phỏng. Tách khỏi dấu đội ở `useTeamMarks`, vốn luôn đứng ở vị trí đội báo gần nhất. */
+export function useSimTeams(stage: MarkStage | null, shown: readonly DeskRoute[], teams: readonly Team[], reduced: boolean) {
+  useEffect(() => {
+    if (!stage) return;
+    const runs = shown.flatMap((r) => {
+      const team = r.drive && teams.find((t) => t.team_id === r.team);
+      if (!r.drive || !team) return [];
+      const el = document.createElement("div");
+      el.className = "desk-sim";
+      el.setAttribute("role", "img");
+      el.setAttribute("aria-label", `${team.name}, vị trí mô phỏng`);
+      el.innerHTML = `<i><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MODE_ICON[team.mode]}</svg></i><b>Mô phỏng</b>`;
+      const t = () => (Date.now() - r.drive!.startedAt) / r.drive!.ms;
+      const mark = new stage.Ctor({ element: el, anchor: "center" }).setLngLat(pointAlong(r, t())).addTo(stage.map);
+      return [{ r, t, mark }];
+    });
+    if (!runs.length) return;
+    // Giảm chuyển động: dời từng nấc hai giây thay vì trượt liên tục.
+    const wait = reduced ? 2000 : 0;
+    let raf = 0;
+    let last = 0;
+    const step = (now: number) => {
+      if (now - last >= wait) {
+        last = now;
+        runs.forEach((x) => x.mark.setLngLat(pointAlong(x.r, x.t())));
+      }
+      if (runs.some((x) => x.t() < 1 + wait / x.r.drive!.ms)) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => {
+      cancelAnimationFrame(raf);
+      runs.forEach((x) => x.mark.remove());
+    };
+  }, [stage, shown, teams, reduced]);
 }
 
 /** Dấu cảnh báo ở giữa tuyến thẳng cắt vùng ngập hoặc vùng chặn. */

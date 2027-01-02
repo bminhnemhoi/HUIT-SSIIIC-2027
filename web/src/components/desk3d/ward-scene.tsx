@@ -20,7 +20,7 @@ import { attachTestHook } from "@/lib/test-hook";
 import { useMedia } from "@/lib/use-media";
 import { CLOSED_STATES } from "@/lib/vocab";
 import { LineKey } from "./line-key";
-import { ABS, roomy, FLY_MS, boxOf, fitRoutes, useCrossFlags, usePinDrop, usePins, useTeamMarks, type SceneProps } from "./marks";
+import { ABS, roomy, FLY_MS, boxOf, fitRoutes, useCrossFlags, usePinDrop, usePins, useSimTeams, useTeamMarks, type SceneProps } from "./marks";
 import { inBounds, pinsOf, type Bounds } from "./pins";
 import { planLines, routesInside, type DeskRoute } from "./plan-lines";
 import { areaZoom } from "./scene-pick";
@@ -149,6 +149,7 @@ export const WardScene = memo(function WardScene(props: SceneProps) {
     layer.setPlanLines(planLines(shown).map((l) => ({ ...l, points: l.points.map(layer.toLocal) })));
   }, [stage, shown]);
   useCrossFlags(stage, shown);
+  useSimTeams(stage, shown, teams, reduced);
   // Có phương án mới mà chưa chọn lệnh nào: thu khung cho thấy mọi tuyến một lần.
   const routeIds = shown.map((r) => `${r.id}/${r.team}`).join();
   useEffect(() => {
