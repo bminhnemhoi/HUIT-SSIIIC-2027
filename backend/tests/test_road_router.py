@@ -14,9 +14,10 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+import shapely
 
 from cuunan.domain.enums import TeamMode
-from cuunan.geo.closures import crosses
+from cuunan.geo.closures import crosses, layer_from_flood_geojson
 from cuunan.geo.coords import haversine_m
 from cuunan.geo.road_router import OFF_ROAD_KMH, SPEED_KMH, UNPAVED_FACTOR, LocalRoadRouter
 from cuunan.geo.routing import (
@@ -25,6 +26,7 @@ from cuunan.geo.routing import (
     RouteNotFoundError,
     RouterTimeoutError,
 )
+from tests.conftest import T0
 from tests.test_flood_routing import _layer
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -344,6 +346,26 @@ def test_a_slow_search_times_out(folder, monkeypatch):
     monkeypatch.setattr("cuunan.geo.road_router._CHECK_EVERY", 1)
     with pytest.raises(RouterTimeoutError):
         LocalRoadRouter(folder, timeout_s=0.0).route(NODES["a"], NODES["c"], exclude=())
+
+
+def test_the_satellite_flood_layer_is_cut_piece_by_piece_within_the_time_limit():
+    """Lớp vệ tinh của S1 có hàng trăm mảnh. Cắt mỗi đoạn đường với cả lớp mất hơn một phút, nên mọi tuyến đều quá hạn và
+    phương án âm thầm về ước lượng. Cắt theo mảnh phải kịp hạn mặc định và cho đúng phần khô như cắt cả lớp."""
+    reference = ROOT / "data" / "reference"
+    fc = json.loads((reference / "flood_zones_emsr848.geojson").read_text(encoding="utf-8"))
+    rings = [p.rings[0] for p in layer_from_flood_geojson(fc, "s1", created_at=T0).polygons]
+    router = LocalRoadRouter(reference / "road_graph")
+    net = router._network((13.0019, 109.244), (12.985, 109.33))
+    started = time.thread_time()
+    closed = net.close(rings, router.clearance_m)
+    assert time.thread_time() - started < router.timeout_s * 2  # cách cũ: hơn 20 lần hạn
+
+    edges = sorted(closed.dry)[::150]
+    for e, whole in zip(edges, shapely.intersection(net.lines[edges], closed.zone), strict=True):
+        along = shapely.line_locate_point(net.lines[e], shapely.points(shapely.get_coordinates(whole)))
+        head, tail = closed.dry[e]
+        assert head == pytest.approx(along.min(), abs=1e-3)
+        assert tail == pytest.approx(net.length[e] - along.max(), abs=1e-3)
 
 
 def test_the_tool_merges_plain_bends_and_keeps_bridges_and_junctions():
