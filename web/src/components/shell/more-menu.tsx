@@ -14,6 +14,8 @@ const TASKS: { href: string; label: string; roles: Role[] }[] = [
   { href: "/diem-danh", label: "Điểm danh an toàn", roles: ["truc_xa", "chi_huy"] },
   { href: "/tinh", label: "Tổng quan theo xã", roles: ["truc_xa", "chi_huy", "quan_tri"] },
   { href: "/ban-113", label: "Bàn 113 (mô phỏng)", roles: ["truc_xa", "chi_huy"] },
+  // Bàn trực đã làm việc trên bản đồ 3D; màn riêng còn giữ cho các công cụ xem kỹ từng căn nhà
+  { href: "/toan-canh", label: "Toàn cảnh 3D Đông Hòa", roles: ["truc_xa", "chi_huy", "quan_tri"] },
   { href: "/phan-anh", label: "Phản ánh về dữ liệu cá nhân", roles: ["chi_huy", "quan_tri"] },
 ];
 
