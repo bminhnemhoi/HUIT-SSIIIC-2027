@@ -95,6 +95,8 @@ Kiểm tay: bấm "Dừng tự động hóa" ở một trình duyệt, bàn tr�
 có mức đề xuất; đăng nhập vai cán bộ trực bấm "Bật lại" bị chặn. Trả một sự vụ `ESCALATED` về hàng chờ xã bằng vai
 người chỉ huy; thử tách và gộp trên hai hộ tổng hợp.
 
+Thử với người thật (T054, SC-004, SC-005, SC-007): làm theo [huong-dan-thu-nguoi-that.md](./huong-dan-thu-nguoi-that.md).
+
 ## 6. Ghi kết quả
 
 Sau mỗi lần chạy, cập nhật mục "Hiện trạng" của spec (commit, trạng thái từng AC, tên kiểm thử) và chạy lại bước 0.
