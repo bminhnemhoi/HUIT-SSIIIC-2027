@@ -76,11 +76,11 @@ def call(
     base: str, path: str, body: dict[str, Any] | None = None, headers: dict[str, str] | None = None
 ) -> Any:
     data = None if body is None else json.dumps(body).encode("utf-8")
-    req = urllib.request.Request(  # noqa: S310 - địa chỉ máy chủ do người dẫn buổi nhập
+    req = urllib.request.Request(
         base + path, data=data, headers={"Content-Type": "application/json", **(headers or {})}
     )
     try:
-        with urllib.request.urlopen(req, timeout=20) as r:  # noqa: S310
+        with urllib.request.urlopen(req, timeout=20) as r:
             return json.loads(r.read())
     except urllib.error.HTTPError as e:
         raise SystemExit(
