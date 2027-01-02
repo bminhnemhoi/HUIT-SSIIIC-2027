@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { ChevronDownIcon, Loader2Icon, RouteIcon, TriangleAlertIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { MapSwitch } from "@/components/desk3d/map-switch";
 import { approvedRoutes, type DeskRoute } from "@/components/desk3d/plan-lines";
@@ -177,7 +177,6 @@ export function DispatchView() {
   // Duyệt xong phương án rời danh sách chờ. Bản đồ 3D vẫn giữ tuyến của phương án duyệt gần nhất khi đội còn đang đi.
   const deskMap = useDeskMap(narrow);
   const on3d = deskMap.mode === "3d";
-  const choose2d = useCallback(() => deskMap.choose("2d"), [deskMap]);
   const approvedPlan = useMemo(() => (on3d ? (history.find((p) => p.status === "DA_DUYET") ?? null) : null), [on3d, history]);
   const approvedBase = useMemo(() => approvedRoutes(approvedPlan, incById, teamById), [approvedPlan, incById, teamById]);
   const approvedMap = usePlanMapRoutes(approvedPlan, approvedBase) as DeskRoute[];
@@ -255,7 +254,6 @@ export function DispatchView() {
         inset={inset}
         refocus={0}
         onFail={deskMap.fail}
-        onOpen2d={choose2d}
         routes={routes3d}
       />
       <MapSwitch mode="3d" onChoose={deskMap.choose} left={inset.left} />

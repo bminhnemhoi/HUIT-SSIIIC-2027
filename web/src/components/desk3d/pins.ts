@@ -23,6 +23,28 @@ export function pinsOf(incidents: readonly IncidentView[], bounds: Bounds): Pin[
 }
 
 /**
+ * Những nhóm đủ chỗ ghi tên xã bên dưới. Xét ghim đang chọn trước, rồi theo thứ tự khẩn; tên đè lên dấu hoặc tên khác thì bỏ,
+ * vì một mớ chữ chồng nhau không đọc được. Kích thước ước theo cỡ chữ của `.desk-pin-note`.
+ */
+export function notesThatFit(groups: readonly { x: number; y: number; text: string | null; selected: boolean }[]): Set<number> {
+  type Box = [number, number, number, number];
+  const hit = (a: Box, b: Box) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+  const heads = groups.map(({ x, y }): Box => [x - 28, y - 18, x + 28, y + 18]);
+  const notes: Box[] = [];
+  const out = new Set<number>();
+  for (const i of groups.map((_, k) => k).sort((a, b) => Number(groups[b].selected) - Number(groups[a].selected))) {
+    const { x, y, text, selected } = groups[i];
+    if (!text) continue;
+    const half = text.length * 3.6 + 10;
+    const box: Box = [x - half, y + 20, x + half, y + 46];
+    if (!selected && (heads.some((h, k) => k !== i && hit(h, box)) || notes.some((n) => hit(n, box)))) continue;
+    notes.push(box);
+    out.add(i);
+  }
+  return out;
+}
+
+/**
  * Gộp các ghim cách nhau dưới `gap` điểm ảnh. Ghim đang chọn luôn đứng riêng để người trực không mất dấu nó. Nhóm mang
  * hình của mức cao nhất bên trong và đứng đúng chỗ của ghim đó, không đứng ở điểm trung bình nơi không có ai.
  */

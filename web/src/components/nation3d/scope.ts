@@ -91,6 +91,26 @@ export function blend(nation: Hazards, near: Hazards, box: BBox4): Hazards {
   };
 }
 
+/** Vùng ngập của trận lũ đang xử lý, đúng lớp mà Bàn trực 2D và phép tính điều động dùng. `coverage`: phần ảnh có chụp. */
+export type EventFlood = { features: readonly { geometry: unknown }[]; coverage?: unknown };
+/**
+ * Trong phần ảnh của trận lũ thì dùng vùng của trận lũ, ngoài đó giữ ảnh vệ tinh mới nhất. Thiếu hẳn ảnh vệ tinh vẫn phải
+ * thấy trận lũ, nên `h` được phép trống.
+ */
+export function withEvent(h: Hazards | undefined, event: EventFlood | undefined): Hazards | undefined {
+  if (!event?.features.length) return h;
+  const seen = (event.coverage as { coordinates?: Poly } | undefined)?.coordinates?.[0];
+  const ours = event.features.flatMap(({ geometry }) => {
+    const g = geometry as GeoJSON.Geometry;
+    const coordinates = g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : [];
+    return coordinates.length ? [{ type: "Feature", properties: {}, geometry: { type: "MultiPolygon", coordinates } } as unknown as FloodFeature] : [];
+  });
+  const old = h && layerOf(h, "flood");
+  const rest = old?.data ? keepFlood(old.data.features, (p) => !seen || !within(p, seen)) : [];
+  const flood = { ...old, kind: "flood", data: { type: "FeatureCollection", features: [...rest, ...ours] } } as unknown as Hazards["layers"][number];
+  return { ...h, layers: [...(h?.layers.filter((l) => l.kind !== "flood") ?? []), flood] } as Hazards;
+}
+
 /**
  * Bản thô xếp theo ô 160 m, lại gần thành mép vuông mà nước thật không có. Vạt góc ô, chia nhỏ cạnh rồi đẩy nhẹ theo một trường trơn.
  * Mép mới lệch mép cũ dưới nửa ô, tức nằm trong sai số của ảnh. Chỉ để vẽ; diện tích vẫn là số của nguồn.

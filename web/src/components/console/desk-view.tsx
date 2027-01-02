@@ -165,7 +165,6 @@ export function DeskView() {
   const sandboxControl = useMemo(() => ({ open: openSandbox }), [openSandbox]);
   // Vẽ vùng chặn đường và sa bàn là công cụ của bản đồ 2D: mở chúng thì tạm về 2D, xong thì trở lại 3D.
   const on3d = deskMap.mode === "3d" && !drawing && !sandboxReq && !sandboxOn;
-  const choose2d = useCallback(() => deskMap.choose("2d"), [deskMap]);
   const [refocus, setRefocus] = useState(0);
   /** Các khối đang ẩn: người trực bấm "Mở rộng", hoặc sa bàn 3D đang mở. */
   const hidden = full || sandboxOn;
@@ -442,7 +441,6 @@ export function DeskView() {
             inset={inset}
             refocus={refocus}
             onFail={deskMap.fail}
-            onOpen2d={choose2d}
           />
         ) : deskMap.mode === null ? null : (
         <IncidentMap

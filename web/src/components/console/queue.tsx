@@ -13,7 +13,7 @@ import { verificationMark } from "@/lib/callback";
 import { fmtDurationLong, minutesBetween } from "@/lib/format";
 import { queueFlag } from "@/lib/queue-flag";
 import { withPinned } from "@/lib/queue-range";
-import { CLOSED_STATES, HAZARD_VI, PRIORITY_VI, STATE_GROUPS, STATE_VI, VULNERABLE_VI } from "@/lib/vocab";
+import { CLOSED_STATES, HAZARD_VI, STATE_GROUPS, STATE_VI, VULNERABLE_VI } from "@/lib/vocab";
 import { CommuneFilter } from "./commune-filter";
 import { LevelTile, PriorityGlyph, SourceLabels } from "./marks";
 import { VerificationText } from "./verification-mark";
