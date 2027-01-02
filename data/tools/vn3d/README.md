@@ -10,6 +10,7 @@ python fetch_dem.py                 # GLO-30
 python communes.py                  # tỉnh, xã (tự tải)
 python water.py stage               # phải trước houses.py stage (cần bờ biển)
 python roads.py stage
+python roads.py nuoc       # bỏ tuyến phà vẽ như đường, dựng cầu chỗ đường qua sông; chạy lại stage thì phải chạy lại bước này
 python houses.py stage              # khoảng 1 phút mỗi tệp; đưa số tệp để chia hai luồng: houses.py stage 369 371
 python houses.py tiles              # các lệnh dưới nhận thêm [vùng] [thư mục ra], ví dụ: 66 .../out/dak-lak
 python roads.py tiles
@@ -51,7 +52,7 @@ Thêm mã ô z9 (quadkey) sau `stage` hoặc `tiles` để làm một vùng; khi
 
 ## Điểm cứu hộ, ảnh thật, kiểm 1:1
 
-Cần có `src/stage` và `houses-2.pmtiles`, `roads.pmtiles` từ các bước trên.
+Cần có `src/stage` và `houses-2.pmtiles`, `roads-2.pmtiles` từ các bước trên.
 
 ```bash
 python diem.py tai                  # Overture Places, OSM (Geofabrik; Hoàng Sa và Trường Sa qua Overpass); có rồi thì bỏ qua

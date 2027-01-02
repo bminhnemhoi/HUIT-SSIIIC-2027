@@ -39,7 +39,7 @@ export function nationStyle(communes: Commune[], provinces: Province[], base: st
       dem,
       "dem-bong": dem,
       xa: { type: "vector", url: pm("communes-2") },
-      duong: { type: "vector", url: pm("roads") },
+      duong: { type: "vector", url: pm("roads-2") },
       nuoc: { type: "vector", url: pm("water") },
       "ten-tinh": { type: "geojson", data: points(provinces.map((p) => ({ name: shortName(p.name), at: p.at, rank: -p.houses }))) },
       "ten-danh-thang": { type: "geojson", data: points(landmarks.map((l) => ({ name: l.ten, at: [l.lon, l.lat], rank: 0 }))) },

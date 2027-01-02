@@ -202,7 +202,7 @@ export function NationView() {
         ml.addProtocol("pmtiles", protocol.tile);
         const lite = drawsOnCpu();
         const open = (f: string) => new pm.PMTiles(steady(new pm.FetchSource(`${base}${VN_DATA}/${f}.pmtiles`)));
-        const [water, roads, surface] = ["water", "roads", "be-mat"].map((f) => shareTiles(open(f)));
+        const [water, roads, surface] = ["water", "roads-2", "be-mat"].map((f) => shareTiles(open(f)));
         protocol.add(water);
         protocol.add(roads);
         const seaTiles = createSeaTiles(open("bien"), water, roads);

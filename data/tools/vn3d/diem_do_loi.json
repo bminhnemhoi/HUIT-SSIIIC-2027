@@ -44,7 +44,11 @@
     ["nha-trang-pho", "Nha Trang, phố biển", "C", 109.1945, 12.2380, 330],
     ["da-nang-pho", "Đà Nẵng, Mỹ Khê", "C", 108.2440, 16.0600, 270],
     ["quy-nhon-pho", "Quy Nhơn, phố biển", "C", 109.2220, 13.7680, 300],
-    ["hue", "Huế, trung tâm", "C", 107.5850, 16.4640, 0]
+    ["hue", "Huế, trung tâm", "C", 107.5850, 16.4640, 0],
+    ["pha-cat-lai", "Phà Cát Lái", "B", 106.7905, 10.7545, 0],
+    ["ven-bien-ha-long", "Đường ven biển Hạ Long", "B", 107.1980, 20.9587, 0],
+    ["cau-ba-son", "Cầu Ba Son, hầm Thủ Thiêm", "B", 106.7085, 10.7800, 0],
+    ["dam-nha-phu", "Đầm Nha Phu", "B", 109.2255, 12.3967, 0]
   ],
   "muc": {
     "xa": { "zoom": 11, "pitch": 45 },

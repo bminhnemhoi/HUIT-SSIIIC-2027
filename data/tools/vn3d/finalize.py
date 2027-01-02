@@ -102,7 +102,7 @@ def main():
     overture = {"name": f"Overture Maps {RELEASE}", "url": "https://docs.overturemaps.org/attribution/", "retrieved": "2026-12-22"}
     src = {
         "houses-2.pmtiles": {**overture, "license": "ODbL-1.0 (chủ đề buildings)"},
-        "roads.pmtiles": {**overture, "license": "ODbL-1.0 (chủ đề transportation)"},
+        "roads-2.pmtiles": {**overture, "license": "ODbL-1.0 (chủ đề transportation)"},
         "water.pmtiles": {**overture, "license": "ODbL-1.0 (chủ đề base)"},
         "terrain.pmtiles": {"name": "Copernicus DEM GLO-30", "url": "https://registry.opendata.aws/copernicus-dem/", "retrieved": "2026-12-22",
                             "license": "Licence for the use of Copernicus WorldDEM-30 (bắt buộc giữ câu ghi nguồn trong siêu dữ liệu tệp)"},

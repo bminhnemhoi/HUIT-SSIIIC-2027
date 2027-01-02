@@ -204,7 +204,7 @@ def run(name, *a):
 
 
 if __name__ == "__main__":
-    jobs = [("houses",), ("raw_source",), ("terrain",), ("vector", "water"), ("vector", "roads"), ("vector", "communes"), ("communes_json",)]
+    jobs = [("houses",), ("raw_source",), ("terrain",), ("vector", "water"), ("vector", "roads-2"), ("vector", "communes"), ("communes_json",)]
     if region in ("ca-nuoc", "66"):
         jobs.append(("dong_hoa",))
     wrong = []
