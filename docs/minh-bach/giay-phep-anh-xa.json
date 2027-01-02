@@ -1,0 +1,1093 @@
+{
+  "_huong_dan": "Vai A điền vai_duyet và ngay_duyet (dd/mm/yyyy) sau khi tự đọc tệp giấy phép trong gói; dòng thiếu một trong hai bị bỏ qua và lệnh check báo THIẾU DUYỆT. Gói chỉ có trên nền tảng khác (uvloop, httpx2-jsfetch, @img/sharp-*, @next/swc-*) chưa cài trên máy soạn nên chưa có đề xuất.",
+  "anh_xa": [
+    {
+      "chuoi": "MIT License",
+      "ghi_chu": "Claude đề xuất 16/12/2026: nhãn phân loại PyPI chỉ có một văn bản MIT",
+      "ngay_duyet": "23/12/2026",
+      "spdx": "MIT",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "chuoi": "Mozilla Public License 2.0 (MPL 2.0)",
+      "ghi_chu": "Claude đề xuất 16/12/2026: nhãn ghi rõ phiên bản 2.0",
+      "ngay_duyet": "23/12/2026",
+      "spdx": "MPL-2.0",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 16/12/2026: trường License ghi Apache-2.0; gói kèm LICENSE-MIT và mã vendored _vendor/httpx_aiohttp (Vai A đọc cả hai tệp)",
+      "goi": "anthropic",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "2.18.0",
+      "spdx": "Apache-2.0",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 16/12/2026: trường License ghi MIT; tệp dist-info/licenses/LICENSE",
+      "goi": "charset-normalizer",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "3.5.3",
+      "spdx": "MIT",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 16/12/2026: nhãn 'BSD License'; tệp LICENSE.txt có ba điều khoản (có điều khoản 'Neither the name')",
+      "goi": "colorama",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "0.4.6",
+      "spdx": "BSD-3-Clause",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 16/12/2026: trường License ghi Apache License, Version 2.0",
+      "goi": "distro",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "1.9.0",
+      "spdx": "Apache-2.0",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 16/12/2026: trường License ghi MIT",
+      "goi": "geographiclib",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "2.1",
+      "spdx": "MIT",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 16/12/2026: trường License ghi BSD 3-Clause License; tệp LICENSE có điều khoản 3",
+      "goi": "pg8000",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "1.31.8",
+      "spdx": "BSD-3-Clause",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 16/12/2026: trường License ghi BSD-3-Clause; tệp LICENSE có điều khoản 'Neither the name'",
+      "goi": "python-dotenv",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "1.2.4",
+      "spdx": "BSD-3-Clause",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 16/12/2026: trường License ghi Apache-2.0; có tệp NOTICE",
+      "goi": "requests",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "2.34.2",
+      "spdx": "Apache-2.0",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 16/12/2026: trường License ghi Apache 2.0",
+      "goi": "requests-toolbelt",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "1.0.0",
+      "spdx": "Apache-2.0",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 16/12/2026: trường License ghi MIT OR Apache-2.0; kèm hai tệp LICENSE.MIT, LICENSE.APACHE2",
+      "goi": "sniffio",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "1.3.1",
+      "spdx": "MIT OR Apache-2.0",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 16/12/2026: trường License ghi 'MIT License, Apache License, Version 2.0'; gói không kèm tệp giấy phép, Vai A kiểm kho mã nguồn",
+      "goi": "sqlite-vec",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "0.1.9",
+      "spdx": "MIT OR Apache-2.0",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 16/12/2026: trường License ghi MPL-2.0 AND MIT; tệp LICENCE",
+      "goi": "tqdm",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "4.70.1",
+      "spdx": "MPL-2.0 AND MIT",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 16/12/2026: trường License ghi Apache-2.0",
+      "goi": "tzdata",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "2026.6",
+      "spdx": "Apache-2.0",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 16/12/2026: nhãn 'GNU General Public License v2 or later (GPLv2+)'; GPL bị cấm trong sản phẩm (ADR-0007), xem PR #120",
+      "goi": "unidecode",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "1.4.0",
+      "spdx": "GPL-2.0-or-later",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 16/12/2026: trường License ghi BSD-2-Clause; tệp LICENSE không có điều khoản 3",
+      "goi": "xxhash",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "4.1.0",
+      "spdx": "BSD-2-Clause",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 1.11.3 trên registry npm ghi MIT; chỉ có trên None, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@emnapi/runtime",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "1.11.3",
+      "spdx": "MIT",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 0.35.6 trên registry npm ghi Apache-2.0; chỉ có trên cpu: arm64; os: darwin, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@img/sharp-darwin-arm64",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "0.35.6",
+      "spdx": "Apache-2.0",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 0.35.6 trên registry npm ghi Apache-2.0; chỉ có trên cpu: x64; os: darwin, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@img/sharp-darwin-x64",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "0.35.6",
+      "spdx": "Apache-2.0",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 0.35.6 trên registry npm ghi Apache-2.0; chỉ có trên os: freebsd, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@img/sharp-freebsd-wasm32",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "0.35.6",
+      "spdx": "Apache-2.0",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 1.3.5 trên registry npm ghi LGPL-3.0-or-later; chỉ có trên cpu: arm64; os: darwin, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@img/sharp-libvips-darwin-arm64",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "1.3.5",
+      "spdx": "LGPL-3.0-or-later",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 1.3.5 trên registry npm ghi LGPL-3.0-or-later; chỉ có trên cpu: x64; os: darwin, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@img/sharp-libvips-darwin-x64",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "1.3.5",
+      "spdx": "LGPL-3.0-or-later",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 1.3.5 trên registry npm ghi LGPL-3.0-or-later; chỉ có trên cpu: arm; os: linux; libc: glibc, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@img/sharp-libvips-linux-arm",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "1.3.5",
+      "spdx": "LGPL-3.0-or-later",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 1.3.5 trên registry npm ghi LGPL-3.0-or-later; chỉ có trên cpu: arm64; os: linux; libc: glibc, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@img/sharp-libvips-linux-arm64",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "1.3.5",
+      "spdx": "LGPL-3.0-or-later",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 1.3.5 trên registry npm ghi LGPL-3.0-or-later; chỉ có trên cpu: ppc64; os: linux; libc: glibc, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@img/sharp-libvips-linux-ppc64",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "1.3.5",
+      "spdx": "LGPL-3.0-or-later",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 1.3.5 trên registry npm ghi LGPL-3.0-or-later; chỉ có trên cpu: riscv64; os: linux; libc: glibc, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@img/sharp-libvips-linux-riscv64",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "1.3.5",
+      "spdx": "LGPL-3.0-or-later",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 1.3.5 trên registry npm ghi LGPL-3.0-or-later; chỉ có trên cpu: s390x; os: linux; libc: glibc, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@img/sharp-libvips-linux-s390x",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "1.3.5",
+      "spdx": "LGPL-3.0-or-later",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 1.3.5 trên registry npm ghi LGPL-3.0-or-later; chỉ có trên cpu: x64; os: linux; libc: glibc, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@img/sharp-libvips-linux-x64",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "1.3.5",
+      "spdx": "LGPL-3.0-or-later",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 1.3.5 trên registry npm ghi LGPL-3.0-or-later; chỉ có trên cpu: arm64; os: linux; libc: musl, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@img/sharp-libvips-linuxmusl-arm64",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "1.3.5",
+      "spdx": "LGPL-3.0-or-later",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 1.3.5 trên registry npm ghi LGPL-3.0-or-later; chỉ có trên cpu: x64; os: linux; libc: musl, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@img/sharp-libvips-linuxmusl-x64",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "1.3.5",
+      "spdx": "LGPL-3.0-or-later",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 0.35.6 trên registry npm ghi Apache-2.0; chỉ có trên cpu: arm; os: linux; libc: glibc, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@img/sharp-linux-arm",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "0.35.6",
+      "spdx": "Apache-2.0",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 0.35.6 trên registry npm ghi Apache-2.0; chỉ có trên cpu: arm64; os: linux; libc: glibc, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@img/sharp-linux-arm64",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "0.35.6",
+      "spdx": "Apache-2.0",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 0.35.6 trên registry npm ghi Apache-2.0; chỉ có trên cpu: ppc64; os: linux; libc: glibc, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@img/sharp-linux-ppc64",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "0.35.6",
+      "spdx": "Apache-2.0",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 0.35.6 trên registry npm ghi Apache-2.0; chỉ có trên cpu: riscv64; os: linux; libc: glibc, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@img/sharp-linux-riscv64",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "0.35.6",
+      "spdx": "Apache-2.0",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 0.35.6 trên registry npm ghi Apache-2.0; chỉ có trên cpu: s390x; os: linux; libc: glibc, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@img/sharp-linux-s390x",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "0.35.6",
+      "spdx": "Apache-2.0",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 0.35.6 trên registry npm ghi Apache-2.0; chỉ có trên cpu: x64; os: linux; libc: glibc, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@img/sharp-linux-x64",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "0.35.6",
+      "spdx": "Apache-2.0",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 0.35.6 trên registry npm ghi Apache-2.0; chỉ có trên cpu: arm64; os: linux; libc: musl, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@img/sharp-linuxmusl-arm64",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "0.35.6",
+      "spdx": "Apache-2.0",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 0.35.6 trên registry npm ghi Apache-2.0; chỉ có trên cpu: x64; os: linux; libc: musl, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@img/sharp-linuxmusl-x64",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "0.35.6",
+      "spdx": "Apache-2.0",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 0.35.6 trên registry npm ghi Apache-2.0 AND LGPL-3.0-or-later AND MIT; chỉ có trên None, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@img/sharp-wasm32",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "0.35.6",
+      "spdx": "Apache-2.0 AND LGPL-3.0-or-later AND MIT",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 0.35.6 trên registry npm ghi Apache-2.0; chỉ có trên cpu: wasm32, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@img/sharp-webcontainers-wasm32",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "0.35.6",
+      "spdx": "Apache-2.0",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 0.35.6 trên registry npm ghi Apache-2.0 AND LGPL-3.0-or-later; chỉ có trên cpu: arm64; os: win32, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@img/sharp-win32-arm64",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "0.35.6",
+      "spdx": "Apache-2.0 AND LGPL-3.0-or-later",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 0.35.6 trên registry npm ghi Apache-2.0 AND LGPL-3.0-or-later; chỉ có trên cpu: ia32; os: win32, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@img/sharp-win32-ia32",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "0.35.6",
+      "spdx": "Apache-2.0 AND LGPL-3.0-or-later",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): package.json của gói đã cài ghi Apache-2.0 AND LGPL-3.0-or-later; gói kèm LICENSE; chỉ có trên cpu: x64; os: win32, bảng chỉ lấy từ ánh xạ",
+      "goi": "@img/sharp-win32-x64",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "0.35.6",
+      "spdx": "Apache-2.0 AND LGPL-3.0-or-later",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 0.0.5 trên registry npm ghi MIT; chỉ có trên cpu: arm64; os: darwin, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@next/safe-image-optimization-darwin-arm64",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "0.0.5",
+      "spdx": "MIT",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 0.0.5 trên registry npm ghi MIT; chỉ có trên cpu: x64; os: darwin, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@next/safe-image-optimization-darwin-x64",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "0.0.5",
+      "spdx": "MIT",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 0.0.5 trên registry npm ghi MIT; chỉ có trên os: freebsd, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@next/safe-image-optimization-freebsd-wasm",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "0.0.5",
+      "spdx": "MIT",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 0.0.5 trên registry npm ghi MIT; chỉ có trên cpu: arm64; os: linux; libc: glibc, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@next/safe-image-optimization-linux-arm64-gnu",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "0.0.5",
+      "spdx": "MIT",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 0.0.5 trên registry npm ghi MIT; chỉ có trên cpu: arm64; os: linux; libc: musl, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@next/safe-image-optimization-linux-arm64-musl",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "0.0.5",
+      "spdx": "MIT",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 0.0.5 trên registry npm ghi MIT; chỉ có trên cpu: riscv64; os: linux; libc: glibc, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@next/safe-image-optimization-linux-riscv64-gnu",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "0.0.5",
+      "spdx": "MIT",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 0.0.5 trên registry npm ghi MIT; chỉ có trên cpu: x64; os: linux; libc: glibc, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@next/safe-image-optimization-linux-x64-gnu",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "0.0.5",
+      "spdx": "MIT",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 0.0.5 trên registry npm ghi MIT; chỉ có trên cpu: x64; os: linux; libc: musl, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@next/safe-image-optimization-linux-x64-musl",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "0.0.5",
+      "spdx": "MIT",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 0.0.5 trên registry npm ghi MIT; chỉ có trên cpu: wasm32, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@next/safe-image-optimization-webcontainers-wasm",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "0.0.5",
+      "spdx": "MIT",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 0.0.5 trên registry npm ghi MIT; chỉ có trên cpu: arm64; os: win32, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@next/safe-image-optimization-win32-arm64-msvc",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "0.0.5",
+      "spdx": "MIT",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): package.json của gói đã cài ghi MIT; gói kèm license.md; chỉ có trên cpu: x64; os: win32, bảng chỉ lấy từ ánh xạ",
+      "goi": "@next/safe-image-optimization-win32-x64-msvc",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "0.0.5",
+      "spdx": "MIT",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 16.5.1 trên registry npm ghi MIT; chỉ có trên cpu: arm64; os: darwin, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@next/swc-darwin-arm64",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "16.5.1",
+      "spdx": "MIT",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 16.5.1 trên registry npm ghi MIT; chỉ có trên cpu: x64; os: darwin, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@next/swc-darwin-x64",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "16.5.1",
+      "spdx": "MIT",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 16.5.1 trên registry npm ghi MIT; chỉ có trên cpu: arm64; os: linux; libc: glibc, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@next/swc-linux-arm64-gnu",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "16.5.1",
+      "spdx": "MIT",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 16.5.1 trên registry npm ghi MIT; chỉ có trên cpu: arm64; os: linux; libc: musl, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@next/swc-linux-arm64-musl",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "16.5.1",
+      "spdx": "MIT",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 16.5.1 trên registry npm ghi MIT; chỉ có trên cpu: x64; os: linux; libc: glibc, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@next/swc-linux-x64-gnu",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "16.5.1",
+      "spdx": "MIT",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 16.5.1 trên registry npm ghi MIT; chỉ có trên cpu: x64; os: linux; libc: musl, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@next/swc-linux-x64-musl",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "16.5.1",
+      "spdx": "MIT",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 16.5.1 trên registry npm ghi MIT; chỉ có trên cpu: arm64; os: win32, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@next/swc-win32-arm64-msvc",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "16.5.1",
+      "spdx": "MIT",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): package.json của gói đã cài ghi MIT; gói kèm license.md; chỉ có trên cpu: x64; os: win32, bảng chỉ lấy từ ánh xạ",
+      "goi": "@next/swc-win32-x64-msvc",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "16.5.1",
+      "spdx": "MIT",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 4.3.3 trên registry npm ghi MIT; chỉ có trên cpu: arm64; os: android, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@tailwindcss/oxide-android-arm64",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "4.3.3",
+      "spdx": "MIT",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 4.3.3 trên registry npm ghi MIT; chỉ có trên cpu: arm64; os: darwin, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@tailwindcss/oxide-darwin-arm64",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "4.3.3",
+      "spdx": "MIT",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 4.3.3 trên registry npm ghi MIT; chỉ có trên cpu: x64; os: darwin, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@tailwindcss/oxide-darwin-x64",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "4.3.3",
+      "spdx": "MIT",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 4.3.3 trên registry npm ghi MIT; chỉ có trên cpu: x64; os: freebsd, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@tailwindcss/oxide-freebsd-x64",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "4.3.3",
+      "spdx": "MIT",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 4.3.3 trên registry npm ghi MIT; chỉ có trên cpu: arm; os: linux, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@tailwindcss/oxide-linux-arm-gnueabihf",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "4.3.3",
+      "spdx": "MIT",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 4.3.3 trên registry npm ghi MIT; chỉ có trên cpu: arm64; os: linux; libc: glibc, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@tailwindcss/oxide-linux-arm64-gnu",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "4.3.3",
+      "spdx": "MIT",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 4.3.3 trên registry npm ghi MIT; chỉ có trên cpu: arm64; os: linux; libc: musl, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@tailwindcss/oxide-linux-arm64-musl",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "4.3.3",
+      "spdx": "MIT",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 4.3.3 trên registry npm ghi MIT; chỉ có trên cpu: x64; os: linux; libc: glibc, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@tailwindcss/oxide-linux-x64-gnu",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "4.3.3",
+      "spdx": "MIT",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 4.3.3 trên registry npm ghi MIT; chỉ có trên cpu: x64; os: linux; libc: musl, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@tailwindcss/oxide-linux-x64-musl",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "4.3.3",
+      "spdx": "MIT",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 4.3.3 trên registry npm ghi MIT; chỉ có trên cpu: wasm32, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@tailwindcss/oxide-wasm32-wasi",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "4.3.3",
+      "spdx": "MIT",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 4.3.3 trên registry npm ghi MIT; chỉ có trên cpu: arm64; os: win32, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@tailwindcss/oxide-win32-arm64-msvc",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "4.3.3",
+      "spdx": "MIT",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): package.json của gói đã cài ghi MIT; gói kèm LICENSE; chỉ có trên cpu: x64; os: win32, bảng chỉ lấy từ ánh xạ",
+      "goi": "@tailwindcss/oxide-win32-x64-msvc",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "4.3.3",
+      "spdx": "MIT",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 1.13.0 trên registry npm ghi MIT; chỉ có trên cpu: arm; os: android, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@unrs/resolver-binding-android-arm-eabi",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "1.13.0",
+      "spdx": "MIT",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 1.13.0 trên registry npm ghi MIT; chỉ có trên cpu: arm64; os: android, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@unrs/resolver-binding-android-arm64",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "1.13.0",
+      "spdx": "MIT",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 1.13.0 trên registry npm ghi MIT; chỉ có trên cpu: arm64; os: darwin, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@unrs/resolver-binding-darwin-arm64",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "1.13.0",
+      "spdx": "MIT",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 1.13.0 trên registry npm ghi MIT; chỉ có trên cpu: x64; os: darwin, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@unrs/resolver-binding-darwin-x64",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "1.13.0",
+      "spdx": "MIT",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 1.13.0 trên registry npm ghi MIT; chỉ có trên cpu: x64; os: freebsd, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@unrs/resolver-binding-freebsd-x64",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "1.13.0",
+      "spdx": "MIT",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 1.13.0 trên registry npm ghi MIT; chỉ có trên cpu: arm; os: linux, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@unrs/resolver-binding-linux-arm-gnueabihf",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "1.13.0",
+      "spdx": "MIT",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 1.13.0 trên registry npm ghi MIT; chỉ có trên cpu: arm; os: linux, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@unrs/resolver-binding-linux-arm-musleabihf",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "1.13.0",
+      "spdx": "MIT",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 1.13.0 trên registry npm ghi MIT; chỉ có trên cpu: arm64; os: linux; libc: glibc, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@unrs/resolver-binding-linux-arm64-gnu",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "1.13.0",
+      "spdx": "MIT",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 1.13.0 trên registry npm ghi MIT; chỉ có trên cpu: arm64; os: linux; libc: musl, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@unrs/resolver-binding-linux-arm64-musl",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "1.13.0",
+      "spdx": "MIT",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 1.13.0 trên registry npm ghi MIT; chỉ có trên cpu: loong64; os: linux; libc: glibc, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@unrs/resolver-binding-linux-loong64-gnu",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "1.13.0",
+      "spdx": "MIT",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 1.13.0 trên registry npm ghi MIT; chỉ có trên cpu: loong64; os: linux; libc: musl, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@unrs/resolver-binding-linux-loong64-musl",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "1.13.0",
+      "spdx": "MIT",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 1.13.0 trên registry npm ghi MIT; chỉ có trên cpu: ppc64; os: linux; libc: glibc, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@unrs/resolver-binding-linux-ppc64-gnu",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "1.13.0",
+      "spdx": "MIT",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 1.13.0 trên registry npm ghi MIT; chỉ có trên cpu: riscv64; os: linux; libc: glibc, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@unrs/resolver-binding-linux-riscv64-gnu",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "1.13.0",
+      "spdx": "MIT",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 1.13.0 trên registry npm ghi MIT; chỉ có trên cpu: riscv64; os: linux; libc: musl, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@unrs/resolver-binding-linux-riscv64-musl",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "1.13.0",
+      "spdx": "MIT",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 1.13.0 trên registry npm ghi MIT; chỉ có trên cpu: s390x; os: linux; libc: glibc, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@unrs/resolver-binding-linux-s390x-gnu",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "1.13.0",
+      "spdx": "MIT",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 1.13.0 trên registry npm ghi MIT; chỉ có trên cpu: x64; os: linux; libc: glibc, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@unrs/resolver-binding-linux-x64-gnu",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "1.13.0",
+      "spdx": "MIT",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 1.13.0 trên registry npm ghi MIT; chỉ có trên cpu: x64; os: linux; libc: musl, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@unrs/resolver-binding-linux-x64-musl",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "1.13.0",
+      "spdx": "MIT",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 1.13.0 trên registry npm ghi MIT; chỉ có trên cpu: arm64; os: openharmony, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@unrs/resolver-binding-openharmony-arm64",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "1.13.0",
+      "spdx": "MIT",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 1.13.0 trên registry npm ghi MIT; chỉ có trên cpu: arm64; os: win32, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@unrs/resolver-binding-win32-arm64-msvc",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "1.13.0",
+      "spdx": "MIT",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 1.13.0 trên registry npm ghi MIT; chỉ có trên cpu: ia32; os: win32, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "@unrs/resolver-binding-win32-ia32-msvc",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "1.13.0",
+      "spdx": "MIT",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): package.json của gói đã cài ghi MIT; gói không kèm tệp giấy phép; chỉ có trên cpu: x64; os: win32, bảng chỉ lấy từ ánh xạ",
+      "goi": "@unrs/resolver-binding-win32-x64-msvc",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "1.13.0",
+      "spdx": "MIT",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 1.32.0 trên registry npm ghi MPL-2.0; chỉ có trên cpu: arm64; os: android, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "lightningcss-android-arm64",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "1.32.0",
+      "spdx": "MPL-2.0",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 1.32.0 trên registry npm ghi MPL-2.0; chỉ có trên cpu: arm64; os: darwin, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "lightningcss-darwin-arm64",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "1.32.0",
+      "spdx": "MPL-2.0",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 1.32.0 trên registry npm ghi MPL-2.0; chỉ có trên cpu: x64; os: darwin, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "lightningcss-darwin-x64",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "1.32.0",
+      "spdx": "MPL-2.0",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 1.32.0 trên registry npm ghi MPL-2.0; chỉ có trên cpu: x64; os: freebsd, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "lightningcss-freebsd-x64",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "1.32.0",
+      "spdx": "MPL-2.0",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 1.32.0 trên registry npm ghi MPL-2.0; chỉ có trên cpu: arm; os: linux, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "lightningcss-linux-arm-gnueabihf",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "1.32.0",
+      "spdx": "MPL-2.0",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 1.32.0 trên registry npm ghi MPL-2.0; chỉ có trên cpu: arm64; os: linux; libc: glibc, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "lightningcss-linux-arm64-gnu",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "1.32.0",
+      "spdx": "MPL-2.0",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 1.32.0 trên registry npm ghi MPL-2.0; chỉ có trên cpu: arm64; os: linux; libc: musl, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "lightningcss-linux-arm64-musl",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "1.32.0",
+      "spdx": "MPL-2.0",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 1.32.0 trên registry npm ghi MPL-2.0; chỉ có trên cpu: x64; os: linux; libc: glibc, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "lightningcss-linux-x64-gnu",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "1.32.0",
+      "spdx": "MPL-2.0",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 1.32.0 trên registry npm ghi MPL-2.0; chỉ có trên cpu: x64; os: linux; libc: musl, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "lightningcss-linux-x64-musl",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "1.32.0",
+      "spdx": "MPL-2.0",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường license trong package.json của phiên bản 1.32.0 trên registry npm ghi MPL-2.0; chỉ có trên cpu: arm64; os: win32, không cài trên máy Windows, chưa đọc tệp giấy phép",
+      "goi": "lightningcss-win32-arm64-msvc",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "1.32.0",
+      "spdx": "MPL-2.0",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): package.json của gói đã cài ghi MPL-2.0; gói kèm LICENSE; chỉ có trên cpu: x64; os: win32, bảng chỉ lấy từ ánh xạ",
+      "goi": "lightningcss-win32-x64-msvc",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "1.32.0",
+      "spdx": "MPL-2.0",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): package.json của gói đã cài ghi MIT; gói kèm LICENSE; chỉ có trên os: darwin, linux, win32, freebsd, openbsd, netbsd, sunos, android, bảng chỉ lấy từ ánh xạ",
+      "goi": "systeminformation",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "5.33.32",
+      "spdx": "MIT",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường License của gói đã cài ghi Apache-2.0; gói kèm LICENSE.txt, NOTICE.txt",
+      "goi": "coverage",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "7.18.0",
+      "spdx": "Apache-2.0",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): License-Expression của gói đã cài ghi BSD-3-Clause; gói kèm LICENSE.md; gói có điều kiện nền tảng nên bảng chỉ lấy từ ánh xạ",
+      "goi": "httpcore2",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "2.18.1",
+      "spdx": "BSD-3-Clause",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): License-Expression trên trang PyPI của phiên bản 1.0 ghi BSD-3-Clause; chỉ cài trên emscripten, chưa đọc tệp giấy phép",
+      "goi": "httpx2-jsfetch",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "1.0",
+      "spdx": "BSD-3-Clause",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường License ghi BSD; tệp LICENSE của gói đã cài có ba điều khoản kiểu BSD-3-Clause (giữ thông báo, tái tạo thông báo, không dùng tên để quảng bá)",
+      "goi": "nodeenv",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "1.12.0",
+      "spdx": "BSD-3-Clause",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường License của gói đã cài ghi BSD-3-Clause; gói không kèm tệp giấy phép trong dist-info",
+      "goi": "protobuf",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "7.37.0",
+      "spdx": "BSD-3-Clause",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trường License của gói đã cài ghi MIT; gói kèm LICENSE",
+      "goi": "pyright",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "1.1.414",
+      "spdx": "MIT",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): License-Expression của gói đã cài ghi MIT; gói kèm LICENSE; gói có điều kiện nền tảng nên bảng chỉ lấy từ ánh xạ",
+      "goi": "truststore",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "0.10.5",
+      "spdx": "MIT",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): trang PyPI của 0.24.0 ghi License MIT và hai classifier MIT, Apache; dự án công bố cấp phép kép; không cài trên Windows, chưa đọc tệp giấy phép",
+      "goi": "uvloop",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "0.24.0",
+      "spdx": "MIT OR Apache-2.0",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): gói chỉ trỏ tới https://gsap.com/standard-license (đọc 23/12/2026). Điều khoản của Webflow: dùng miễn phí, kể cả thương mại; cấm dùng trong công cụ dựng hoạt ảnh không cần mã cạnh tranh với Webflow, cấm gỡ thông báo bản quyền; Webflow được chấm dứt khi vi phạm và được sửa điều khoản bất cứ lúc nào; không phải giấy phép nguồn mở, không có mã SPDX",
+      "goi": "gsap",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "3.15.1",
+      "spdx": "LicenseRef-GSAP-Standard-No-Charge",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): gói chỉ trỏ tới https://gsap.com/standard-license (đọc 23/12/2026). Điều khoản của Webflow: dùng miễn phí, kể cả thương mại; cấm dùng trong công cụ dựng hoạt ảnh không cần mã cạnh tranh với Webflow, cấm gỡ thông báo bản quyền; Webflow được chấm dứt khi vi phạm và được sửa điều khoản bất cứ lúc nào; không phải giấy phép nguồn mở, không có mã SPDX",
+      "goi": "@gsap/react",
+      "ngay_duyet": "23/12/2026",
+      "phien_ban": "2.1.2",
+      "spdx": "LicenseRef-GSAP-Standard-No-Charge",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    }
+  ],
+  "ngoai_le": [
+    {
+      "ghi_chu": "Claude đề xuất 16/12/2026: chờ Vai A duyệt (F28 T018)",
+      "goi": "certifi",
+      "ly_do": "gián tiếp qua httpx, requests, geopy; dùng nguyên bản, không sửa mã; MPL-2.0 chỉ đòi công bố sửa đổi của chính tệp MPL",
+      "ngay_duyet": "23/12/2026",
+      "spdx": "MPL-2.0",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 16/12/2026: chờ Vai A duyệt (F28 T018)",
+      "goi": "tqdm",
+      "ly_do": "gián tiếp qua vietnamadminunits; dùng nguyên bản, không sửa mã",
+      "ngay_duyet": "23/12/2026",
+      "spdx": "MPL-2.0 AND MIT",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): Vai D (giao diện) đưa vào ở #105; dùng cho hoạt ảnh `web/src/lib/motion.ts`, `web/src/lib/count-up.tsx`, `web/src/components/atlas/atlas-view.tsx`",
+      "goi": "gsap",
+      "ly_do": "hoạt ảnh giao diện, dùng nguyên bản; Kairos không phải công cụ dựng hoạt ảnh nên không thuộc trường hợp cấm; rủi ro: điều khoản có thể đổi hay bị thu hồi, nên giữ được giao diện khi gỡ GSAP",
+      "ngay_duyet": "23/12/2026",
+      "spdx": "LicenseRef-GSAP-Standard-No-Charge",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): Vai D (giao diện) đưa vào ở #105; dùng cho hoạt ảnh `web/src/lib/motion.ts`, `web/src/lib/count-up.tsx`, `web/src/components/atlas/atlas-view.tsx`",
+      "goi": "@gsap/react",
+      "ly_do": "hoạt ảnh giao diện, dùng nguyên bản; Kairos không phải công cụ dựng hoạt ảnh nên không thuộc trường hợp cấm; rủi ro: điều khoản có thể đổi hay bị thu hồi, nên giữ được giao diện khi gỡ GSAP",
+      "ngay_duyet": "23/12/2026",
+      "spdx": "LicenseRef-GSAP-Standard-No-Charge",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): giấy phép đọc ở trường license của gói",
+      "goi": "@img/sharp-libvips-darwin-arm64",
+      "ly_do": "libvips dựng sẵn thành thư viện dùng chung, nạp động qua sharp, không sửa; giữ tệp giấy phép và cho phép thay thư viện theo LGPL-3.0; sharp là phụ thuộc tùy chọn của next, chỉ nạp khi tối ưu ảnh; ngày 23/12/2026 web không dùng next/image (0 tệp) nên sharp không chạy",
+      "ngay_duyet": "23/12/2026",
+      "spdx": "LGPL-3.0-or-later",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): giấy phép đọc ở trường license của gói",
+      "goi": "@img/sharp-libvips-darwin-x64",
+      "ly_do": "libvips dựng sẵn thành thư viện dùng chung, nạp động qua sharp, không sửa; giữ tệp giấy phép và cho phép thay thư viện theo LGPL-3.0; sharp là phụ thuộc tùy chọn của next, chỉ nạp khi tối ưu ảnh; ngày 23/12/2026 web không dùng next/image (0 tệp) nên sharp không chạy",
+      "ngay_duyet": "23/12/2026",
+      "spdx": "LGPL-3.0-or-later",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): giấy phép đọc ở trường license của gói",
+      "goi": "@img/sharp-libvips-linux-arm",
+      "ly_do": "libvips dựng sẵn thành thư viện dùng chung, nạp động qua sharp, không sửa; giữ tệp giấy phép và cho phép thay thư viện theo LGPL-3.0; sharp là phụ thuộc tùy chọn của next, chỉ nạp khi tối ưu ảnh; ngày 23/12/2026 web không dùng next/image (0 tệp) nên sharp không chạy",
+      "ngay_duyet": "23/12/2026",
+      "spdx": "LGPL-3.0-or-later",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): giấy phép đọc ở trường license của gói",
+      "goi": "@img/sharp-libvips-linux-arm64",
+      "ly_do": "libvips dựng sẵn thành thư viện dùng chung, nạp động qua sharp, không sửa; giữ tệp giấy phép và cho phép thay thư viện theo LGPL-3.0; sharp là phụ thuộc tùy chọn của next, chỉ nạp khi tối ưu ảnh; ngày 23/12/2026 web không dùng next/image (0 tệp) nên sharp không chạy",
+      "ngay_duyet": "23/12/2026",
+      "spdx": "LGPL-3.0-or-later",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): giấy phép đọc ở trường license của gói",
+      "goi": "@img/sharp-libvips-linux-ppc64",
+      "ly_do": "libvips dựng sẵn thành thư viện dùng chung, nạp động qua sharp, không sửa; giữ tệp giấy phép và cho phép thay thư viện theo LGPL-3.0; sharp là phụ thuộc tùy chọn của next, chỉ nạp khi tối ưu ảnh; ngày 23/12/2026 web không dùng next/image (0 tệp) nên sharp không chạy",
+      "ngay_duyet": "23/12/2026",
+      "spdx": "LGPL-3.0-or-later",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): giấy phép đọc ở trường license của gói",
+      "goi": "@img/sharp-libvips-linux-riscv64",
+      "ly_do": "libvips dựng sẵn thành thư viện dùng chung, nạp động qua sharp, không sửa; giữ tệp giấy phép và cho phép thay thư viện theo LGPL-3.0; sharp là phụ thuộc tùy chọn của next, chỉ nạp khi tối ưu ảnh; ngày 23/12/2026 web không dùng next/image (0 tệp) nên sharp không chạy",
+      "ngay_duyet": "23/12/2026",
+      "spdx": "LGPL-3.0-or-later",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): giấy phép đọc ở trường license của gói",
+      "goi": "@img/sharp-libvips-linux-s390x",
+      "ly_do": "libvips dựng sẵn thành thư viện dùng chung, nạp động qua sharp, không sửa; giữ tệp giấy phép và cho phép thay thư viện theo LGPL-3.0; sharp là phụ thuộc tùy chọn của next, chỉ nạp khi tối ưu ảnh; ngày 23/12/2026 web không dùng next/image (0 tệp) nên sharp không chạy",
+      "ngay_duyet": "23/12/2026",
+      "spdx": "LGPL-3.0-or-later",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): giấy phép đọc ở trường license của gói",
+      "goi": "@img/sharp-libvips-linux-x64",
+      "ly_do": "libvips dựng sẵn thành thư viện dùng chung, nạp động qua sharp, không sửa; giữ tệp giấy phép và cho phép thay thư viện theo LGPL-3.0; sharp là phụ thuộc tùy chọn của next, chỉ nạp khi tối ưu ảnh; ngày 23/12/2026 web không dùng next/image (0 tệp) nên sharp không chạy",
+      "ngay_duyet": "23/12/2026",
+      "spdx": "LGPL-3.0-or-later",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): giấy phép đọc ở trường license của gói",
+      "goi": "@img/sharp-libvips-linuxmusl-arm64",
+      "ly_do": "libvips dựng sẵn thành thư viện dùng chung, nạp động qua sharp, không sửa; giữ tệp giấy phép và cho phép thay thư viện theo LGPL-3.0; sharp là phụ thuộc tùy chọn của next, chỉ nạp khi tối ưu ảnh; ngày 23/12/2026 web không dùng next/image (0 tệp) nên sharp không chạy",
+      "ngay_duyet": "23/12/2026",
+      "spdx": "LGPL-3.0-or-later",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): giấy phép đọc ở trường license của gói",
+      "goi": "@img/sharp-libvips-linuxmusl-x64",
+      "ly_do": "libvips dựng sẵn thành thư viện dùng chung, nạp động qua sharp, không sửa; giữ tệp giấy phép và cho phép thay thư viện theo LGPL-3.0; sharp là phụ thuộc tùy chọn của next, chỉ nạp khi tối ưu ảnh; ngày 23/12/2026 web không dùng next/image (0 tệp) nên sharp không chạy",
+      "ngay_duyet": "23/12/2026",
+      "spdx": "LGPL-3.0-or-later",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): giấy phép đọc ở trường license của gói",
+      "goi": "@img/sharp-wasm32",
+      "ly_do": "libvips dựng sẵn thành thư viện dùng chung, nạp động qua sharp, không sửa; giữ tệp giấy phép và cho phép thay thư viện theo LGPL-3.0; sharp là phụ thuộc tùy chọn của next, chỉ nạp khi tối ưu ảnh; ngày 23/12/2026 web không dùng next/image (0 tệp) nên sharp không chạy",
+      "ngay_duyet": "23/12/2026",
+      "spdx": "Apache-2.0 AND LGPL-3.0-or-later AND MIT",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): giấy phép đọc ở trường license của gói",
+      "goi": "@img/sharp-win32-arm64",
+      "ly_do": "libvips dựng sẵn thành thư viện dùng chung, nạp động qua sharp, không sửa; giữ tệp giấy phép và cho phép thay thư viện theo LGPL-3.0; sharp là phụ thuộc tùy chọn của next, chỉ nạp khi tối ưu ảnh; ngày 23/12/2026 web không dùng next/image (0 tệp) nên sharp không chạy",
+      "ngay_duyet": "23/12/2026",
+      "spdx": "Apache-2.0 AND LGPL-3.0-or-later",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): giấy phép đọc ở trường license của gói",
+      "goi": "@img/sharp-win32-ia32",
+      "ly_do": "libvips dựng sẵn thành thư viện dùng chung, nạp động qua sharp, không sửa; giữ tệp giấy phép và cho phép thay thư viện theo LGPL-3.0; sharp là phụ thuộc tùy chọn của next, chỉ nạp khi tối ưu ảnh; ngày 23/12/2026 web không dùng next/image (0 tệp) nên sharp không chạy",
+      "ngay_duyet": "23/12/2026",
+      "spdx": "Apache-2.0 AND LGPL-3.0-or-later",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    },
+    {
+      "ghi_chu": "Claude đề xuất 23/12/2026, Vai A duyệt cùng ngày (F28 T018): giấy phép đọc ở trường license của gói",
+      "goi": "@img/sharp-win32-x64",
+      "ly_do": "libvips dựng sẵn thành thư viện dùng chung, nạp động qua sharp, không sửa; giữ tệp giấy phép và cho phép thay thư viện theo LGPL-3.0; sharp là phụ thuộc tùy chọn của next, chỉ nạp khi tối ưu ảnh; ngày 23/12/2026 web không dùng next/image (0 tệp) nên sharp không chạy",
+      "ngay_duyet": "23/12/2026",
+      "spdx": "Apache-2.0 AND LGPL-3.0-or-later",
+      "vai_duyet": "Vai A (duyệt đề xuất của Claude qua câu hỏi ngày 23/12/2026, chưa tự đọc tệp giấy phép)"
+    }
+  ]
+}

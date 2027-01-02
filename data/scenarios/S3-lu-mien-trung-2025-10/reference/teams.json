@@ -1,0 +1,143 @@
+{
+ "synthetic": true,
+ "note": "Đội cứu hộ TỔNG HỢP cho S3. Tên chỉ mô phỏng loại lực lượng, không đại diện đơn vị thật. Căn cứ là tâm đơn vị hành chính theo vietnamadminunits, không phải trụ sở thật.",
+ "generated_by": "data/tools/build_s3.py",
+ "seed": 20251027,
+ "teams": [
+  {
+   "id": "37be156e-5351-4335-bc76-e82a177bedf6",
+   "name": "Tổ ca nô mô phỏng lực lượng quân sự, phường Hóa Châu (TỔNG HỢP)",
+   "mode": "ca_no",
+   "capacity": 10,
+   "skills": [
+    "cuu_nan_duong_thuy",
+    "so_cap_cuu",
+    "van_chuyen_nguoi_benh",
+    "cuu_ho_ban_dem"
+   ],
+   "base_name": "tâm đơn vị hành chính (Phường Hóa Châu, Thành phố Huế)",
+   "base_ward_code": "20014",
+   "base_lat": 16.5457,
+   "base_lon": 107.58,
+   "status": "san_sang",
+   "synthetic": true
+  },
+  {
+   "id": "c4f63780-4072-4001-af65-bfe28bbace17",
+   "name": "Nhóm đò máy tình nguyện ven sông Bồ (TỔNG HỢP)",
+   "mode": "ca_no",
+   "capacity": 6,
+   "skills": [
+    "cuu_nan_duong_thuy",
+    "dan_duong_dia_phuong"
+   ],
+   "base_name": "tâm đơn vị hành chính (Xã Quảng Điền, Thành phố Huế)",
+   "base_ward_code": "19867",
+   "base_lat": 16.5697,
+   "base_lon": 107.533,
+   "status": "san_sang",
+   "synthetic": true
+  },
+  {
+   "id": "0c4dec72-e65b-45db-8ae9-e7ea0e20d41e",
+   "name": "Tổ mở đường và xử lý sạt lở mô phỏng đơn vị công binh (TỔNG HỢP)",
+   "mode": "duong_bo",
+   "capacity": 12,
+   "skills": [
+    "xu_ly_sat_lo",
+    "mo_duong",
+    "so_cap_cuu"
+   ],
+   "base_name": "tâm đơn vị hành chính (Xã Khe Tre, Thành phố Huế)",
+   "base_ward_code": "20161",
+   "base_lat": 16.1513,
+   "base_lon": 107.77,
+   "status": "san_sang",
+   "synthetic": true
+  },
+  {
+   "id": "4951904c-053f-4c23-95f5-7e072591f986",
+   "name": "Tổ ca nô mô phỏng lực lượng cứu hộ, xã Đại Lộc (TỔNG HỢP)",
+   "mode": "ca_no",
+   "capacity": 8,
+   "skills": [
+    "cuu_nan_duong_thuy",
+    "so_cap_cuu",
+    "cuu_ho_ban_dem"
+   ],
+   "base_name": "tâm đơn vị hành chính (Xã Đại Lộc, Thành phố Đà Nẵng)",
+   "base_ward_code": "20500",
+   "base_lat": 15.899,
+   "base_lon": 108.103,
+   "status": "san_sang",
+   "synthetic": true
+  },
+  {
+   "id": "406778da-dcf1-4947-8f13-10043b5ed33f",
+   "name": "Tổ dân quân xã Hà Nha (TỔNG HỢP)",
+   "mode": "ca_no",
+   "capacity": 6,
+   "skills": [
+    "cuu_nan_duong_thuy",
+    "dan_duong_dia_phuong"
+   ],
+   "base_name": "tâm đơn vị hành chính (Xã Hà Nha, Thành phố Đà Nẵng)",
+   "base_ward_code": "20515",
+   "base_lat": 15.8633,
+   "base_lon": 107.991,
+   "status": "san_sang",
+   "synthetic": true
+  },
+  {
+   "id": "12696b65-b8bd-4fe2-b124-e16212e32e80",
+   "name": "Nhóm thuyền thúng tình nguyện phường Hội An (TỔNG HỢP)",
+   "mode": "ca_no",
+   "capacity": 4,
+   "skills": [
+    "cuu_nan_duong_thuy",
+    "tiep_te"
+   ],
+   "base_name": "tâm đơn vị hành chính (Phường Hội An, Thành phố Đà Nẵng)",
+   "base_ward_code": "20410",
+   "base_lat": 15.8697,
+   "base_lon": 108.33,
+   "status": "san_sang",
+   "synthetic": true
+  },
+  {
+   "id": "20916149-7896-4da2-8a7a-8d5d3c888409",
+   "name": "Tổ sơ cấp cứu và tiếp tế mô phỏng Hội Chữ thập đỏ (TỔNG HỢP)",
+   "mode": "duong_bo",
+   "capacity": 4,
+   "skills": [
+    "so_cap_cuu",
+    "tiep_te",
+    "cham_soc_tre_so_sinh",
+    "ho_tro_tam_ly"
+   ],
+   "base_name": "tâm đơn vị hành chính (Xã Nam Phước, Thành phố Đà Nẵng)",
+   "base_ward_code": "20599",
+   "base_lat": 15.8436,
+   "base_lon": 108.277,
+   "status": "san_sang",
+   "synthetic": true
+  },
+  {
+   "id": "0f0063b6-ab0d-4065-ba99-d8676e92eb8e",
+   "name": "Tổ ca nô mô phỏng lực lượng quân sự, xã Nghĩa Hành (TỔNG HỢP)",
+   "mode": "ca_no",
+   "capacity": 8,
+   "skills": [
+    "cuu_nan_duong_thuy",
+    "so_cap_cuu",
+    "van_chuyen_so_tan"
+   ],
+   "base_name": "tâm đơn vị hành chính (Xã Nghĩa Hành, Tỉnh Quảng Ngãi)",
+   "base_ward_code": "21364",
+   "base_lat": 15.0629,
+   "base_lon": 108.773,
+   "status": "san_sang",
+   "synthetic": true
+  }
+ ]
+}

@@ -1,0 +1,78 @@
+alias_text,old_ward,old_district,old_province,new_ward,new_province,ward_code,lat,lon,old_ward_code,new_lat,new_lon,pkg_parse_ok
+"xã Hòa Thịnh, huyện Tây Hòa, tỉnh Phú Yên",Xã Hòa Thịnh,Huyện Tây Hòa,Tỉnh Phú Yên,Xã Hòa Thịnh,Tỉnh Đắk Lắk,22276,12.877373,109.259364,22294,12.889600,109.257000,true
+"Hòa Thịnh, Tây Hòa, Phú Yên",Xã Hòa Thịnh,Huyện Tây Hòa,Tỉnh Phú Yên,Xã Hòa Thịnh,Tỉnh Đắk Lắk,22276,12.877373,109.259364,22294,12.889600,109.257000,true
+"Hòa Thịnh, Tây Hòa, P.Yên",Xã Hòa Thịnh,Huyện Tây Hòa,Tỉnh Phú Yên,Xã Hòa Thịnh,Tỉnh Đắk Lắk,22276,12.877373,109.259364,22294,12.889600,109.257000,true
+xa Hoa Thinh huyen Tay Hoa tinh Phu Yen,Xã Hòa Thịnh,Huyện Tây Hòa,Tỉnh Phú Yên,Xã Hòa Thịnh,Tỉnh Đắk Lắk,22276,12.877373,109.259364,22294,12.889600,109.257000,true
+"xa Hoa Thinh, h. Tay Hoa, P.Yen",Xã Hòa Thịnh,Huyện Tây Hòa,Tỉnh Phú Yên,Xã Hòa Thịnh,Tỉnh Đắk Lắk,22276,12.877373,109.259364,22294,12.889600,109.257000,true
+hoa thinh tay hoa phu yen,Xã Hòa Thịnh,Huyện Tây Hòa,Tỉnh Phú Yên,Xã Hòa Thịnh,Tỉnh Đắk Lắk,22276,12.877373,109.259364,22294,12.889600,109.257000,true
+"Hoa Thinh, Tay Hoa, PY",Xã Hòa Thịnh,Huyện Tây Hòa,Tỉnh Phú Yên,Xã Hòa Thịnh,Tỉnh Đắk Lắk,22276,12.877373,109.259364,22294,12.889600,109.257000,true
+"xã Hòa Mỹ Đông, huyện Tây Hòa, tỉnh Phú Yên",Xã Hòa Mỹ Đông,Huyện Tây Hòa,Tỉnh Phú Yên,Xã Hòa Mỹ,Tỉnh Đắk Lắk,22285,12.898827,109.193951,22285,12.885800,109.158000,true
+"Hòa Mỹ Đông, Tây Hòa, Phú Yên",Xã Hòa Mỹ Đông,Huyện Tây Hòa,Tỉnh Phú Yên,Xã Hòa Mỹ,Tỉnh Đắk Lắk,22285,12.898827,109.193951,22285,12.885800,109.158000,true
+"Hòa Mỹ Đông, Tây Hòa, P.Yên",Xã Hòa Mỹ Đông,Huyện Tây Hòa,Tỉnh Phú Yên,Xã Hòa Mỹ,Tỉnh Đắk Lắk,22285,12.898827,109.193951,22285,12.885800,109.158000,true
+xa Hoa My Dong huyen Tay Hoa tinh Phu Yen,Xã Hòa Mỹ Đông,Huyện Tây Hòa,Tỉnh Phú Yên,Xã Hòa Mỹ,Tỉnh Đắk Lắk,22285,12.898827,109.193951,22285,12.885800,109.158000,true
+"xa Hoa My Dong, h. Tay Hoa, P.Yen",Xã Hòa Mỹ Đông,Huyện Tây Hòa,Tỉnh Phú Yên,Xã Hòa Mỹ,Tỉnh Đắk Lắk,22285,12.898827,109.193951,22285,12.885800,109.158000,true
+hoa my dong tay hoa phu yen,Xã Hòa Mỹ Đông,Huyện Tây Hòa,Tỉnh Phú Yên,Xã Hòa Mỹ,Tỉnh Đắk Lắk,22285,12.898827,109.193951,22285,12.885800,109.158000,true
+"Hoa My Dong, Tay Hoa, PY",Xã Hòa Mỹ Đông,Huyện Tây Hòa,Tỉnh Phú Yên,Xã Hòa Mỹ,Tỉnh Đắk Lắk,22285,12.898827,109.193951,22285,12.885800,109.158000,true
+"xã Sơn Thành Đông, huyện Tây Hòa, tỉnh Phú Yên",Xã Sơn Thành Đông,Huyện Tây Hòa,Tỉnh Phú Yên,Xã Sơn Thành,Tỉnh Đắk Lắk,22250,12.950041,109.098821,22250,12.944700,109.083000,true
+"Sơn Thành Đông, Tây Hòa, Phú Yên",Xã Sơn Thành Đông,Huyện Tây Hòa,Tỉnh Phú Yên,Xã Sơn Thành,Tỉnh Đắk Lắk,22250,12.950041,109.098821,22250,12.944700,109.083000,true
+"Sơn Thành Đông, Tây Hòa, P.Yên",Xã Sơn Thành Đông,Huyện Tây Hòa,Tỉnh Phú Yên,Xã Sơn Thành,Tỉnh Đắk Lắk,22250,12.950041,109.098821,22250,12.944700,109.083000,true
+xa Son Thanh Dong huyen Tay Hoa tinh Phu Yen,Xã Sơn Thành Đông,Huyện Tây Hòa,Tỉnh Phú Yên,Xã Sơn Thành,Tỉnh Đắk Lắk,22250,12.950041,109.098821,22250,12.944700,109.083000,true
+"xa Son Thanh Dong, h. Tay Hoa, P.Yen",Xã Sơn Thành Đông,Huyện Tây Hòa,Tỉnh Phú Yên,Xã Sơn Thành,Tỉnh Đắk Lắk,22250,12.950041,109.098821,22250,12.944700,109.083000,true
+son thanh dong tay hoa phu yen,Xã Sơn Thành Đông,Huyện Tây Hòa,Tỉnh Phú Yên,Xã Sơn Thành,Tỉnh Đắk Lắk,22250,12.950041,109.098821,22250,12.944700,109.083000,true
+"Son Thanh Dong, Tay Hoa, PY",Xã Sơn Thành Đông,Huyện Tây Hòa,Tỉnh Phú Yên,Xã Sơn Thành,Tỉnh Đắk Lắk,22250,12.950041,109.098821,22250,12.944700,109.083000,true
+"xã Hòa Thắng, huyện Phú Hòa, tỉnh Phú Yên",Xã Hòa Thắng,Huyện Phú Hòa,Tỉnh Phú Yên,Xã Phú Hòa 1,Tỉnh Đắk Lắk,22319,13.043303,109.247470,22324,13.029600,109.176000,true
+"Hòa Thắng, Phú Hòa, Phú Yên",Xã Hòa Thắng,Huyện Phú Hòa,Tỉnh Phú Yên,Xã Phú Hòa 1,Tỉnh Đắk Lắk,22319,13.043303,109.247470,22324,13.029600,109.176000,true
+"Hòa Thắng, Phú Hòa, P.Yên",Xã Hòa Thắng,Huyện Phú Hòa,Tỉnh Phú Yên,Xã Phú Hòa 1,Tỉnh Đắk Lắk,22319,13.043303,109.247470,22324,13.029600,109.176000,true
+xa Hoa Thang huyen Phu Hoa tinh Phu Yen,Xã Hòa Thắng,Huyện Phú Hòa,Tỉnh Phú Yên,Xã Phú Hòa 1,Tỉnh Đắk Lắk,22319,13.043303,109.247470,22324,13.029600,109.176000,true
+"xa Hoa Thang, h. Phu Hoa, P.Yen",Xã Hòa Thắng,Huyện Phú Hòa,Tỉnh Phú Yên,Xã Phú Hòa 1,Tỉnh Đắk Lắk,22319,13.043303,109.247470,22324,13.029600,109.176000,true
+hoa thang phu hoa phu yen,Xã Hòa Thắng,Huyện Phú Hòa,Tỉnh Phú Yên,Xã Phú Hòa 1,Tỉnh Đắk Lắk,22319,13.043303,109.247470,22324,13.029600,109.176000,true
+"Hoa Thang, Phu Hoa, PY",Xã Hòa Thắng,Huyện Phú Hòa,Tỉnh Phú Yên,Xã Phú Hòa 1,Tỉnh Đắk Lắk,22319,13.043303,109.247470,22324,13.029600,109.176000,true
+"xã Hòa An, huyện Phú Hòa, tỉnh Phú Yên",Xã Hòa An,Huyện Phú Hòa,Tỉnh Phú Yên,Phường Tuy Hòa,Tỉnh Đắk Lắk,22015,13.055008,109.274232,22315,13.079900,109.289000,true
+"Hòa An, Phú Hòa, Phú Yên",Xã Hòa An,Huyện Phú Hòa,Tỉnh Phú Yên,Phường Tuy Hòa,Tỉnh Đắk Lắk,22015,13.055008,109.274232,22315,13.079900,109.289000,true
+"Hòa An, Phú Hòa, P.Yên",Xã Hòa An,Huyện Phú Hòa,Tỉnh Phú Yên,Phường Tuy Hòa,Tỉnh Đắk Lắk,22015,13.055008,109.274232,22315,13.079900,109.289000,true
+xa Hoa An huyen Phu Hoa tinh Phu Yen,Xã Hòa An,Huyện Phú Hòa,Tỉnh Phú Yên,Phường Tuy Hòa,Tỉnh Đắk Lắk,22015,13.055008,109.274232,22315,13.079900,109.289000,true
+"xa Hoa An, h. Phu Hoa, P.Yen",Xã Hòa An,Huyện Phú Hòa,Tỉnh Phú Yên,Phường Tuy Hòa,Tỉnh Đắk Lắk,22015,13.055008,109.274232,22315,13.079900,109.289000,true
+hoa an phu hoa phu yen,Xã Hòa An,Huyện Phú Hòa,Tỉnh Phú Yên,Phường Tuy Hòa,Tỉnh Đắk Lắk,22015,13.055008,109.274232,22315,13.079900,109.289000,true
+"Hoa An, Phu Hoa, PY",Xã Hòa An,Huyện Phú Hòa,Tỉnh Phú Yên,Phường Tuy Hòa,Tỉnh Đắk Lắk,22015,13.055008,109.274232,22315,13.079900,109.289000,true
+"phường Phú Lâm, thành phố Tuy Hòa, tỉnh Phú Yên",Phường Phú Lâm,Thành phố Tuy Hòa,Tỉnh Phú Yên,Phường Phú Yên,Tỉnh Đắk Lắk,22240,13.048735,109.310605,22240,13.044000,109.315000,true
+"Phú Lâm, Tuy Hòa, Phú Yên",Phường Phú Lâm,Thành phố Tuy Hòa,Tỉnh Phú Yên,Phường Phú Yên,Tỉnh Đắk Lắk,22240,13.048735,109.310605,22240,13.044000,109.315000,true
+"Phú Lâm, Tuy Hòa, P.Yên",Phường Phú Lâm,Thành phố Tuy Hòa,Tỉnh Phú Yên,Phường Phú Yên,Tỉnh Đắk Lắk,22240,13.048735,109.310605,22240,13.044000,109.315000,true
+phuong Phu Lam thanh pho Tuy Hoa tinh Phu Yen,Phường Phú Lâm,Thành phố Tuy Hòa,Tỉnh Phú Yên,Phường Phú Yên,Tỉnh Đắk Lắk,22240,13.048735,109.310605,22240,13.044000,109.315000,true
+"p. Phu Lam, tp Tuy Hoa, P.Yen",Phường Phú Lâm,Thành phố Tuy Hòa,Tỉnh Phú Yên,Phường Phú Yên,Tỉnh Đắk Lắk,22240,13.048735,109.310605,22240,13.044000,109.315000,true
+phu lam tuy hoa phu yen,Phường Phú Lâm,Thành phố Tuy Hòa,Tỉnh Phú Yên,Phường Phú Yên,Tỉnh Đắk Lắk,22240,13.048735,109.310605,22240,13.044000,109.315000,true
+"Phu Lam, Tuy Hoa, PY",Phường Phú Lâm,Thành phố Tuy Hòa,Tỉnh Phú Yên,Phường Phú Yên,Tỉnh Đắk Lắk,22240,13.048735,109.310605,22240,13.044000,109.315000,true
+"phường Hòa Hiệp Trung, thị xã Đông Hòa, tỉnh Phú Yên",Phường Hòa Hiệp Trung,Thị xã Đông Hòa,Tỉnh Phú Yên,Phường Hòa Hiệp,Tỉnh Đắk Lắk,22261,12.995182,109.372372,22261,12.991700,109.372000,true
+"Hòa Hiệp Trung, Đông Hòa, Phú Yên",Phường Hòa Hiệp Trung,Thị xã Đông Hòa,Tỉnh Phú Yên,Phường Hòa Hiệp,Tỉnh Đắk Lắk,22261,12.995182,109.372372,22261,12.991700,109.372000,true
+"Hòa Hiệp Trung, Đông Hòa, P.Yên",Phường Hòa Hiệp Trung,Thị xã Đông Hòa,Tỉnh Phú Yên,Phường Hòa Hiệp,Tỉnh Đắk Lắk,22261,12.995182,109.372372,22261,12.991700,109.372000,true
+phuong Hoa Hiep Trung thi xa Dong Hoa tinh Phu Yen,Phường Hòa Hiệp Trung,Thị xã Đông Hòa,Tỉnh Phú Yên,Phường Hòa Hiệp,Tỉnh Đắk Lắk,22261,12.995182,109.372372,22261,12.991700,109.372000,true
+"p. Hoa Hiep Trung, tx Dong Hoa, P.Yen",Phường Hòa Hiệp Trung,Thị xã Đông Hòa,Tỉnh Phú Yên,Phường Hòa Hiệp,Tỉnh Đắk Lắk,22261,12.995182,109.372372,22261,12.991700,109.372000,true
+hoa hiep trung dong hoa phu yen,Phường Hòa Hiệp Trung,Thị xã Đông Hòa,Tỉnh Phú Yên,Phường Hòa Hiệp,Tỉnh Đắk Lắk,22261,12.995182,109.372372,22261,12.991700,109.372000,true
+"Hoa Hiep Trung, Dong Hoa, PY",Phường Hòa Hiệp Trung,Thị xã Đông Hòa,Tỉnh Phú Yên,Phường Hòa Hiệp,Tỉnh Đắk Lắk,22261,12.995182,109.372372,22261,12.991700,109.372000,true
+"xã An Hiệp, huyện Tuy An, tỉnh Phú Yên",Xã An Hiệp,Huyện Tuy An,Tỉnh Phú Yên,Xã Ô Loan,Tỉnh Đắk Lắk,22147,13.243500,109.223683,22150,13.253300,109.253000,true
+"An Hiệp, Tuy An, Phú Yên",Xã An Hiệp,Huyện Tuy An,Tỉnh Phú Yên,Xã Ô Loan,Tỉnh Đắk Lắk,22147,13.243500,109.223683,22150,13.253300,109.253000,true
+"An Hiệp, Tuy An, P.Yên",Xã An Hiệp,Huyện Tuy An,Tỉnh Phú Yên,Xã Ô Loan,Tỉnh Đắk Lắk,22147,13.243500,109.223683,22150,13.253300,109.253000,true
+xa An Hiep huyen Tuy An tinh Phu Yen,Xã An Hiệp,Huyện Tuy An,Tỉnh Phú Yên,Xã Ô Loan,Tỉnh Đắk Lắk,22147,13.243500,109.223683,22150,13.253300,109.253000,true
+"xa An Hiep, h. Tuy An, P.Yen",Xã An Hiệp,Huyện Tuy An,Tỉnh Phú Yên,Xã Ô Loan,Tỉnh Đắk Lắk,22147,13.243500,109.223683,22150,13.253300,109.253000,true
+an hiep tuy an phu yen,Xã An Hiệp,Huyện Tuy An,Tỉnh Phú Yên,Xã Ô Loan,Tỉnh Đắk Lắk,22147,13.243500,109.223683,22150,13.253300,109.253000,true
+"An Hiep, Tuy An, PY",Xã An Hiệp,Huyện Tuy An,Tỉnh Phú Yên,Xã Ô Loan,Tỉnh Đắk Lắk,22147,13.243500,109.223683,22150,13.253300,109.253000,true
+"xã Xuân Phước, huyện Đồng Xuân, tỉnh Phú Yên",Xã Xuân Phước,Huyện Đồng Xuân,Tỉnh Phú Yên,Xã Xuân Phước,Tỉnh Đắk Lắk,22111,13.288596,109.069098,22111,13.296800,109.066000,true
+"Xuân Phước, Đồng Xuân, Phú Yên",Xã Xuân Phước,Huyện Đồng Xuân,Tỉnh Phú Yên,Xã Xuân Phước,Tỉnh Đắk Lắk,22111,13.288596,109.069098,22111,13.296800,109.066000,true
+"Xuân Phước, Đồng Xuân, P.Yên",Xã Xuân Phước,Huyện Đồng Xuân,Tỉnh Phú Yên,Xã Xuân Phước,Tỉnh Đắk Lắk,22111,13.288596,109.069098,22111,13.296800,109.066000,true
+xa Xuan Phuoc huyen Dong Xuan tinh Phu Yen,Xã Xuân Phước,Huyện Đồng Xuân,Tỉnh Phú Yên,Xã Xuân Phước,Tỉnh Đắk Lắk,22111,13.288596,109.069098,22111,13.296800,109.066000,true
+"xa Xuan Phuoc, h. Dong Xuan, P.Yen",Xã Xuân Phước,Huyện Đồng Xuân,Tỉnh Phú Yên,Xã Xuân Phước,Tỉnh Đắk Lắk,22111,13.288596,109.069098,22111,13.296800,109.066000,true
+xuan phuoc dong xuan phu yen,Xã Xuân Phước,Huyện Đồng Xuân,Tỉnh Phú Yên,Xã Xuân Phước,Tỉnh Đắk Lắk,22111,13.288596,109.069098,22111,13.296800,109.066000,true
+"Xuan Phuoc, Dong Xuan, PY",Xã Xuân Phước,Huyện Đồng Xuân,Tỉnh Phú Yên,Xã Xuân Phước,Tỉnh Đắk Lắk,22111,13.288596,109.069098,22111,13.296800,109.066000,true
+"thị trấn La Hai, huyện Đồng Xuân, tỉnh Phú Yên",Thị trấn La Hai,Huyện Đồng Xuân,Tỉnh Phú Yên,Xã Đồng Xuân,Tỉnh Đắk Lắk,22081,13.379252,109.110711,22081,13.391000,109.094000,true
+"La Hai, Đồng Xuân, Phú Yên",Thị trấn La Hai,Huyện Đồng Xuân,Tỉnh Phú Yên,Xã Đồng Xuân,Tỉnh Đắk Lắk,22081,13.379252,109.110711,22081,13.391000,109.094000,true
+"La Hai, Đồng Xuân, P.Yên",Thị trấn La Hai,Huyện Đồng Xuân,Tỉnh Phú Yên,Xã Đồng Xuân,Tỉnh Đắk Lắk,22081,13.379252,109.110711,22081,13.391000,109.094000,true
+thi tran La Hai huyen Dong Xuan tinh Phu Yen,Thị trấn La Hai,Huyện Đồng Xuân,Tỉnh Phú Yên,Xã Đồng Xuân,Tỉnh Đắk Lắk,22081,13.379252,109.110711,22081,13.391000,109.094000,true
+"tt La Hai, h. Dong Xuan, P.Yen",Thị trấn La Hai,Huyện Đồng Xuân,Tỉnh Phú Yên,Xã Đồng Xuân,Tỉnh Đắk Lắk,22081,13.379252,109.110711,22081,13.391000,109.094000,true
+la hai dong xuan phu yen,Thị trấn La Hai,Huyện Đồng Xuân,Tỉnh Phú Yên,Xã Đồng Xuân,Tỉnh Đắk Lắk,22081,13.379252,109.110711,22081,13.391000,109.094000,true
+"La Hai, Dong Xuan, PY",Thị trấn La Hai,Huyện Đồng Xuân,Tỉnh Phú Yên,Xã Đồng Xuân,Tỉnh Đắk Lắk,22081,13.379252,109.110711,22081,13.391000,109.094000,true
+"xã Sơn Hà, huyện Sơn Hòa, tỉnh Phú Yên",Xã Sơn Hà,Huyện Sơn Hòa,Tỉnh Phú Yên,Xã Sơn Hòa,Tỉnh Đắk Lắk,22165,13.057838,109.057209,22201,13.106000,108.991000,true
+"Sơn Hà, Sơn Hòa, Phú Yên",Xã Sơn Hà,Huyện Sơn Hòa,Tỉnh Phú Yên,Xã Sơn Hòa,Tỉnh Đắk Lắk,22165,13.057838,109.057209,22201,13.106000,108.991000,true
+"Sơn Hà, Sơn Hòa, P.Yên",Xã Sơn Hà,Huyện Sơn Hòa,Tỉnh Phú Yên,Xã Sơn Hòa,Tỉnh Đắk Lắk,22165,13.057838,109.057209,22201,13.106000,108.991000,true
+xa Son Ha huyen Son Hoa tinh Phu Yen,Xã Sơn Hà,Huyện Sơn Hòa,Tỉnh Phú Yên,Xã Sơn Hòa,Tỉnh Đắk Lắk,22165,13.057838,109.057209,22201,13.106000,108.991000,true
+"xa Son Ha, h. Son Hoa, P.Yen",Xã Sơn Hà,Huyện Sơn Hòa,Tỉnh Phú Yên,Xã Sơn Hòa,Tỉnh Đắk Lắk,22165,13.057838,109.057209,22201,13.106000,108.991000,true
+son ha son hoa phu yen,Xã Sơn Hà,Huyện Sơn Hòa,Tỉnh Phú Yên,Xã Sơn Hòa,Tỉnh Đắk Lắk,22165,13.057838,109.057209,22201,13.106000,108.991000,true
+"Son Ha, Son Hoa, PY",Xã Sơn Hà,Huyện Sơn Hòa,Tỉnh Phú Yên,Xã Sơn Hòa,Tỉnh Đắk Lắk,22165,13.057838,109.057209,22201,13.106000,108.991000,true

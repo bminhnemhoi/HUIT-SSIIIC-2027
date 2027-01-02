@@ -1,0 +1,16 @@
+# Đường đi cơ bản: một tin kẹt mái có đủ địa chỉ, chỉ huy duyệt, đội nhận và tới nơi.
+id: ket-mai
+title: Kẹt trên mái, đội tới nơi
+steps:
+  - ingest:
+      as: A
+      text: "Cứu với, nước lên tới mái rồi, 4 người kẹt trên mái nhà ở thôn Mỹ Xuân xã Hòa Thịnh, có bà 82 tuổi, gọi 0900000301"
+      phone: "0900000301"
+      expect: {hazards: [mac_ket], vulnerable: [nguoi_gia], commune_code: "22276", priority: P1}
+  - propose_dispatch: {}
+  - decide_plan: {approve: all}
+  - team_update: {incident: A, status: nhan}
+  - team_update: {incident: A, status: da_toi}
+expect_final:
+  - {incident_count: 1}
+  - {incident: A, priority: P1, state: EN_ROUTE, assigned: true, commune_code: "22276"}

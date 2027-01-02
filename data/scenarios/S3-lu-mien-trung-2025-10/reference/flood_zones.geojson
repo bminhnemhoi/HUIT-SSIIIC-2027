@@ -1,0 +1,1409 @@
+{
+ "type": "FeatureCollection",
+ "name": "S3 synthetic flood zones",
+ "description": "synthetic, illustrative only (source=minh_hoa_tong_hop). Vùng ngập minh họa cho S3: không phải quan trắc, không tính vào độ tin cậy. Không lấy từ bản đồ Copernicus EMSR848.",
+ "generated_by": "data/tools/build_s3.py",
+ "seed": 20251027,
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S3-FZ-01",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "1_2m",
+    "old_unit": "phường Hương Vinh, quận Phú Xuân, thành phố Huế",
+    "new_unit": "phường Hóa Châu, thành phố Huế",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       107.57905,
+       16.5166
+      ],
+      [
+       107.5768,
+       16.51854
+      ],
+      [
+       107.57524,
+       16.52128
+      ],
+      [
+       107.57045,
+       16.52361
+      ],
+      [
+       107.56848,
+       16.52248
+      ],
+      [
+       107.56561,
+       16.51841
+      ],
+      [
+       107.56344,
+       16.51613
+      ],
+      [
+       107.56397,
+       16.51252
+      ],
+      [
+       107.56716,
+       16.50776
+      ],
+      [
+       107.57151,
+       16.50969
+      ],
+      [
+       107.57661,
+       16.50839
+      ],
+      [
+       107.57884,
+       16.51156
+      ],
+      [
+       107.57905,
+       16.5166
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S3-FZ-02",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "1_2m",
+    "old_unit": "xã Quảng Thành, huyện Quảng Điền, thành phố Huế",
+    "new_unit": "phường Hóa Châu, thành phố Huế",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       107.57984,
+       16.54972
+      ],
+      [
+       107.57777,
+       16.55411
+      ],
+      [
+       107.57216,
+       16.55765
+      ],
+      [
+       107.5639,
+       16.55847
+      ],
+      [
+       107.55886,
+       16.55888
+      ],
+      [
+       107.55456,
+       16.55525
+      ],
+      [
+       107.55226,
+       16.54863
+      ],
+      [
+       107.55454,
+       16.5437
+      ],
+      [
+       107.55759,
+       16.53871
+      ],
+      [
+       107.56664,
+       16.53649
+      ],
+      [
+       107.57105,
+       16.54036
+      ],
+      [
+       107.57738,
+       16.54366
+      ],
+      [
+       107.57984,
+       16.54972
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S3-FZ-03",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "1_2m",
+    "old_unit": "xã Quảng Phước, huyện Quảng Điền, thành phố Huế",
+    "new_unit": "xã Quảng Điền, thành phố Huế",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       107.54669,
+       16.58605
+      ],
+      [
+       107.54743,
+       16.5904
+      ],
+      [
+       107.53946,
+       16.59465
+      ],
+      [
+       107.53768,
+       16.59905
+      ],
+      [
+       107.52785,
+       16.59791
+      ],
+      [
+       107.52431,
+       16.5941
+      ],
+      [
+       107.52564,
+       16.58527
+      ],
+      [
+       107.52462,
+       16.58043
+      ],
+      [
+       107.52994,
+       16.57372
+      ],
+      [
+       107.53619,
+       16.57668
+      ],
+      [
+       107.54099,
+       16.57309
+      ],
+      [
+       107.54838,
+       16.5784
+      ],
+      [
+       107.54669,
+       16.58605
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S3-FZ-04",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "1_2m",
+    "old_unit": "xã Phong Sơn, thị xã Phong Điền, thành phố Huế",
+    "new_unit": "phường Phong Thái, thành phố Huế",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       107.41615,
+       16.4922
+      ],
+      [
+       107.41071,
+       16.49555
+      ],
+      [
+       107.40992,
+       16.50215
+      ],
+      [
+       107.40232,
+       16.50344
+      ],
+      [
+       107.39848,
+       16.50317
+      ],
+      [
+       107.39259,
+       16.4968
+      ],
+      [
+       107.39117,
+       16.49105
+      ],
+      [
+       107.39239,
+       16.48706
+      ],
+      [
+       107.3989,
+       16.48306
+      ],
+      [
+       107.40272,
+       16.48267
+      ],
+      [
+       107.40927,
+       16.48377
+      ],
+      [
+       107.41439,
+       16.48598
+      ],
+      [
+       107.41615,
+       16.4922
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S3-FZ-05",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "1_2m",
+    "old_unit": "xã Hương Toàn, thị xã Hương Trà, thành phố Huế",
+    "new_unit": "phường Kim Trà, thành phố Huế",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       107.54583,
+       16.51222
+      ],
+      [
+       107.5454,
+       16.52042
+      ],
+      [
+       107.5388,
+       16.5226
+      ],
+      [
+       107.53435,
+       16.52461
+      ],
+      [
+       107.52959,
+       16.52448
+      ],
+      [
+       107.52646,
+       16.51791
+      ],
+      [
+       107.521,
+       16.51409
+      ],
+      [
+       107.52576,
+       16.50633
+      ],
+      [
+       107.53067,
+       16.50472
+      ],
+      [
+       107.53589,
+       16.49952
+      ],
+      [
+       107.53833,
+       16.50519
+      ],
+      [
+       107.54744,
+       16.50713
+      ],
+      [
+       107.54583,
+       16.51222
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S3-FZ-06",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "1_2m",
+    "old_unit": "phường Kim Long, quận Phú Xuân, thành phố Huế",
+    "new_unit": "phường Kim Long, thành phố Huế",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       107.5656,
+       16.46563
+      ],
+      [
+       107.56444,
+       16.46814
+      ],
+      [
+       107.56347,
+       16.46922
+      ],
+      [
+       107.56036,
+       16.46987
+      ],
+      [
+       107.5584,
+       16.46817
+      ],
+      [
+       107.55668,
+       16.46675
+      ],
+      [
+       107.55579,
+       16.46575
+      ],
+      [
+       107.55743,
+       16.46397
+      ],
+      [
+       107.55731,
+       16.46127
+      ],
+      [
+       107.55992,
+       16.46045
+      ],
+      [
+       107.5629,
+       16.46064
+      ],
+      [
+       107.56521,
+       16.46281
+      ],
+      [
+       107.5656,
+       16.46563
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S3-FZ-07",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "1_2m",
+    "old_unit": "phường Vỹ Dạ, quận Thuận Hóa, thành phố Huế",
+    "new_unit": "phường Vỹ Dạ, thành phố Huế",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       107.60373,
+       16.47887
+      ],
+      [
+       107.60378,
+       16.4813
+      ],
+      [
+       107.60071,
+       16.48192
+      ],
+      [
+       107.59814,
+       16.48305
+      ],
+      [
+       107.59585,
+       16.48204
+      ],
+      [
+       107.59336,
+       16.4811
+      ],
+      [
+       107.59273,
+       16.47918
+      ],
+      [
+       107.59334,
+       16.47536
+      ],
+      [
+       107.59561,
+       16.47338
+      ],
+      [
+       107.59868,
+       16.47326
+      ],
+      [
+       107.60218,
+       16.47345
+      ],
+      [
+       107.60241,
+       16.47679
+      ],
+      [
+       107.60373,
+       16.47887
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S3-FZ-08",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "0_5_1m",
+    "old_unit": "xã Thủy Thanh, thị xã Hương Thủy, thành phố Huế",
+    "new_unit": "phường Thanh Thủy, thành phố Huế",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       107.65225,
+       16.46442
+      ],
+      [
+       107.65219,
+       16.47125
+      ],
+      [
+       107.64515,
+       16.47217
+      ],
+      [
+       107.64286,
+       16.47463
+      ],
+      [
+       107.63655,
+       16.47185
+      ],
+      [
+       107.63271,
+       16.47052
+      ],
+      [
+       107.62902,
+       16.46408
+      ],
+      [
+       107.63256,
+       16.45999
+      ],
+      [
+       107.63871,
+       16.45814
+      ],
+      [
+       107.64295,
+       16.45572
+      ],
+      [
+       107.64617,
+       16.45625
+      ],
+      [
+       107.65321,
+       16.45972
+      ],
+      [
+       107.65225,
+       16.46442
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S3-FZ-09",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "1_2m",
+    "old_unit": "thị trấn Ái Nghĩa, huyện Đại Lộc, tỉnh Quảng Nam",
+    "new_unit": "xã Đại Lộc, thành phố Đà Nẵng",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       108.12266,
+       15.8882
+      ],
+      [
+       108.12138,
+       15.8921
+      ],
+      [
+       108.11711,
+       15.89444
+      ],
+      [
+       108.11362,
+       15.89826
+      ],
+      [
+       108.11004,
+       15.89358
+      ],
+      [
+       108.10475,
+       15.89131
+      ],
+      [
+       108.10542,
+       15.88654
+      ],
+      [
+       108.10353,
+       15.8807
+      ],
+      [
+       108.10706,
+       15.87841
+      ],
+      [
+       108.11357,
+       15.8762
+      ],
+      [
+       108.12051,
+       15.87802
+      ],
+      [
+       108.12023,
+       15.88248
+      ],
+      [
+       108.12266,
+       15.8882
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S3-FZ-10",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "tren_2m",
+    "old_unit": "xã Đại Cường, huyện Đại Lộc, tỉnh Quảng Nam",
+    "new_unit": "xã Vu Gia, thành phố Đà Nẵng",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       108.10041,
+       15.85358
+      ],
+      [
+       108.09677,
+       15.85927
+      ],
+      [
+       108.09462,
+       15.86167
+      ],
+      [
+       108.0895,
+       15.86469
+      ],
+      [
+       108.08618,
+       15.86203
+      ],
+      [
+       108.07915,
+       15.85952
+      ],
+      [
+       108.07737,
+       15.855
+      ],
+      [
+       108.08095,
+       15.85185
+      ],
+      [
+       108.08268,
+       15.84454
+      ],
+      [
+       108.08825,
+       15.8462
+      ],
+      [
+       108.09262,
+       15.84796
+      ],
+      [
+       108.09838,
+       15.85085
+      ],
+      [
+       108.10041,
+       15.85358
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S3-FZ-11",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "1_2m",
+    "old_unit": "xã Đại Đồng, huyện Đại Lộc, tỉnh Quảng Nam",
+    "new_unit": "xã Hà Nha, thành phố Đà Nẵng",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       107.99882,
+       15.89345
+      ],
+      [
+       107.99625,
+       15.89621
+      ],
+      [
+       107.9953,
+       15.90273
+      ],
+      [
+       107.98974,
+       15.90542
+      ],
+      [
+       107.98085,
+       15.90268
+      ],
+      [
+       107.98013,
+       15.89656
+      ],
+      [
+       107.97802,
+       15.89176
+      ],
+      [
+       107.97766,
+       15.88488
+      ],
+      [
+       107.984,
+       15.88278
+      ],
+      [
+       107.98759,
+       15.8804
+      ],
+      [
+       107.9972,
+       15.88154
+      ],
+      [
+       108.0001,
+       15.88564
+      ],
+      [
+       107.99882,
+       15.89345
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S3-FZ-12",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "1_2m",
+    "old_unit": "xã Đại Lãnh, huyện Đại Lộc, tỉnh Quảng Nam",
+    "new_unit": "xã Thượng Đức, thành phố Đà Nẵng",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       107.95692,
+       15.87806
+      ],
+      [
+       107.95682,
+       15.88512
+      ],
+      [
+       107.95137,
+       15.88668
+      ],
+      [
+       107.94883,
+       15.88963
+      ],
+      [
+       107.94255,
+       15.88477
+      ],
+      [
+       107.93632,
+       15.88347
+      ],
+      [
+       107.93636,
+       15.87821
+      ],
+      [
+       107.93819,
+       15.87272
+      ],
+      [
+       107.94215,
+       15.8711
+      ],
+      [
+       107.94843,
+       15.86675
+      ],
+      [
+       107.95294,
+       15.87107
+      ],
+      [
+       107.95683,
+       15.87182
+      ],
+      [
+       107.95692,
+       15.87806
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S3-FZ-13",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "1_2m",
+    "old_unit": "xã Duy Tân, huyện Duy Xuyên, tỉnh Quảng Nam",
+    "new_unit": "xã Thu Bồn, thành phố Đà Nẵng",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       108.10206,
+       15.80931
+      ],
+      [
+       108.09827,
+       15.81634
+      ],
+      [
+       108.09444,
+       15.81676
+      ],
+      [
+       108.08849,
+       15.81895
+      ],
+      [
+       108.08461,
+       15.81995
+      ],
+      [
+       108.08012,
+       15.8152
+      ],
+      [
+       108.07793,
+       15.81034
+      ],
+      [
+       108.08168,
+       15.80568
+      ],
+      [
+       108.08399,
+       15.79967
+      ],
+      [
+       108.08832,
+       15.80199
+      ],
+      [
+       108.09483,
+       15.79891
+      ],
+      [
+       108.09679,
+       15.80498
+      ],
+      [
+       108.10206,
+       15.80931
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S3-FZ-14",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "1_2m",
+    "old_unit": "xã Duy Vinh, huyện Duy Xuyên, tỉnh Quảng Nam",
+    "new_unit": "xã Nam Phước, thành phố Đà Nẵng",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       108.34849,
+       15.84736
+      ],
+      [
+       108.34577,
+       15.85193
+      ],
+      [
+       108.34104,
+       15.85703
+      ],
+      [
+       108.33621,
+       15.85662
+      ],
+      [
+       108.32881,
+       15.85717
+      ],
+      [
+       108.32597,
+       15.85166
+      ],
+      [
+       108.3255,
+       15.84762
+      ],
+      [
+       108.32802,
+       15.84388
+      ],
+      [
+       108.3301,
+       15.83799
+      ],
+      [
+       108.33711,
+       15.83787
+      ],
+      [
+       108.34201,
+       15.83721
+      ],
+      [
+       108.34687,
+       15.84235
+      ],
+      [
+       108.34849,
+       15.84736
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S3-FZ-15",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "tren_2m",
+    "old_unit": "xã Điện Quang, thị xã Điện Bàn, tỉnh Quảng Nam",
+    "new_unit": "xã Gò Nổi, thành phố Đà Nẵng",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       108.18345,
+       15.84751
+      ],
+      [
+       108.18192,
+       15.85436
+      ],
+      [
+       108.17696,
+       15.85699
+      ],
+      [
+       108.17066,
+       15.8603
+      ],
+      [
+       108.16766,
+       15.85919
+      ],
+      [
+       108.16412,
+       15.85145
+      ],
+      [
+       108.16141,
+       15.84954
+      ],
+      [
+       108.1633,
+       15.84374
+      ],
+      [
+       108.16659,
+       15.83851
+      ],
+      [
+       108.17075,
+       15.83653
+      ],
+      [
+       108.17804,
+       15.84085
+      ],
+      [
+       108.18232,
+       15.84181
+      ],
+      [
+       108.18345,
+       15.84751
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S3-FZ-16",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "1_2m",
+    "old_unit": "phường Minh An, thành phố Hội An, tỉnh Quảng Nam",
+    "new_unit": "phường Hội An, thành phố Đà Nẵng",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       108.33175,
+       15.87817
+      ],
+      [
+       108.33123,
+       15.87997
+      ],
+      [
+       108.3295,
+       15.88137
+      ],
+      [
+       108.3283,
+       15.8809
+      ],
+      [
+       108.32604,
+       15.88106
+      ],
+      [
+       108.32517,
+       15.88029
+      ],
+      [
+       108.32503,
+       15.87811
+      ],
+      [
+       108.3246,
+       15.87654
+      ],
+      [
+       108.32684,
+       15.87542
+      ],
+      [
+       108.32781,
+       15.87521
+      ],
+      [
+       108.32942,
+       15.87569
+      ],
+      [
+       108.33053,
+       15.87665
+      ],
+      [
+       108.33175,
+       15.87817
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S3-FZ-17",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "tren_2m",
+    "old_unit": "phường Cẩm Nam, thành phố Hội An, tỉnh Quảng Nam",
+    "new_unit": "phường Hội An, thành phố Đà Nẵng",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       108.35158,
+       15.86988
+      ],
+      [
+       108.3518,
+       15.87268
+      ],
+      [
+       108.34924,
+       15.87404
+      ],
+      [
+       108.34744,
+       15.87333
+      ],
+      [
+       108.34534,
+       15.87455
+      ],
+      [
+       108.34409,
+       15.87142
+      ],
+      [
+       108.34251,
+       15.86963
+      ],
+      [
+       108.34371,
+       15.86772
+      ],
+      [
+       108.34472,
+       15.86636
+      ],
+      [
+       108.34744,
+       15.86619
+      ],
+      [
+       108.34954,
+       15.86696
+      ],
+      [
+       108.35103,
+       15.86763
+      ],
+      [
+       108.35158,
+       15.86988
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S3-FZ-18",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "1_2m",
+    "old_unit": "xã Cẩm Kim, thành phố Hội An, tỉnh Quảng Nam",
+    "new_unit": "phường Hội An, thành phố Đà Nẵng",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       108.33058,
+       15.86305
+      ],
+      [
+       108.32825,
+       15.86538
+      ],
+      [
+       108.32695,
+       15.86877
+      ],
+      [
+       108.32418,
+       15.86885
+      ],
+      [
+       108.32079,
+       15.86629
+      ],
+      [
+       108.31822,
+       15.86598
+      ],
+      [
+       108.31645,
+       15.86312
+      ],
+      [
+       108.31777,
+       15.85947
+      ],
+      [
+       108.3198,
+       15.85633
+      ],
+      [
+       108.32296,
+       15.85567
+      ],
+      [
+       108.32772,
+       15.85717
+      ],
+      [
+       108.3286,
+       15.85986
+      ],
+      [
+       108.33058,
+       15.86305
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S3-FZ-19",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "0_5_1m",
+    "old_unit": "xã Nghĩa Dũng, thành phố Quảng Ngãi, tỉnh Quảng Ngãi",
+    "new_unit": "xã An Phú, tỉnh Quảng Ngãi",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       108.85634,
+       15.12857
+      ],
+      [
+       108.85472,
+       15.13401
+      ],
+      [
+       108.85141,
+       15.13815
+      ],
+      [
+       108.84676,
+       15.13613
+      ],
+      [
+       108.84413,
+       15.13541
+      ],
+      [
+       108.84157,
+       15.13343
+      ],
+      [
+       108.83942,
+       15.13002
+      ],
+      [
+       108.83928,
+       15.12383
+      ],
+      [
+       108.84432,
+       15.12339
+      ],
+      [
+       108.84785,
+       15.12032
+      ],
+      [
+       108.8515,
+       15.1225
+      ],
+      [
+       108.85478,
+       15.12502
+      ],
+      [
+       108.85634,
+       15.12857
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S3-FZ-20",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "0_5_1m",
+    "old_unit": "xã Hành Dũng, huyện Nghĩa Hành, tỉnh Quảng Ngãi",
+    "new_unit": "xã Phước Giang, tỉnh Quảng Ngãi",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       108.73668,
+       15.06335
+      ],
+      [
+       108.73105,
+       15.06859
+      ],
+      [
+       108.72753,
+       15.07103
+      ],
+      [
+       108.72574,
+       15.0724
+      ],
+      [
+       108.71979,
+       15.07171
+      ],
+      [
+       108.71421,
+       15.06875
+      ],
+      [
+       108.7121,
+       15.06217
+      ],
+      [
+       108.71579,
+       15.05875
+      ],
+      [
+       108.71832,
+       15.05546
+      ],
+      [
+       108.72603,
+       15.05342
+      ],
+      [
+       108.72916,
+       15.05708
+      ],
+      [
+       108.73245,
+       15.05789
+      ],
+      [
+       108.73668,
+       15.06335
+      ]
+     ]
+    ]
+   }
+  }
+ ]
+}

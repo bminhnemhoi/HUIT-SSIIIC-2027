@@ -1,0 +1,715 @@
+{
+ "type": "FeatureCollection",
+ "name": "S1 synthetic flood zones",
+ "description": "synthetic, illustrative only (source=minh_hoa_tong_hop), for demo; replace with Copernicus EMSR848 when downloaded. Vùng ngập minh họa (dữ liệu tổng hợp) cho demo S1: không phải quan trắc, không tính vào độ tin cậy, không dùng cho quyết định thật.",
+ "depth_classes": {
+  "duoi_0_5m": "dưới 0,5 m",
+  "0_5_1m": "0,5 đến 1 m",
+  "1_2m": "1 đến 2 m",
+  "tren_2m": "trên 2 m"
+ },
+ "generated_by": "data/tools/build_s1.py",
+ "seed": 20251119,
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S1-FZ-01",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "tren_2m",
+    "old_unit": "xã Hòa Thịnh, huyện Tây Hòa, tỉnh Phú Yên",
+    "new_unit": "xã Hòa Thịnh, tỉnh Đắk Lắk",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       109.28285,
+       12.8741
+      ],
+      [
+       109.27675,
+       12.88464
+      ],
+      [
+       109.27114,
+       12.89465
+      ],
+      [
+       109.25987,
+       12.89594
+      ],
+      [
+       109.25093,
+       12.89317
+      ],
+      [
+       109.24085,
+       12.8849
+      ],
+      [
+       109.2364,
+       12.87757
+      ],
+      [
+       109.23702,
+       12.86852
+      ],
+      [
+       109.25094,
+       12.85682
+      ],
+      [
+       109.26148,
+       12.85882
+      ],
+      [
+       109.27169,
+       12.86128
+      ],
+      [
+       109.27446,
+       12.86691
+      ],
+      [
+       109.28285,
+       12.8741
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S1-FZ-02",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "tren_2m",
+    "old_unit": "phường Phú Lâm, thành phố Tuy Hòa, tỉnh Phú Yên",
+    "new_unit": "phường Phú Yên, tỉnh Đắk Lắk",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       109.32328,
+       13.04763
+      ],
+      [
+       109.32525,
+       13.06006
+      ],
+      [
+       109.31921,
+       13.05953
+      ],
+      [
+       109.31161,
+       13.06638
+      ],
+      [
+       109.30344,
+       13.06488
+      ],
+      [
+       109.29892,
+       13.05462
+      ],
+      [
+       109.29451,
+       13.0496
+      ],
+      [
+       109.29991,
+       13.04277
+      ],
+      [
+       109.30221,
+       13.03708
+      ],
+      [
+       109.31196,
+       13.03564
+      ],
+      [
+       109.31589,
+       13.03666
+      ],
+      [
+       109.32423,
+       13.03872
+      ],
+      [
+       109.32328,
+       13.04763
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S1-FZ-03",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "1_2m",
+    "old_unit": "xã Hòa Mỹ Đông, huyện Tây Hòa, tỉnh Phú Yên",
+    "new_unit": "xã Hòa Mỹ, tỉnh Đắk Lắk",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       109.2128,
+       12.89846
+      ],
+      [
+       109.21174,
+       12.90982
+      ],
+      [
+       109.20494,
+       12.91833
+      ],
+      [
+       109.19297,
+       12.91383
+      ],
+      [
+       109.1869,
+       12.91639
+      ],
+      [
+       109.17923,
+       12.9048
+      ],
+      [
+       109.17556,
+       12.89889
+      ],
+      [
+       109.17541,
+       12.8894
+      ],
+      [
+       109.18324,
+       12.88273
+      ],
+      [
+       109.19278,
+       12.88435
+      ],
+      [
+       109.20125,
+       12.88614
+      ],
+      [
+       109.21153,
+       12.8871
+      ],
+      [
+       109.2128,
+       12.89846
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S1-FZ-04",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "1_2m",
+    "old_unit": "xã Sơn Thành Đông, huyện Tây Hòa, tỉnh Phú Yên",
+    "new_unit": "xã Sơn Thành, tỉnh Đắk Lắk",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       109.11623,
+       12.95179
+      ],
+      [
+       109.11122,
+       12.95885
+      ],
+      [
+       109.10926,
+       12.96404
+      ],
+      [
+       109.10002,
+       12.96346
+      ],
+      [
+       109.08978,
+       12.96193
+      ],
+      [
+       109.08386,
+       12.95685
+      ],
+      [
+       109.08396,
+       12.94998
+      ],
+      [
+       109.08358,
+       12.94295
+      ],
+      [
+       109.09076,
+       12.93352
+      ],
+      [
+       109.09888,
+       12.93583
+      ],
+      [
+       109.10825,
+       12.93613
+      ],
+      [
+       109.11099,
+       12.94213
+      ],
+      [
+       109.11623,
+       12.95179
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S1-FZ-05",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "1_2m",
+    "old_unit": "xã Hòa Thắng, huyện Phú Hòa, tỉnh Phú Yên",
+    "new_unit": "xã Phú Hòa 1, tỉnh Đắk Lắk",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       109.26158,
+       13.04308
+      ],
+      [
+       109.25982,
+       13.05219
+      ],
+      [
+       109.25727,
+       13.05628
+      ],
+      [
+       109.24488,
+       13.0606
+      ],
+      [
+       109.24183,
+       13.05644
+      ],
+      [
+       109.23404,
+       13.04926
+      ],
+      [
+       109.23362,
+       13.04518
+      ],
+      [
+       109.22915,
+       13.03512
+      ],
+      [
+       109.23503,
+       13.02782
+      ],
+      [
+       109.24738,
+       13.03061
+      ],
+      [
+       109.25474,
+       13.0297
+      ],
+      [
+       109.25995,
+       13.03438
+      ],
+      [
+       109.26158,
+       13.04308
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S1-FZ-06",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "1_2m",
+    "old_unit": "xã Hòa An, huyện Phú Hòa, tỉnh Phú Yên",
+    "new_unit": "phường Tuy Hòa, tỉnh Đắk Lắk",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       109.29079,
+       13.05407
+      ],
+      [
+       109.28825,
+       13.06194
+      ],
+      [
+       109.28105,
+       13.067
+      ],
+      [
+       109.27399,
+       13.07305
+      ],
+      [
+       109.26379,
+       13.06913
+      ],
+      [
+       109.26244,
+       13.06188
+      ],
+      [
+       109.26221,
+       13.05469
+      ],
+      [
+       109.26149,
+       13.04676
+      ],
+      [
+       109.26916,
+       13.04314
+      ],
+      [
+       109.27332,
+       13.03749
+      ],
+      [
+       109.28267,
+       13.0443
+      ],
+      [
+       109.28454,
+       13.0477
+      ],
+      [
+       109.29079,
+       13.05407
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S1-FZ-07",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "1_2m",
+    "old_unit": "phường Hòa Hiệp Trung, thị xã Đông Hòa, tỉnh Phú Yên",
+    "new_unit": "phường Hòa Hiệp, tỉnh Đắk Lắk",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       109.38789,
+       12.9946
+      ],
+      [
+       109.38634,
+       13.00563
+      ],
+      [
+       109.38265,
+       13.00866
+      ],
+      [
+       109.37104,
+       13.00989
+      ],
+      [
+       109.36406,
+       13.00657
+      ],
+      [
+       109.36224,
+       13.00298
+      ],
+      [
+       109.35648,
+       12.99671
+      ],
+      [
+       109.35961,
+       12.98909
+      ],
+      [
+       109.3646,
+       12.98219
+      ],
+      [
+       109.37482,
+       12.97815
+      ],
+      [
+       109.37848,
+       12.98322
+      ],
+      [
+       109.38844,
+       12.98589
+      ],
+      [
+       109.38789,
+       12.9946
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S1-FZ-08",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "1_2m",
+    "old_unit": "thị trấn La Hai, huyện Đồng Xuân, tỉnh Phú Yên",
+    "new_unit": "xã Đồng Xuân, tỉnh Đắk Lắk",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       109.12357,
+       13.38066
+      ],
+      [
+       109.12139,
+       13.38409
+      ],
+      [
+       109.11675,
+       13.39319
+      ],
+      [
+       109.11102,
+       13.39365
+      ],
+      [
+       109.1049,
+       13.39272
+      ],
+      [
+       109.09769,
+       13.38861
+      ],
+      [
+       109.09655,
+       13.37866
+      ],
+      [
+       109.10122,
+       13.37501
+      ],
+      [
+       109.10421,
+       13.36856
+      ],
+      [
+       109.11099,
+       13.36388
+      ],
+      [
+       109.11766,
+       13.36931
+      ],
+      [
+       109.12252,
+       13.37245
+      ],
+      [
+       109.12357,
+       13.38066
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S1-FZ-09",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "0_5_1m",
+    "old_unit": "xã An Hiệp, huyện Tuy An, tỉnh Phú Yên",
+    "new_unit": "xã Ô Loan, tỉnh Đắk Lắk",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       109.23899,
+       13.24146
+      ],
+      [
+       109.23414,
+       13.24961
+      ],
+      [
+       109.23027,
+       13.25687
+      ],
+      [
+       109.22515,
+       13.25797
+      ],
+      [
+       109.21526,
+       13.25546
+      ],
+      [
+       109.21153,
+       13.24828
+      ],
+      [
+       109.21277,
+       13.24452
+      ],
+      [
+       109.20989,
+       13.23541
+      ],
+      [
+       109.21793,
+       13.23137
+      ],
+      [
+       109.22344,
+       13.22925
+      ],
+      [
+       109.22981,
+       13.23482
+      ],
+      [
+       109.23586,
+       13.23793
+      ],
+      [
+       109.23899,
+       13.24146
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S1-FZ-10",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "0_5_1m",
+    "old_unit": "xã Xuân Phước, huyện Đồng Xuân, tỉnh Phú Yên",
+    "new_unit": "xã Xuân Phước, tỉnh Đắk Lắk",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       109.07933,
+       13.29006
+      ],
+      [
+       109.07861,
+       13.2931
+      ],
+      [
+       109.0742,
+       13.29721
+      ],
+      [
+       109.06972,
+       13.30123
+      ],
+      [
+       109.0637,
+       13.29733
+      ],
+      [
+       109.05837,
+       13.29344
+      ],
+      [
+       109.05938,
+       13.28769
+      ],
+      [
+       109.05912,
+       13.28204
+      ],
+      [
+       109.06296,
+       13.27949
+      ],
+      [
+       109.07023,
+       13.27429
+      ],
+      [
+       109.07679,
+       13.27633
+      ],
+      [
+       109.08001,
+       13.28297
+      ],
+      [
+       109.07933,
+       13.29006
+      ]
+     ]
+    ]
+   }
+  }
+ ]
+}

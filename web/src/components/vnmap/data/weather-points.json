@@ -1,0 +1,818 @@
+[
+  {
+    "provinceCode": "01",
+    "label": "Hà Nội, điểm 1",
+    "lat": 21.1887,
+    "lon": 105.8275
+  },
+  {
+    "provinceCode": "01",
+    "label": "Hà Nội, điểm 2",
+    "lat": 21.1068,
+    "lon": 105.4388
+  },
+  {
+    "provinceCode": "01",
+    "label": "Hà Nội, điểm 3",
+    "lat": 20.9841,
+    "lon": 105.7252
+  },
+  {
+    "provinceCode": "01",
+    "label": "Hà Nội, điểm 4",
+    "lat": 20.7386,
+    "lon": 105.8071
+  },
+  {
+    "provinceCode": "04",
+    "label": "Cao Bằng, điểm 1",
+    "lat": 22.8862,
+    "lon": 105.6
+  },
+  {
+    "provinceCode": "04",
+    "label": "Cao Bằng, điểm 2",
+    "lat": 22.7685,
+    "lon": 106.5415
+  },
+  {
+    "provinceCode": "04",
+    "label": "Cao Bằng, điểm 3",
+    "lat": 22.7293,
+    "lon": 106.0315
+  },
+  {
+    "provinceCode": "04",
+    "label": "Cao Bằng, điểm 4",
+    "lat": 22.5331,
+    "lon": 106.3453
+  },
+  {
+    "provinceCode": "08",
+    "label": "Tuyên Quang, điểm 1",
+    "lat": 23.0371,
+    "lon": 105.1633
+  },
+  {
+    "provinceCode": "08",
+    "label": "Tuyên Quang, điểm 2",
+    "lat": 22.5634,
+    "lon": 104.7369
+  },
+  {
+    "provinceCode": "08",
+    "label": "Tuyên Quang, điểm 3",
+    "lat": 22.4687,
+    "lon": 105.258
+  },
+  {
+    "provinceCode": "08",
+    "label": "Tuyên Quang, điểm 4",
+    "lat": 21.9002,
+    "lon": 105.258
+  },
+  {
+    "provinceCode": "11",
+    "label": "Điện Biên, điểm 1",
+    "lat": 22.278,
+    "lon": 102.3754
+  },
+  {
+    "provinceCode": "11",
+    "label": "Điện Biên, điểm 2",
+    "lat": 21.9455,
+    "lon": 102.7911
+  },
+  {
+    "provinceCode": "11",
+    "label": "Điện Biên, điểm 3",
+    "lat": 21.7792,
+    "lon": 103.2898
+  },
+  {
+    "provinceCode": "11",
+    "label": "Điện Biên, điểm 4",
+    "lat": 21.2389,
+    "lon": 103.1651
+  },
+  {
+    "provinceCode": "12",
+    "label": "Lai Châu, điểm 1",
+    "lat": 22.4557,
+    "lon": 102.633
+  },
+  {
+    "provinceCode": "12",
+    "label": "Lai Châu, điểm 2",
+    "lat": 22.3725,
+    "lon": 103.1738
+  },
+  {
+    "provinceCode": "12",
+    "label": "Lai Châu, điểm 3",
+    "lat": 22.2893,
+    "lon": 103.5482
+  },
+  {
+    "provinceCode": "12",
+    "label": "Lai Châu, điểm 4",
+    "lat": 21.9981,
+    "lon": 103.7978
+  },
+  {
+    "provinceCode": "14",
+    "label": "Sơn La, điểm 1",
+    "lat": 21.5949,
+    "lon": 103.6923
+  },
+  {
+    "provinceCode": "14",
+    "label": "Sơn La, điểm 2",
+    "lat": 21.2772,
+    "lon": 104.1008
+  },
+  {
+    "provinceCode": "14",
+    "label": "Sơn La, điểm 3",
+    "lat": 21.0049,
+    "lon": 103.6016
+  },
+  {
+    "provinceCode": "14",
+    "label": "Sơn La, điểm 4",
+    "lat": 21.0049,
+    "lon": 104.6454
+  },
+  {
+    "provinceCode": "15",
+    "label": "Lào Cai, điểm 1",
+    "lat": 22.5226,
+    "lon": 104.2566
+  },
+  {
+    "provinceCode": "15",
+    "label": "Lào Cai, điểm 2",
+    "lat": 22.4833,
+    "lon": 103.7858
+  },
+  {
+    "provinceCode": "15",
+    "label": "Lào Cai, điểm 3",
+    "lat": 21.9733,
+    "lon": 104.2566
+  },
+  {
+    "provinceCode": "15",
+    "label": "Lào Cai, điểm 4",
+    "lat": 21.7379,
+    "lon": 104.6882
+  },
+  {
+    "provinceCode": "19",
+    "label": "Thái Nguyên, điểm 1",
+    "lat": 22.4405,
+    "lon": 105.8045
+  },
+  {
+    "provinceCode": "19",
+    "label": "Thái Nguyên, điểm 2",
+    "lat": 22.0867,
+    "lon": 105.8045
+  },
+  {
+    "provinceCode": "19",
+    "label": "Thái Nguyên, điểm 3",
+    "lat": 21.7683,
+    "lon": 106.0167
+  },
+  {
+    "provinceCode": "19",
+    "label": "Thái Nguyên, điểm 4",
+    "lat": 21.5914,
+    "lon": 105.7337
+  },
+  {
+    "provinceCode": "20",
+    "label": "Lạng Sơn, điểm 1",
+    "lat": 22.1655,
+    "lon": 106.3968
+  },
+  {
+    "provinceCode": "20",
+    "label": "Lạng Sơn, điểm 2",
+    "lat": 21.8485,
+    "lon": 106.7139
+  },
+  {
+    "provinceCode": "20",
+    "label": "Lạng Sơn, điểm 3",
+    "lat": 21.6899,
+    "lon": 106.3334
+  },
+  {
+    "provinceCode": "20",
+    "label": "Lạng Sơn, điểm 4",
+    "lat": 21.5948,
+    "lon": 107.0627
+  },
+  {
+    "provinceCode": "22",
+    "label": "Quảng Ninh, điểm 1",
+    "lat": 21.4789,
+    "lon": 107.6955
+  },
+  {
+    "provinceCode": "22",
+    "label": "Quảng Ninh, điểm 2",
+    "lat": 21.3553,
+    "lon": 107.2835
+  },
+  {
+    "provinceCode": "22",
+    "label": "Quảng Ninh, điểm 3",
+    "lat": 21.0669,
+    "lon": 106.7891
+  },
+  {
+    "provinceCode": "22",
+    "label": "Quảng Ninh, điểm 4",
+    "lat": 21.0669,
+    "lon": 107.3247
+  },
+  {
+    "provinceCode": "24",
+    "label": "Bắc Ninh, điểm 1",
+    "lat": 21.3873,
+    "lon": 106.0975
+  },
+  {
+    "provinceCode": "24",
+    "label": "Bắc Ninh, điểm 2",
+    "lat": 21.3585,
+    "lon": 106.5006
+  },
+  {
+    "provinceCode": "24",
+    "label": "Bắc Ninh, điểm 3",
+    "lat": 21.3585,
+    "lon": 106.8173
+  },
+  {
+    "provinceCode": "24",
+    "label": "Bắc Ninh, điểm 4",
+    "lat": 21.1282,
+    "lon": 106.1551
+  },
+  {
+    "provinceCode": "25",
+    "label": "Phú Thọ, điểm 1",
+    "lat": 21.3829,
+    "lon": 105.0788
+  },
+  {
+    "provinceCode": "25",
+    "label": "Phú Thọ, điểm 2",
+    "lat": 21.3475,
+    "lon": 105.5026
+  },
+  {
+    "provinceCode": "25",
+    "label": "Phú Thọ, điểm 3",
+    "lat": 20.8531,
+    "lon": 105.1494
+  },
+  {
+    "provinceCode": "25",
+    "label": "Phú Thọ, điểm 4",
+    "lat": 20.5705,
+    "lon": 105.538
+  },
+  {
+    "provinceCode": "31",
+    "label": "Hải Phòng, điểm 1",
+    "lat": 21.0363,
+    "lon": 106.4279
+  },
+  {
+    "provinceCode": "31",
+    "label": "Hải Phòng, điểm 2",
+    "lat": 20.8343,
+    "lon": 106.3067
+  },
+  {
+    "provinceCode": "31",
+    "label": "Hải Phòng, điểm 3",
+    "lat": 20.7938,
+    "lon": 106.63
+  },
+  {
+    "provinceCode": "31",
+    "label": "Hải Phòng, điểm 4",
+    "lat": 20.7938,
+    "lon": 106.9937
+  },
+  {
+    "provinceCode": "33",
+    "label": "Hưng Yên, điểm 1",
+    "lat": 20.8323,
+    "lon": 106.0372
+  },
+  {
+    "provinceCode": "33",
+    "label": "Hưng Yên, điểm 2",
+    "lat": 20.5837,
+    "lon": 106.2667
+  },
+  {
+    "provinceCode": "33",
+    "label": "Hưng Yên, điểm 3",
+    "lat": 20.5454,
+    "lon": 106.5154
+  },
+  {
+    "provinceCode": "33",
+    "label": "Hưng Yên, điểm 4",
+    "lat": 20.3733,
+    "lon": 106.458
+  },
+  {
+    "provinceCode": "37",
+    "label": "Ninh Bình, điểm 1",
+    "lat": 20.4992,
+    "lon": 105.9992
+  },
+  {
+    "provinceCode": "37",
+    "label": "Ninh Bình, điểm 2",
+    "lat": 20.2906,
+    "lon": 105.8166
+  },
+  {
+    "provinceCode": "37",
+    "label": "Ninh Bình, điểm 3",
+    "lat": 20.2645,
+    "lon": 106.3382
+  },
+  {
+    "provinceCode": "37",
+    "label": "Ninh Bình, điểm 4",
+    "lat": 20.1341,
+    "lon": 106.1035
+  },
+  {
+    "provinceCode": "38",
+    "label": "Thanh Hóa, điểm 1",
+    "lat": 20.4136,
+    "lon": 104.822
+  },
+  {
+    "provinceCode": "38",
+    "label": "Thanh Hóa, điểm 2",
+    "lat": 20.116,
+    "lon": 105.2896
+  },
+  {
+    "provinceCode": "38",
+    "label": "Thanh Hóa, điểm 3",
+    "lat": 19.946,
+    "lon": 105.7572
+  },
+  {
+    "provinceCode": "38",
+    "label": "Thanh Hóa, điểm 4",
+    "lat": 19.6059,
+    "lon": 105.5446
+  },
+  {
+    "provinceCode": "40",
+    "label": "Nghệ An, điểm 1",
+    "lat": 19.6762,
+    "lon": 104.9466
+  },
+  {
+    "provinceCode": "40",
+    "label": "Nghệ An, điểm 2",
+    "lat": 19.3625,
+    "lon": 104.3192
+  },
+  {
+    "provinceCode": "40",
+    "label": "Nghệ An, điểm 3",
+    "lat": 19.1534,
+    "lon": 104.9466
+  },
+  {
+    "provinceCode": "40",
+    "label": "Nghệ An, điểm 4",
+    "lat": 18.9442,
+    "lon": 105.4695
+  },
+  {
+    "provinceCode": "42",
+    "label": "Hà Tĩnh, điểm 1",
+    "lat": 18.4941,
+    "lon": 105.6842
+  },
+  {
+    "provinceCode": "42",
+    "label": "Hà Tĩnh, điểm 2",
+    "lat": 18.4238,
+    "lon": 105.3325
+  },
+  {
+    "provinceCode": "42",
+    "label": "Hà Tĩnh, điểm 3",
+    "lat": 18.2127,
+    "lon": 105.7545
+  },
+  {
+    "provinceCode": "42",
+    "label": "Hà Tĩnh, điểm 4",
+    "lat": 18.1072,
+    "lon": 106.1766
+  },
+  {
+    "provinceCode": "44",
+    "label": "Quảng Trị, điểm 1",
+    "lat": 17.844,
+    "lon": 105.9
+  },
+  {
+    "provinceCode": "44",
+    "label": "Quảng Trị, điểm 2",
+    "lat": 17.6202,
+    "lon": 106.258
+  },
+  {
+    "provinceCode": "44",
+    "label": "Quảng Trị, điểm 3",
+    "lat": 17.1727,
+    "lon": 106.616
+  },
+  {
+    "provinceCode": "44",
+    "label": "Quảng Trị, điểm 4",
+    "lat": 16.7251,
+    "lon": 106.9741
+  },
+  {
+    "provinceCode": "46",
+    "label": "Huế, điểm 1",
+    "lat": 16.4442,
+    "lon": 107.2813
+  },
+  {
+    "provinceCode": "46",
+    "label": "Huế, điểm 2",
+    "lat": 16.3282,
+    "lon": 107.4843
+  },
+  {
+    "provinceCode": "46",
+    "label": "Huế, điểm 3",
+    "lat": 16.2992,
+    "lon": 107.8904
+  },
+  {
+    "provinceCode": "46",
+    "label": "Huế, điểm 4",
+    "lat": 16.1542,
+    "lon": 107.6584
+  },
+  {
+    "provinceCode": "48",
+    "label": "Đà Nẵng, điểm 1",
+    "lat": 15.8875,
+    "lon": 108.0324
+  },
+  {
+    "provinceCode": "48",
+    "label": "Đà Nẵng, điểm 2",
+    "lat": 15.7347,
+    "lon": 107.5356
+  },
+  {
+    "provinceCode": "48",
+    "label": "Đà Nẵng, điểm 3",
+    "lat": 15.5436,
+    "lon": 108.4145
+  },
+  {
+    "provinceCode": "48",
+    "label": "Đà Nẵng, điểm 4",
+    "lat": 15.3143,
+    "lon": 108.0324
+  },
+  {
+    "provinceCode": "51",
+    "label": "Quảng Ngãi, điểm 1",
+    "lat": 15.1702,
+    "lon": 108.5803
+  },
+  {
+    "provinceCode": "51",
+    "label": "Quảng Ngãi, điểm 2",
+    "lat": 14.8982,
+    "lon": 107.8551
+  },
+  {
+    "provinceCode": "51",
+    "label": "Quảng Ngãi, điểm 3",
+    "lat": 14.7623,
+    "lon": 108.5803
+  },
+  {
+    "provinceCode": "51",
+    "label": "Quảng Ngãi, điểm 4",
+    "lat": 14.3543,
+    "lon": 107.7191
+  },
+  {
+    "provinceCode": "52",
+    "label": "Gia Lai, điểm 1",
+    "lat": 14.1679,
+    "lon": 108.9571
+  },
+  {
+    "provinceCode": "52",
+    "label": "Gia Lai, điểm 2",
+    "lat": 14.1201,
+    "lon": 108.3835
+  },
+  {
+    "provinceCode": "52",
+    "label": "Gia Lai, điểm 3",
+    "lat": 13.7855,
+    "lon": 107.8577
+  },
+  {
+    "provinceCode": "52",
+    "label": "Gia Lai, điểm 4",
+    "lat": 13.4509,
+    "lon": 108.6225
+  },
+  {
+    "provinceCode": "56",
+    "label": "Khánh Hòa, điểm 1",
+    "lat": 12.4733,
+    "lon": 109.0489
+  },
+  {
+    "provinceCode": "56",
+    "label": "Khánh Hòa, điểm 2",
+    "lat": 11.8101,
+    "lon": 108.9384
+  },
+  {
+    "provinceCode": "56",
+    "label": "Khánh Hòa, điểm 3",
+    "lat": 10.7049,
+    "lon": 117.2275
+  },
+  {
+    "provinceCode": "56",
+    "label": "Khánh Hòa, điểm 4",
+    "lat": 7.8314,
+    "lon": 110.4857
+  },
+  {
+    "provinceCode": "66",
+    "label": "Đắk Lắk, điểm 1",
+    "lat": 13.2222,
+    "lon": 109.0886
+  },
+  {
+    "provinceCode": "66",
+    "label": "Đắk Lắk, điểm 2",
+    "lat": 13.0743,
+    "lon": 107.9052
+  },
+  {
+    "provinceCode": "66",
+    "label": "Đắk Lắk, điểm 3",
+    "lat": 12.8278,
+    "lon": 108.5955
+  },
+  {
+    "provinceCode": "66",
+    "label": "Đắk Lắk, điểm 4",
+    "lat": 12.4826,
+    "lon": 108.2504
+  },
+  {
+    "provinceCode": "68",
+    "label": "Lâm Đồng, điểm 1",
+    "lat": 12.3213,
+    "lon": 107.6389
+  },
+  {
+    "provinceCode": "68",
+    "label": "Lâm Đồng, điểm 2",
+    "lat": 11.8597,
+    "lon": 107.9851
+  },
+  {
+    "provinceCode": "68",
+    "label": "Lâm Đồng, điểm 3",
+    "lat": 11.5135,
+    "lon": 108.4467
+  },
+  {
+    "provinceCode": "68",
+    "label": "Lâm Đồng, điểm 4",
+    "lat": 11.1096,
+    "lon": 107.812
+  },
+  {
+    "provinceCode": "75",
+    "label": "Đồng Nai, điểm 1",
+    "lat": 11.9311,
+    "lon": 107.1207
+  },
+  {
+    "provinceCode": "75",
+    "label": "Đồng Nai, điểm 2",
+    "lat": 11.6736,
+    "lon": 106.6915
+  },
+  {
+    "provinceCode": "75",
+    "label": "Đồng Nai, điểm 3",
+    "lat": 11.3731,
+    "lon": 107.2065
+  },
+  {
+    "provinceCode": "75",
+    "label": "Đồng Nai, điểm 4",
+    "lat": 10.901,
+    "lon": 107.1636
+  },
+  {
+    "provinceCode": "79",
+    "label": "Hồ Chí Minh, điểm 1",
+    "lat": 11.25,
+    "lon": 106.5779
+  },
+  {
+    "provinceCode": "79",
+    "label": "Hồ Chí Minh, điểm 2",
+    "lat": 10.8915,
+    "lon": 106.7213
+  },
+  {
+    "provinceCode": "79",
+    "label": "Hồ Chí Minh, điểm 3",
+    "lat": 10.6047,
+    "lon": 107.2232
+  },
+  {
+    "provinceCode": "79",
+    "label": "Hồ Chí Minh, điểm 4",
+    "lat": 8.7405,
+    "lon": 106.6496
+  },
+  {
+    "provinceCode": "80",
+    "label": "Tây Ninh, điểm 1",
+    "lat": 11.4881,
+    "lon": 106.1418
+  },
+  {
+    "provinceCode": "80",
+    "label": "Tây Ninh, điểm 2",
+    "lat": 11.0371,
+    "lon": 106.2806
+  },
+  {
+    "provinceCode": "80",
+    "label": "Tây Ninh, điểm 3",
+    "lat": 10.7596,
+    "lon": 105.8643
+  },
+  {
+    "provinceCode": "80",
+    "label": "Tây Ninh, điểm 4",
+    "lat": 10.6209,
+    "lon": 106.454
+  },
+  {
+    "provinceCode": "82",
+    "label": "Đồng Tháp, điểm 1",
+    "lat": 10.7223,
+    "lon": 105.4911
+  },
+  {
+    "provinceCode": "82",
+    "label": "Đồng Tháp, điểm 2",
+    "lat": 10.4387,
+    "lon": 106.1798
+  },
+  {
+    "provinceCode": "82",
+    "label": "Đồng Tháp, điểm 3",
+    "lat": 10.3981,
+    "lon": 105.7747
+  },
+  {
+    "provinceCode": "82",
+    "label": "Đồng Tháp, điểm 4",
+    "lat": 10.3576,
+    "lon": 106.6255
+  },
+  {
+    "provinceCode": "86",
+    "label": "Vĩnh Long, điểm 1",
+    "lat": 10.0956,
+    "lon": 105.945
+  },
+  {
+    "provinceCode": "86",
+    "label": "Vĩnh Long, điểm 2",
+    "lat": 10.0956,
+    "lon": 106.2222
+  },
+  {
+    "provinceCode": "86",
+    "label": "Vĩnh Long, điểm 3",
+    "lat": 10.0956,
+    "lon": 106.5549
+  },
+  {
+    "provinceCode": "86",
+    "label": "Vĩnh Long, điểm 4",
+    "lat": 9.7351,
+    "lon": 106.3609
+  },
+  {
+    "provinceCode": "91",
+    "label": "An Giang, điểm 1",
+    "lat": 10.4237,
+    "lon": 105.0729
+  },
+  {
+    "provinceCode": "91",
+    "label": "An Giang, điểm 2",
+    "lat": 10.265,
+    "lon": 104.0674
+  },
+  {
+    "provinceCode": "91",
+    "label": "An Giang, điểm 3",
+    "lat": 9.7887,
+    "lon": 105.1788
+  },
+  {
+    "provinceCode": "91",
+    "label": "An Giang, điểm 4",
+    "lat": 9.3124,
+    "lon": 103.4853
+  },
+  {
+    "provinceCode": "92",
+    "label": "Cần Thơ, điểm 1",
+    "lat": 10.1225,
+    "lon": 105.5092
+  },
+  {
+    "provinceCode": "92",
+    "label": "Cần Thơ, điểm 2",
+    "lat": 9.7716,
+    "lon": 105.6712
+  },
+  {
+    "provinceCode": "92",
+    "label": "Cần Thơ, điểm 3",
+    "lat": 9.5826,
+    "lon": 106.0761
+  },
+  {
+    "provinceCode": "92",
+    "label": "Cần Thơ, điểm 4",
+    "lat": 9.4477,
+    "lon": 105.8062
+  },
+  {
+    "provinceCode": "96",
+    "label": "Cà Mau, điểm 1",
+    "lat": 9.3462,
+    "lon": 105.5233
+  },
+  {
+    "provinceCode": "96",
+    "label": "Cà Mau, điểm 2",
+    "lat": 9.3156,
+    "lon": 105.003
+  },
+  {
+    "provinceCode": "96",
+    "label": "Cà Mau, điểm 3",
+    "lat": 9.0402,
+    "lon": 105.2478
+  },
+  {
+    "provinceCode": "96",
+    "label": "Cà Mau, điểm 4",
+    "lat": 8.7953,
+    "lon": 104.9724
+  }
+]

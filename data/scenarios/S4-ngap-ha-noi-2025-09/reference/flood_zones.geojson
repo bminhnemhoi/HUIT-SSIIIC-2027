@@ -1,0 +1,1269 @@
+{
+ "type": "FeatureCollection",
+ "name": "S4 synthetic flood zones",
+ "description": "synthetic, illustrative only (source=minh_hoa_tong_hop). Vùng ngập minh họa cho S4: không phải quan trắc, không tính vào độ tin cậy. Không tìm thấy bản đồ Copernicus EMS, Charter hay UNOSAT cho trận ngập này.",
+ "generated_by": "data/tools/build_s4.py",
+ "seed": 20250930,
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S4-FZ-01",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "0_5_1m",
+    "old_unit": "phường Ô Chợ Dừa, quận Đống Đa, thành phố Hà Nội",
+    "new_unit": "phường Ô Chợ Dừa, thành phố Hà Nội",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       105.82848,
+       21.0201
+      ],
+      [
+       105.82864,
+       21.02206
+      ],
+      [
+       105.82674,
+       21.0237
+      ],
+      [
+       105.82491,
+       21.02452
+      ],
+      [
+       105.8225,
+       21.02446
+      ],
+      [
+       105.82065,
+       21.02298
+      ],
+      [
+       105.8197,
+       21.02048
+      ],
+      [
+       105.82126,
+       21.01853
+      ],
+      [
+       105.82272,
+       21.0158
+      ],
+      [
+       105.82526,
+       21.01561
+      ],
+      [
+       105.82644,
+       21.01661
+      ],
+      [
+       105.82776,
+       21.01867
+      ],
+      [
+       105.82848,
+       21.0201
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S4-FZ-02",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "0_5_1m",
+    "old_unit": "phường Láng Thượng, quận Đống Đa, thành phố Hà Nội",
+    "new_unit": "phường Láng, thành phố Hà Nội",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       105.80774,
+       21.02251
+      ],
+      [
+       105.80874,
+       21.0241
+      ],
+      [
+       105.80593,
+       21.02481
+      ],
+      [
+       105.80438,
+       21.02661
+      ],
+      [
+       105.80136,
+       21.02534
+      ],
+      [
+       105.79961,
+       21.02495
+      ],
+      [
+       105.79901,
+       21.0227
+      ],
+      [
+       105.80005,
+       21.02036
+      ],
+      [
+       105.80117,
+       21.01798
+      ],
+      [
+       105.80457,
+       21.01688
+      ],
+      [
+       105.80535,
+       21.01897
+      ],
+      [
+       105.80751,
+       21.02048
+      ],
+      [
+       105.80774,
+       21.02251
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S4-FZ-03",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "duoi_0_5m",
+    "old_unit": "phường Thịnh Quang, quận Đống Đa, thành phố Hà Nội",
+    "new_unit": "phường Đống Đa, thành phố Hà Nội",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       105.82149,
+       21.00877
+      ],
+      [
+       105.82156,
+       21.00976
+      ],
+      [
+       105.8197,
+       21.01141
+      ],
+      [
+       105.81842,
+       21.01231
+      ],
+      [
+       105.8161,
+       21.01209
+      ],
+      [
+       105.81495,
+       21.00957
+      ],
+      [
+       105.81458,
+       21.0086
+      ],
+      [
+       105.81432,
+       21.00628
+      ],
+      [
+       105.81671,
+       21.00549
+      ],
+      [
+       105.81763,
+       21.0052
+      ],
+      [
+       105.81956,
+       21.00499
+      ],
+      [
+       105.82145,
+       21.00669
+      ],
+      [
+       105.82149,
+       21.00877
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S4-FZ-04",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "duoi_0_5m",
+    "old_unit": "phường Nhân Chính, quận Thanh Xuân, thành phố Hà Nội",
+    "new_unit": "phường Thanh Xuân, thành phố Hà Nội",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       105.80744,
+       21.00414
+      ],
+      [
+       105.80904,
+       21.00682
+      ],
+      [
+       105.80623,
+       21.00761
+      ],
+      [
+       105.80391,
+       21.0098
+      ],
+      [
+       105.8014,
+       21.00835
+      ],
+      [
+       105.8,
+       21.00618
+      ],
+      [
+       105.79964,
+       21.00466
+      ],
+      [
+       105.80126,
+       21.00278
+      ],
+      [
+       105.80151,
+       21.00117
+      ],
+      [
+       105.80345,
+       21.00051
+      ],
+      [
+       105.807,
+       21.00064
+      ],
+      [
+       105.80724,
+       21.00306
+      ],
+      [
+       105.80744,
+       21.00414
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S4-FZ-05",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "0_5_1m",
+    "old_unit": "phường Thanh Xuân Trung, quận Thanh Xuân, thành phố Hà Nội",
+    "new_unit": "phường Thanh Xuân, thành phố Hà Nội",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       105.80908,
+       20.99647
+      ],
+      [
+       105.80864,
+       20.99835
+      ],
+      [
+       105.8061,
+       20.99999
+      ],
+      [
+       105.80434,
+       20.99912
+      ],
+      [
+       105.80212,
+       20.99894
+      ],
+      [
+       105.79984,
+       20.99766
+      ],
+      [
+       105.79974,
+       20.99627
+      ],
+      [
+       105.80036,
+       20.99349
+      ],
+      [
+       105.80258,
+       20.99247
+      ],
+      [
+       105.80372,
+       20.99192
+      ],
+      [
+       105.80577,
+       20.99215
+      ],
+      [
+       105.80789,
+       20.99358
+      ],
+      [
+       105.80908,
+       20.99647
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S4-FZ-06",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "duoi_0_5m",
+    "old_unit": "phường Khương Đình, quận Thanh Xuân, thành phố Hà Nội",
+    "new_unit": "phường Khương Đình, thành phố Hà Nội",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       105.82231,
+       20.98826
+      ],
+      [
+       105.82269,
+       20.99051
+      ],
+      [
+       105.82138,
+       20.99225
+      ],
+      [
+       105.81843,
+       20.99285
+      ],
+      [
+       105.81623,
+       20.99286
+      ],
+      [
+       105.81491,
+       20.9903
+      ],
+      [
+       105.81477,
+       20.98834
+      ],
+      [
+       105.81419,
+       20.98584
+      ],
+      [
+       105.81751,
+       20.98577
+      ],
+      [
+       105.81886,
+       20.98487
+      ],
+      [
+       105.82143,
+       20.98425
+      ],
+      [
+       105.82264,
+       20.98628
+      ],
+      [
+       105.82231,
+       20.98826
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S4-FZ-07",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "0_5_1m",
+    "old_unit": "phường Yên Hòa, quận Cầu Giấy, thành phố Hà Nội",
+    "new_unit": "phường Yên Hòa, thành phố Hà Nội",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       105.79629,
+       21.02167
+      ],
+      [
+       105.79684,
+       21.02401
+      ],
+      [
+       105.7936,
+       21.0257
+      ],
+      [
+       105.79041,
+       21.02684
+      ],
+      [
+       105.7887,
+       21.02601
+      ],
+      [
+       105.78551,
+       21.02497
+      ],
+      [
+       105.78522,
+       21.02195
+      ],
+      [
+       105.78576,
+       21.01883
+      ],
+      [
+       105.78798,
+       21.01717
+      ],
+      [
+       105.79152,
+       21.01572
+      ],
+      [
+       105.79279,
+       21.01735
+      ],
+      [
+       105.79505,
+       21.01917
+      ],
+      [
+       105.79629,
+       21.02167
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S4-FZ-08",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "0_5_1m",
+    "old_unit": "phường Dịch Vọng Hậu, quận Cầu Giấy, thành phố Hà Nội",
+    "new_unit": "phường Cầu Giấy, thành phố Hà Nội",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       105.78932,
+       21.03379
+      ],
+      [
+       105.78837,
+       21.03619
+      ],
+      [
+       105.78699,
+       21.03765
+      ],
+      [
+       105.78478,
+       21.03852
+      ],
+      [
+       105.78254,
+       21.03769
+      ],
+      [
+       105.77976,
+       21.03658
+      ],
+      [
+       105.7796,
+       21.0338
+      ],
+      [
+       105.77944,
+       21.03071
+      ],
+      [
+       105.78132,
+       21.02932
+      ],
+      [
+       105.7857,
+       21.02949
+      ],
+      [
+       105.78751,
+       21.02842
+      ],
+      [
+       105.79038,
+       21.03056
+      ],
+      [
+       105.78932,
+       21.03379
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S4-FZ-09",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "0_5_1m",
+    "old_unit": "phường Mỹ Đình 2, quận Nam Từ Liêm, thành phố Hà Nội",
+    "new_unit": "phường Từ Liêm, thành phố Hà Nội",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       105.77588,
+       21.02806
+      ],
+      [
+       105.77649,
+       21.02999
+      ],
+      [
+       105.77363,
+       21.03191
+      ],
+      [
+       105.77133,
+       21.03184
+      ],
+      [
+       105.76953,
+       21.03296
+      ],
+      [
+       105.76623,
+       21.03015
+      ],
+      [
+       105.7655,
+       21.02841
+      ],
+      [
+       105.76775,
+       21.02535
+      ],
+      [
+       105.76928,
+       21.02258
+      ],
+      [
+       105.77124,
+       21.02279
+      ],
+      [
+       105.77382,
+       21.02334
+      ],
+      [
+       105.77559,
+       21.02516
+      ],
+      [
+       105.77588,
+       21.02806
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S4-FZ-10",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "0_5_1m",
+    "old_unit": "phường Phú Thượng, quận Tây Hồ, thành phố Hà Nội",
+    "new_unit": "phường Phú Thượng, thành phố Hà Nội",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       105.81538,
+       21.08481
+      ],
+      [
+       105.8138,
+       21.08626
+      ],
+      [
+       105.81176,
+       21.08946
+      ],
+      [
+       105.80785,
+       21.08935
+      ],
+      [
+       105.80556,
+       21.08953
+      ],
+      [
+       105.80189,
+       21.08639
+      ],
+      [
+       105.80122,
+       21.08397
+      ],
+      [
+       105.8044,
+       21.08155
+      ],
+      [
+       105.80526,
+       21.07774
+      ],
+      [
+       105.80911,
+       21.07902
+      ],
+      [
+       105.81164,
+       21.07842
+      ],
+      [
+       105.81462,
+       21.08012
+      ],
+      [
+       105.81538,
+       21.08481
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S4-FZ-11",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "duoi_0_5m",
+    "old_unit": "phường Thụy Khuê, quận Tây Hồ, thành phố Hà Nội",
+    "new_unit": "phường Tây Hồ, thành phố Hà Nội",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       105.82991,
+       21.04597
+      ],
+      [
+       105.82756,
+       21.04773
+      ],
+      [
+       105.82699,
+       21.04909
+      ],
+      [
+       105.8242,
+       21.05106
+      ],
+      [
+       105.82169,
+       21.05047
+      ],
+      [
+       105.82129,
+       21.04745
+      ],
+      [
+       105.81991,
+       21.04631
+      ],
+      [
+       105.8215,
+       21.04398
+      ],
+      [
+       105.82261,
+       21.04356
+      ],
+      [
+       105.8245,
+       21.04269
+      ],
+      [
+       105.82707,
+       21.04233
+      ],
+      [
+       105.82895,
+       21.04359
+      ],
+      [
+       105.82991,
+       21.04597
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S4-FZ-12",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "duoi_0_5m",
+    "old_unit": "phường Bưởi, quận Tây Hồ, thành phố Hà Nội",
+    "new_unit": "phường Tây Hồ, thành phố Hà Nội",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       105.8183,
+       21.05242
+      ],
+      [
+       105.81704,
+       21.05586
+      ],
+      [
+       105.81461,
+       21.05668
+      ],
+      [
+       105.81339,
+       21.05652
+      ],
+      [
+       105.81022,
+       21.05693
+      ],
+      [
+       105.80797,
+       21.05487
+      ],
+      [
+       105.80869,
+       21.05285
+      ],
+      [
+       105.80843,
+       21.05068
+      ],
+      [
+       105.81101,
+       21.05024
+      ],
+      [
+       105.81228,
+       21.04812
+      ],
+      [
+       105.81449,
+       21.04948
+      ],
+      [
+       105.81611,
+       21.05112
+      ],
+      [
+       105.8183,
+       21.05242
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S4-FZ-13",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "0_5_1m",
+    "old_unit": "xã Tân Triều, huyện Thanh Trì, thành phố Hà Nội",
+    "new_unit": "phường Thanh Liệt, thành phố Hà Nội",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       105.80645,
+       20.97075
+      ],
+      [
+       105.80751,
+       20.9754
+      ],
+      [
+       105.80424,
+       20.97553
+      ],
+      [
+       105.80116,
+       20.97857
+      ],
+      [
+       105.79867,
+       20.97671
+      ],
+      [
+       105.79596,
+       20.9746
+      ],
+      [
+       105.79232,
+       20.97084
+      ],
+      [
+       105.79402,
+       20.96691
+      ],
+      [
+       105.79808,
+       20.96518
+      ],
+      [
+       105.80069,
+       20.96485
+      ],
+      [
+       105.80345,
+       20.96647
+      ],
+      [
+       105.80673,
+       20.96809
+      ],
+      [
+       105.80645,
+       20.97075
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S4-FZ-14",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "0_5_1m",
+    "old_unit": "phường Phúc La, quận Hà Đông, thành phố Hà Nội",
+    "new_unit": "phường Hà Đông, thành phố Hà Nội",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       105.79395,
+       20.96533
+      ],
+      [
+       105.79333,
+       20.96814
+      ],
+      [
+       105.79321,
+       20.97049
+      ],
+      [
+       105.78977,
+       20.97
+      ],
+      [
+       105.7864,
+       20.97035
+      ],
+      [
+       105.78387,
+       20.96808
+      ],
+      [
+       105.78337,
+       20.96623
+      ],
+      [
+       105.78439,
+       20.9634
+      ],
+      [
+       105.78708,
+       20.96129
+      ],
+      [
+       105.78863,
+       20.95979
+      ],
+      [
+       105.7913,
+       20.9612
+      ],
+      [
+       105.79377,
+       20.96287
+      ],
+      [
+       105.79395,
+       20.96533
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S4-FZ-15",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "duoi_0_5m",
+    "old_unit": "phường Đồng Nhân, quận Hai Bà Trưng, thành phố Hà Nội",
+    "new_unit": "phường Hai Bà Trưng, thành phố Hà Nội",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       105.8607,
+       21.01143
+      ],
+      [
+       105.85997,
+       21.0122
+      ],
+      [
+       105.85939,
+       21.01445
+      ],
+      [
+       105.85682,
+       21.01471
+      ],
+      [
+       105.85566,
+       21.01335
+      ],
+      [
+       105.85341,
+       21.0128
+      ],
+      [
+       105.85336,
+       21.01151
+      ],
+      [
+       105.85382,
+       21.00947
+      ],
+      [
+       105.85576,
+       21.00792
+      ],
+      [
+       105.85705,
+       21.00803
+      ],
+      [
+       105.85867,
+       21.00847
+      ],
+      [
+       105.85971,
+       21.00958
+      ],
+      [
+       105.8607,
+       21.01143
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S4-FZ-16",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "duoi_0_5m",
+    "old_unit": "phường Hoàng Liệt, quận Hoàng Mai, thành phố Hà Nội",
+    "new_unit": "phường Hoàng Liệt, thành phố Hà Nội",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       105.84813,
+       20.96236
+      ],
+      [
+       105.84485,
+       20.96568
+      ],
+      [
+       105.84227,
+       20.96783
+      ],
+      [
+       105.84078,
+       20.96923
+      ],
+      [
+       105.83674,
+       20.96809
+      ],
+      [
+       105.8345,
+       20.96606
+      ],
+      [
+       105.83114,
+       20.96242
+      ],
+      [
+       105.83279,
+       20.95819
+      ],
+      [
+       105.83742,
+       20.95727
+      ],
+      [
+       105.83967,
+       20.95471
+      ],
+      [
+       105.84382,
+       20.95716
+      ],
+      [
+       105.84707,
+       20.95982
+      ],
+      [
+       105.84813,
+       20.96236
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S4-FZ-17",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "0_5_1m",
+    "old_unit": "phường Đại Kim, quận Hoàng Mai, thành phố Hà Nội",
+    "new_unit": "phường Định Công, thành phố Hà Nội",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       105.82767,
+       20.97338
+      ],
+      [
+       105.82686,
+       20.97693
+      ],
+      [
+       105.82419,
+       20.9794
+      ],
+      [
+       105.82104,
+       20.9807
+      ],
+      [
+       105.81811,
+       20.97856
+      ],
+      [
+       105.8162,
+       20.97647
+      ],
+      [
+       105.81595,
+       20.97409
+      ],
+      [
+       105.81526,
+       20.97126
+      ],
+      [
+       105.81871,
+       20.96992
+      ],
+      [
+       105.82241,
+       20.9687
+      ],
+      [
+       105.82477,
+       20.96792
+      ],
+      [
+       105.82721,
+       20.97079
+      ],
+      [
+       105.82767,
+       20.97338
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "zone_id": "S4-FZ-18",
+    "source": "minh_hoa_tong_hop",
+    "depth_class": "0_5_1m",
+    "old_unit": "xã An Khánh, huyện Hoài Đức, thành phố Hà Nội",
+    "new_unit": "xã An Khánh, thành phố Hà Nội",
+    "note": "Vùng ngập minh họa (dữ liệu tổng hợp) quanh tâm đơn vị cũ, KHÔNG phải ranh ngập thật."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       105.73203,
+       20.99999
+      ],
+      [
+       105.72788,
+       21.00387
+      ],
+      [
+       105.72695,
+       21.00827
+      ],
+      [
+       105.72053,
+       21.00909
+      ],
+      [
+       105.71635,
+       21.00712
+      ],
+      [
+       105.71232,
+       21.00305
+      ],
+      [
+       105.70798,
+       21.00009
+      ],
+      [
+       105.70873,
+       20.99434
+      ],
+      [
+       105.71314,
+       20.99065
+      ],
+      [
+       105.72126,
+       20.99087
+      ],
+      [
+       105.72541,
+       20.99077
+      ],
+      [
+       105.72738,
+       20.99498
+      ],
+      [
+       105.73203,
+       20.99999
+      ]
+     ]
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,1191 @@
+{
+ "01": {
+  "href": "/photos/01.webp",
+  "sm": "/photos/01-sm.webp",
+  "box": [
+   203.45,
+   141.22,
+   257.95,
+   206.08
+  ],
+  "scene": "Tháp Rùa, hồ Hoàn Kiếm",
+  "sceneEn": "Turtle Tower, Hoàn Kiếm Lake",
+  "file": "Thap Rua (Tottoise) Tower, Hoan Kiem Lake, Hanoi (1) (38442367376).jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Thap_Rua_(Tottoise)_Tower,_Hoan_Kiem_Lake,_Hanoi_(1)_(38442367376).jpg",
+  "author": "Richard Mortel",
+  "license": "CC BY 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+  "edit": "cắt theo hình tỉnh, thu về 1440 px",
+  "editEn": "cropped to the province shape, resized to 1440 px",
+  "ai": false,
+  "fx": "/photos/01-fx.png",
+  "fxKinds": [
+   "water"
+  ]
+ },
+ "04": {
+  "href": "/photos/04.webp",
+  "sm": "/photos/04-sm.webp",
+  "box": [
+   198.47,
+   19.64,
+   314.63,
+   80.86
+  ],
+  "scene": "Thác Bản Giốc",
+  "sceneEn": "Bản Giốc Waterfall",
+  "file": "Ban Gioc - Detian Falls2.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Ban_Gioc_-_Detian_Falls2.jpg",
+  "author": "jankgo",
+  "license": "CC BY 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+  "edit": "cắt theo hình tỉnh, thu về 1440 px",
+  "editEn": "cropped to the province shape, resized to 1440 px",
+  "ai": false
+ },
+ "08": {
+  "href": "/photos/08.webp",
+  "sm": "/photos/08-sm.webp",
+  "box": [
+   139.36,
+   -5.22,
+   232.84,
+   146.52
+  ],
+  "scene": "Sông Nho Quế, Mã Pí Lèng",
+  "sceneEn": "Nho Quế River, Mã Pí Lèng",
+  "file": "Sông Nho Quế.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:S%C3%B4ng_Nho_Qu%E1%BA%BF.jpg",
+  "author": "Khoitran1957",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "edit": "cắt theo hình tỉnh, thu về 1440 px",
+  "editEn": "cropped to the province shape, resized to 1440 px",
+  "ai": false,
+  "fx": "/photos/08-fx.png",
+  "fxKinds": [
+   "water",
+   "cloud"
+  ],
+  "more": [
+   {
+    "href": "/photos/08-2.webp",
+    "scene": "Đình Tân Trào",
+    "sceneEn": "Tân Trào Communal House",
+    "file": "Đình Tân Trào.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:%C4%90%C3%ACnh_T%C3%A2n_Tr%C3%A0o.jpg",
+    "author": "Bùi Thụy Đào Nguyên",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "edit": "cắt theo hình tỉnh, thu về 1440 px",
+    "editEn": "cropped to the province shape, resized to 1440 px",
+    "ai": false
+   }
+  ]
+ },
+ "11": {
+  "href": "/photos/11.webp",
+  "sm": "/photos/11-sm.webp",
+  "box": [
+   -3.49,
+   55.47,
+   103.89,
+   187.93
+  ],
+  "scene": "Cánh đồng Mường Thanh",
+  "sceneEn": "Mường Thanh rice fields",
+  "file": "Ricefields in Muong Thanh Valley - Dien Bien Phu - Vietnam - 01 (48178533537).jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Ricefields_in_Muong_Thanh_Valley_-_Dien_Bien_Phu_-_Vietnam_-_01_(48178533537).jpg",
+  "author": "Adam Jones",
+  "license": "CC BY-SA 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+  "edit": "cắt theo hình tỉnh, thu về 1440 px",
+  "editEn": "cropped to the province shape, resized to 1440 px",
+  "ai": false
+ },
+ "12": {
+  "href": "/photos/12.webp",
+  "sm": "/photos/12-sm.webp",
+  "box": [
+   6.84,
+   39.58,
+   129.96,
+   129.42
+  ],
+  "scene": "Đồi chè dưới đèo Ô Quy Hồ",
+  "sceneEn": "Tea hills below Ô Quy Hồ Pass",
+  "file": "Đồi chè Ô Quý Hồ.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:%C4%90%E1%BB%93i_ch%C3%A8_%C3%94_Qu%C3%BD_H%E1%BB%93.jpg",
+  "author": "Kiếm Anh",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "edit": "cắt theo hình tỉnh, thu về 1440 px",
+  "editEn": "cropped to the province shape, resized to 1440 px",
+  "ai": false
+ },
+ "14": {
+  "href": "/photos/14.webp",
+  "sm": "/photos/14-sm.webp",
+  "box": [
+   64.25,
+   92.89,
+   198.55,
+   208.6
+  ],
+  "scene": "Đồi núi Mộc Châu lúc bình minh",
+  "sceneEn": "Mộc Châu hills at dawn",
+  "file": "Mộc Châu District, Vietnam (Unsplash).jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:M%E1%BB%99c_Ch%C3%A2u_District,_Vietnam_(Unsplash).jpg",
+  "author": "Linh Pham linharex",
+  "license": "CC0",
+  "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "edit": "cắt theo hình tỉnh, thu về 1440 px",
+  "editEn": "cropped to the province shape, resized to 1440 px",
+  "ai": false
+ },
+ "15": {
+  "href": "/photos/15.webp",
+  "sm": "/photos/15-sm.webp",
+  "box": [
+   85.77,
+   35.25,
+   201.93,
+   156.66
+  ],
+  "scene": "Ruộng bậc thang Mù Cang Chải",
+  "sceneEn": "Mù Cang Chải rice terraces",
+  "file": "Terraces in Che Cu Nha commune, Mu Cang Chai (Unsplash).jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Terraces_in_Che_Cu_Nha_commune,_Mu_Cang_Chai_(Unsplash).jpg",
+  "author": "Doan Tuan danny_pham93",
+  "license": "CC0",
+  "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "edit": "cắt theo hình tỉnh, thu về 1440 px",
+  "editEn": "cropped to the province shape, resized to 1440 px",
+  "ai": false,
+  "more": [
+   {
+    "href": "/photos/15-2.webp",
+    "scene": "Ruộng bậc thang Sa Pa",
+    "sceneEn": "Sa Pa rice terraces",
+    "file": "Ray over terrace rice field in Sapa - Trung Chải..jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Ray_over_terrace_rice_field_in_Sapa_-_Trung_Ch%E1%BA%A3i..jpg",
+    "author": "Phi Phi Hoang",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "edit": "cắt theo hình tỉnh, thu về 1440 px",
+    "editEn": "cropped to the province shape, resized to 1440 px",
+    "ai": false
+   }
+  ]
+ },
+ "19": {
+  "href": "/photos/19.webp",
+  "sm": "/photos/19-sm.webp",
+  "box": [
+   212.7,
+   43.06,
+   272.9,
+   156.14
+  ],
+  "scene": "Hồ Ba Bể",
+  "sceneEn": "Ba Bể Lake",
+  "file": "Ba Be Lake 2014.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Ba_Be_Lake_2014.jpg",
+  "author": "Ekrem Canli",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "edit": "cắt theo hình tỉnh, thu về 1440 px",
+  "editEn": "cropped to the province shape, resized to 1440 px",
+  "ai": false,
+  "fx": "/photos/19-fx.png",
+  "fxKinds": [
+   "water",
+   "cloud"
+  ],
+  "more": [
+   {
+    "href": "/photos/19-2.webp",
+    "scene": "Đồi chè Thái Nguyên",
+    "sceneEn": "Thái Nguyên tea hill",
+    "file": "Tea hill in Thai Nguyen.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Tea_hill_in_Thai_Nguyen.jpg",
+    "author": "Bacthai20",
+    "license": "CC0",
+    "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "edit": "cắt theo hình tỉnh, thu về 1440 px",
+    "editEn": "cropped to the province shape, resized to 1440 px",
+    "ai": false
+   }
+  ]
+ },
+ "20": {
+  "href": "/photos/20.webp",
+  "sm": "/photos/20-sm.webp",
+  "box": [
+   253.74,
+   64.14,
+   347.56,
+   154.76
+  ],
+  "scene": "Núi Mẫu Sơn",
+  "sceneEn": "Mẫu Sơn Mountain",
+  "file": "Mau Son.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Mau_Son.JPG",
+  "author": "Viethavvh at vi.wikipedia",
+  "license": "Public domain",
+  "licenseUrl": "",
+  "edit": "cắt theo hình tỉnh, thu về 1440 px",
+  "editEn": "cropped to the province shape, resized to 1440 px",
+  "ai": false,
+  "fx": "/photos/20-fx.png",
+  "fxKinds": [
+   "cloud"
+  ]
+ },
+ "22": {
+  "href": "/photos/22.webp",
+  "sm": "/photos/22-sm.webp",
+  "box": [
+   274.2,
+   120.99,
+   396.3,
+   196.11
+  ],
+  "scene": "Vịnh Hạ Long",
+  "sceneEn": "Hạ Long Bay",
+  "file": "Ha Long Bay 22.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Ha_Long_Bay_22.jpg",
+  "author": "Shyamal",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "edit": "cắt theo hình tỉnh, thu về 1440 px",
+  "editEn": "cropped to the province shape, resized to 1440 px",
+  "ai": false,
+  "fx": "/photos/22-fx.png",
+  "fxKinds": [
+   "water",
+   "cloud"
+  ]
+ },
+ "24": {
+  "href": "/photos/24.webp",
+  "sm": "/photos/24-sm.webp",
+  "box": [
+   240.37,
+   125.1,
+   325.53,
+   177.2
+  ],
+  "scene": "Chùa Bút Tháp",
+  "sceneEn": "Bút Tháp Pagoda",
+  "file": "Chùa Bút Tháp.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Ch%C3%B9a_B%C3%BAt_Th%C3%A1p.jpg",
+  "author": "Jean-Pierre Dalbéra",
+  "license": "CC BY 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+  "edit": "cắt theo hình tỉnh, thu về 1440 px",
+  "editEn": "cropped to the province shape, resized to 1440 px",
+  "ai": false,
+  "more": [
+   {
+    "href": "/photos/24-2.webp",
+    "scene": "Chùa Vĩnh Nghiêm",
+    "sceneEn": "Vĩnh Nghiêm Pagoda",
+    "file": "Chùa Vĩnh Nghiêm - Yên Dũng - Bắc Giang - panoramio.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Ch%C3%B9a_V%C4%A9nh_Nghi%C3%AAm_-_Y%C3%AAn_D%C5%A9ng_-_B%E1%BA%AFc_Giang_-_panoramio.jpg",
+    "author": "ngocchat1014",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "edit": "cắt theo hình tỉnh, thu về 1440 px",
+    "editEn": "cropped to the province shape, resized to 1440 px",
+    "ai": false
+   }
+  ]
+ },
+ "25": {
+  "href": "/photos/25.webp",
+  "sm": "/photos/25-sm.webp",
+  "box": [
+   171.46,
+   114.92,
+   248.64,
+   226.98
+  ],
+  "scene": "Hồ Hòa Bình",
+  "sceneEn": "Hòa Bình Lake",
+  "file": "Hoa Binh lake.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Hoa_Binh_lake.jpg",
+  "author": "Tttrung",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "edit": "cắt theo hình tỉnh, thu về 1440 px",
+  "editEn": "cropped to the province shape, resized to 1440 px",
+  "ai": false,
+  "fx": "/photos/25-fx.png",
+  "fxKinds": [
+   "water",
+   "cloud"
+  ],
+  "more": [
+   {
+    "href": "/photos/25-2.webp",
+    "scene": "Cổng đền Hùng",
+    "sceneEn": "Gate of the Hùng Kings Temple",
+    "file": "Cổng đền Hùng (Phú Thọ).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:C%E1%BB%95ng_%C4%91%E1%BB%81n_H%C3%B9ng_(Ph%C3%BA_Th%E1%BB%8D).jpg",
+    "author": "Bùi Thụy Đào Nguyên",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "edit": "cắt theo hình tỉnh, thu về 1440 px",
+    "editEn": "cropped to the province shape, resized to 1440 px",
+    "ai": false
+   },
+   {
+    "href": "/photos/25-3.webp",
+    "scene": "Thị trấn Tam Đảo",
+    "sceneEn": "Tam Đảo mountain town",
+    "file": "Phong cảnh Tam Đảo.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Phong_c%E1%BA%A3nh_Tam_%C4%90%E1%BA%A3o.JPG",
+    "author": "Phuongcacanh",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "edit": "cắt theo hình tỉnh, thu về 1440 px",
+    "editEn": "cropped to the province shape, resized to 1440 px",
+    "ai": false
+   }
+  ]
+ },
+ "31": {
+  "href": "/photos/31.webp",
+  "sm": "/photos/31-sm.webp",
+  "box": [
+   254.06,
+   150.56,
+   373.64,
+   237.54
+  ],
+  "scene": "Vịnh Lan Hạ",
+  "sceneEn": "Lan Hạ Bay",
+  "file": "Lan Ha Bay 20.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Lan_Ha_Bay_20.jpg",
+  "author": "Christophe95",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "edit": "cắt theo hình tỉnh, thu về 1440 px",
+  "editEn": "cropped to the province shape, resized to 1440 px",
+  "ai": false,
+  "fx": "/photos/31-fx.png",
+  "fxKinds": [
+   "water",
+   "cloud"
+  ],
+  "more": [
+   {
+    "href": "/photos/31-2.webp",
+    "scene": "Đền Kiếp Bạc",
+    "sceneEn": "Kiếp Bạc Temple",
+    "file": "Den kiep bac.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Den_kiep_bac.jpg",
+    "author": "Handyhuy",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "edit": "cắt theo hình tỉnh, thu về 1440 px",
+    "editEn": "cropped to the province shape, resized to 1440 px",
+    "ai": false
+   }
+  ]
+ },
+ "33": {
+  "href": "/photos/33.webp",
+  "sm": "/photos/33-sm.webp",
+  "box": [
+   242.93,
+   167.72,
+   299.47,
+   227.68
+  ],
+  "scene": "Chùa Keo",
+  "sceneEn": "Keo Pagoda",
+  "file": "Chua Keo 1.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Chua_Keo_1.jpg",
+  "author": "Daaé",
+  "license": "Public domain",
+  "licenseUrl": "",
+  "edit": "cắt theo hình tỉnh, thu về 1440 px",
+  "editEn": "cropped to the province shape, resized to 1440 px",
+  "ai": false,
+  "more": [
+   {
+    "href": "/photos/33-2.webp",
+    "scene": "Văn miếu Xích Đằng",
+    "sceneEn": "Xích Đằng Temple of Literature",
+    "file": "Văn miếu Xích Đằng 02.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:V%C4%83n_mi%E1%BA%BFu_X%C3%ADch_%C4%90%E1%BA%B1ng_02.JPG",
+    "author": "Nguyễn Thanh Quang",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "edit": "cắt theo hình tỉnh, thu về 1440 px",
+    "editEn": "cropped to the province shape, resized to 1440 px",
+    "ai": false
+   }
+  ]
+ },
+ "37": {
+  "href": "/photos/37.webp",
+  "sm": "/photos/37-sm.webp",
+  "box": [
+   218.86,
+   188.54,
+   296.04,
+   252.96
+  ],
+  "scene": "Quần thể danh thắng Tràng An",
+  "sceneEn": "Tràng An Landscape Complex",
+  "file": "Trang An Landscape Complex, Ninh Binh Province, Vietnam, 20240202 1524 5364.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Trang_An_Landscape_Complex,_Ninh_Binh_Province,_Vietnam,_20240202_1524_5364.jpg",
+  "author": "Jakub Hałun",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+  "edit": "cắt theo hình tỉnh, thu về 1440 px",
+  "editEn": "cropped to the province shape, resized to 1440 px",
+  "ai": false,
+  "fx": "/photos/37-fx.png",
+  "fxKinds": [
+   "water"
+  ],
+  "more": [
+   {
+    "href": "/photos/37-2.webp",
+    "scene": "Hồ Tam Chúc",
+    "sceneEn": "Tam Chúc Lake",
+    "file": "Hồ Tam Chúc.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:H%E1%BB%93_Tam_Ch%C3%BAc.jpg",
+    "author": "Hoangvantoanajc",
+    "license": "CC0",
+    "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "edit": "cắt theo hình tỉnh, thu về 1440 px",
+    "editEn": "cropped to the province shape, resized to 1440 px",
+    "ai": false
+   },
+   {
+    "href": "/photos/37-3.webp",
+    "scene": "Đền Trần, Nam Định",
+    "sceneEn": "Trần Temple, Nam Định",
+    "file": "Den Tran Nam Dinh.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Den_Tran_Nam_Dinh.jpg",
+    "author": "Hoangvantoanajc",
+    "license": "CC0",
+    "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "edit": "cắt theo hình tỉnh, thu về 1440 px",
+    "editEn": "cropped to the province shape, resized to 1440 px",
+    "ai": false
+   }
+  ]
+ },
+ "38": {
+  "href": "/photos/38.webp",
+  "sm": "/photos/38-sm.webp",
+  "box": [
+   140.07,
+   188.22,
+   265.93,
+   297.08
+  ],
+  "scene": "Bản làng Pù Luông",
+  "sceneEn": "Pù Luông valley",
+  "file": "Pù Luông - 01.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:P%C3%B9_Lu%C3%B4ng_-_01.jpg",
+  "author": "Benjamin Smith",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "edit": "cắt theo hình tỉnh, thu về 1440 px",
+  "editEn": "cropped to the province shape, resized to 1440 px",
+  "ai": false
+ },
+ "40": {
+  "href": "/photos/40.webp",
+  "sm": "/photos/40-sm.webp",
+  "box": [
+   105.79,
+   234.44,
+   260.61,
+   347.76
+  ],
+  "scene": "Biển mây Mường Lống",
+  "sceneEn": "Sea of clouds at Mường Lống",
+  "file": "Mường Lống, Mường Xén, Nghệ An.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:M%C6%B0%E1%BB%9Dng_L%E1%BB%91ng,_M%C6%B0%E1%BB%9Dng_X%C3%A9n,_Ngh%E1%BB%87_An.jpg",
+  "author": "Nguyễn Thanh Hải Hà Tĩnh",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "edit": "cắt theo hình tỉnh, thu về 1440 px",
+  "editEn": "cropped to the province shape, resized to 1440 px",
+  "ai": false,
+  "fx": "/photos/40-fx.png",
+  "fxKinds": [
+   "cloud"
+  ]
+ },
+ "42": {
+  "href": "/photos/42.webp",
+  "sm": "/photos/42-sm.webp",
+  "box": [
+   188.71,
+   322.45,
+   292.79,
+   388.45
+  ],
+  "scene": "Biển Thiên Cầm",
+  "sceneEn": "Thiên Cầm beach",
+  "file": "Thiencam4.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Thiencam4.jpg",
+  "author": "vi:User:P~viwiki",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+  "edit": "cắt theo hình tỉnh, thu về 1440 px",
+  "editEn": "cropped to the province shape, resized to 1440 px",
+  "ai": false,
+  "fx": "/photos/42-fx.png",
+  "fxKinds": [
+   "water"
+  ]
+ },
+ "44": {
+  "href": "/photos/44.webp",
+  "sm": "/photos/44-sm.webp",
+  "box": [
+   219.81,
+   363.88,
+   351.59,
+   502.62
+  ],
+  "scene": "Cửa động Phong Nha",
+  "sceneEn": "Mouth of Phong Nha Cave",
+  "file": "Dong Hoi Phong Nha grotten.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Dong_Hoi_Phong_Nha_grotten.jpg",
+  "author": "Andre Hospers",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+  "edit": "cắt theo hình tỉnh, thu về 1440 px",
+  "editEn": "cropped to the province shape, resized to 1440 px",
+  "ai": false,
+  "fx": "/photos/44-fx.png",
+  "fxKinds": [
+   "water"
+  ],
+  "more": [
+   {
+    "href": "/photos/44-2.webp",
+    "scene": "Thành cổ Quảng Trị",
+    "sceneEn": "Quảng Trị Citadel",
+    "file": "Thành cổ Quảng Trị 4.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Th%C3%A0nh_c%E1%BB%95_Qu%E1%BA%A3ng_Tr%E1%BB%8B_4.jpg",
+    "author": "Bùi Thụy Đào Nguyên",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "edit": "cắt theo hình tỉnh, thu về 1440 px",
+    "editEn": "cropped to the province shape, resized to 1440 px",
+    "ai": false
+   }
+  ]
+ },
+ "46": {
+  "href": "/photos/46.webp",
+  "sm": "/photos/46-sm.webp",
+  "box": [
+   315.12,
+   460.66,
+   401.08,
+   518.24
+  ],
+  "scene": "Cổng trong Đại Nội Huế",
+  "sceneEn": "Gate in the Huế Imperial City",
+  "file": "Gate in Imperial City, Huế (III).jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Gate_in_Imperial_City,_Hu%E1%BA%BF_(III).jpg",
+  "author": "Supanut Arunoprayote",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+  "edit": "cắt theo hình tỉnh, thu về 1440 px",
+  "editEn": "cropped to the province shape, resized to 1440 px",
+  "ai": false
+ },
+ "48": {
+  "href": "/photos/48.webp",
+  "sm": "/photos/48-sm.webp",
+  "box": [
+   324.96,
+   493.09,
+   438.04,
+   591.01
+  ],
+  "scene": "Cầu Vàng, Bà Nà",
+  "sceneEn": "Golden Bridge, Bà Nà Hills",
+  "file": "Aerial view of the Golden Bridge, Ba Na Hills, Da Nang, Vietnam.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Aerial_view_of_the_Golden_Bridge,_Ba_Na_Hills,_Da_Nang,_Vietnam.jpg",
+  "author": "Vivu Vietnam",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "edit": "cắt theo hình tỉnh, thu về 1440 px",
+  "editEn": "cropped to the province shape, resized to 1440 px",
+  "ai": false,
+  "more": [
+   {
+    "href": "/photos/48-2.webp",
+    "scene": "Phố cổ Hội An",
+    "sceneEn": "Hội An Ancient Town",
+    "file": "Hội An, Ancient Town, 2020-01 CN-05.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:H%E1%BB%99i_An,_Ancient_Town,_2020-01_CN-05.jpg",
+    "author": "Steffen Schmitz",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "edit": "cắt theo hình tỉnh, thu về 1440 px",
+    "editEn": "cropped to the province shape, resized to 1440 px",
+    "ai": false
+   }
+  ]
+ },
+ "51": {
+  "href": "/photos/51.webp",
+  "sm": "/photos/51-sm.webp",
+  "box": [
+   331.66,
+   545.51,
+   465.84,
+   660.99
+  ],
+  "scene": "Đảo Lý Sơn",
+  "sceneEn": "Lý Sơn Island",
+  "file": "Ly Son Island 13 - panoramio.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Ly_Son_Island_13_-_panoramio.jpg",
+  "author": "Kim Yong Soo/Doosan …",
+  "license": "CC BY 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+  "edit": "cắt theo hình tỉnh, thu về 1440 px",
+  "editEn": "cropped to the province shape, resized to 1440 px",
+  "ai": false,
+  "fx": "/photos/51-fx.png",
+  "fxKinds": [
+   "water",
+   "cloud"
+  ],
+  "more": [
+   {
+    "href": "/photos/51-2.webp",
+    "scene": "Nhà thờ gỗ Kon Tum",
+    "sceneEn": "Kon Tum Wooden Church",
+    "file": "Nhà thờ gỗ Kon Tum.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Nh%C3%A0_th%E1%BB%9D_g%E1%BB%97_Kon_Tum.jpg",
+    "author": "Bùi Thụy Đào Nguyên",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "edit": "cắt theo hình tỉnh, thu về 1440 px",
+    "editEn": "cropped to the province shape, resized to 1440 px",
+    "ai": false
+   }
+  ]
+ },
+ "52": {
+  "href": "/photos/52.webp",
+  "sm": "/photos/52-sm.webp",
+  "box": [
+   338.82,
+   594.03,
+   480.18,
+   723.77
+  ],
+  "scene": "Biển Hồ T'Nưng, Pleiku",
+  "sceneEn": "T'Nưng Lake, Pleiku",
+  "file": "Ho T'Nung (2).jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Ho_T%27Nung_(2).jpg",
+  "author": "Phó Nháy",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "edit": "cắt theo hình tỉnh, thu về 1440 px",
+  "editEn": "cropped to the province shape, resized to 1440 px",
+  "ai": false,
+  "fx": "/photos/52-fx.png",
+  "fxKinds": [
+   "water",
+   "cloud"
+  ],
+  "more": [
+   {
+    "href": "/photos/52-2.webp",
+    "scene": "Eo Gió, Quy Nhơn",
+    "sceneEn": "Eo Gió, Quy Nhơn",
+    "file": "Eo Gió - Nhơn Lý.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Eo_Gi%C3%B3_-_Nh%C6%A1n_L%C3%BD.jpg",
+    "author": "Hưng Hồ Bá",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "edit": "cắt theo hình tỉnh, thu về 1440 px",
+    "editEn": "cropped to the province shape, resized to 1440 px",
+    "ai": false
+   }
+  ]
+ },
+ "56": {
+  "href": "/photos/56.webp",
+  "sm": "/photos/56-sm.webp",
+  "box": [
+   414.78,
+   717.04,
+   481.92,
+   835.26
+  ],
+  "scene": "Đảo Hòn Nội, vịnh Nha Trang",
+  "sceneEn": "Hòn Nội Island, Nha Trang Bay",
+  "file": "Hòn Nội, Nha Trang Bay, Vietnam.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:H%C3%B2n_N%E1%BB%99i,_Nha_Trang_Bay,_Vietnam.jpg",
+  "author": "Minh Duc Ly",
+  "license": "Public domain",
+  "licenseUrl": "",
+  "edit": "cắt theo hình tỉnh, thu về 1440 px",
+  "editEn": "cropped to the province shape, resized to 1440 px",
+  "ai": false,
+  "fx": "/photos/56-fx.png",
+  "fxKinds": [
+   "water"
+  ],
+  "more": [
+   {
+    "href": "/photos/56-2.webp",
+    "scene": "Tháp Po Klong Garai",
+    "sceneEn": "Po Klong Garai towers",
+    "file": "Po Klong Garai 00.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Po_Klong_Garai_00.jpg",
+    "author": "Tycho",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "edit": "cắt theo hình tỉnh, thu về 1440 px",
+    "editEn": "cropped to the province shape, resized to 1440 px",
+    "ai": false
+   }
+  ]
+ },
+ "66": {
+  "href": "/photos/66.webp",
+  "sm": "/photos/66-sm.webp",
+  "box": [
+   340.74,
+   662.15,
+   486.66,
+   778.55
+  ],
+  "scene": "Gành Đá Đĩa",
+  "sceneEn": "Gành Đá Đĩa basalt coast",
+  "file": "Gành Đá Đĩa.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:G%C3%A0nh_%C4%90%C3%A1_%C4%90%C4%A9a.jpg",
+  "author": "Đông Hồ",
+  "license": "CC BY-SA 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+  "edit": "cắt theo hình tỉnh, thu về 1440 px",
+  "editEn": "cropped to the province shape, resized to 1440 px",
+  "ai": false,
+  "fx": "/photos/66-fx.png",
+  "fxKinds": [
+   "water",
+   "cloud"
+  ],
+  "more": [
+   {
+    "href": "/photos/66-2.webp",
+    "scene": "Thác Dray Nur",
+    "sceneEn": "Dray Nur Waterfall",
+    "file": "Dray Nur Waterfall (49483462012).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Dray_Nur_Waterfall_(49483462012).jpg",
+    "author": "Sketyl none",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "edit": "cắt theo hình tỉnh, thu về 1440 px",
+    "editEn": "cropped to the province shape, resized to 1440 px",
+    "ai": false
+   }
+  ]
+ },
+ "68": {
+  "href": "/photos/68.webp",
+  "sm": "/photos/68-sm.webp",
+  "box": [
+   323.6,
+   717.49,
+   453.9,
+   891.91
+  ],
+  "scene": "Hồ Tuyền Lâm, Đà Lạt",
+  "sceneEn": "Tuyền Lâm Lake, Đà Lạt",
+  "file": "Tuyen Lam Lake 07.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Tuyen_Lam_Lake_07.jpg",
+  "author": "Diane Selwyn",
+  "license": "Public domain",
+  "licenseUrl": "",
+  "edit": "cắt theo hình tỉnh, thu về 1440 px",
+  "editEn": "cropped to the province shape, resized to 1440 px",
+  "ai": false,
+  "fx": "/photos/68-fx.png",
+  "fxKinds": [
+   "water"
+  ],
+  "more": [
+   {
+    "href": "/photos/68-2.webp",
+    "scene": "Hồ Gia Nghĩa",
+    "sceneEn": "Gia Nghĩa Lake",
+    "file": "Gia Nghĩa, Đăk Nông, Việt Nam.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Gia_Ngh%C4%A9a,_%C4%90%C4%83k_N%C3%B4ng,_Vi%E1%BB%87t_Nam.jpg",
+    "author": "TuanUt",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "edit": "cắt theo hình tỉnh, thu về 1440 px",
+    "editEn": "cropped to the province shape, resized to 1440 px",
+    "ai": false
+   },
+   {
+    "href": "/photos/68-3.webp",
+    "scene": "Đồi cát Mũi Né",
+    "sceneEn": "Mũi Né sand dunes",
+    "file": "Vietnam, Mui Ne sand dunes, trees on the sand.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Vietnam,_Mui_Ne_sand_dunes,_trees_on_the_sand.jpg",
+    "author": "Vyacheslav Argenberg",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "edit": "cắt theo hình tỉnh, thu về 1440 px",
+    "editEn": "cropped to the province shape, resized to 1440 px",
+    "ai": false
+   }
+  ]
+ },
+ "75": {
+  "href": "/photos/75.webp",
+  "sm": "/photos/75-sm.webp",
+  "box": [
+   274.7,
+   754.54,
+   361.0,
+   884.16
+  ],
+  "scene": "Vườn quốc gia Cát Tiên",
+  "sceneEn": "Cát Tiên National Park",
+  "file": "2008-02-Cat Tien National Park.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:2008-02-Cat_Tien_National_Park.jpg",
+  "author": "Vyacheslav Stepanyuchenko",
+  "license": "CC BY 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+  "edit": "cắt theo hình tỉnh, thu về 1440 px, phóng từ 1365 px bằng Lanczos và làm nét",
+  "editEn": "cropped to the province shape, resized to 1440 px, upscaled from 1365 px with Lanczos and sharpening",
+  "ai": false,
+  "more": [
+   {
+    "href": "/photos/75-2.webp",
+    "scene": "Núi Bà Rá",
+    "sceneEn": "Bà Rá Mountain",
+    "file": "Bà Rá moutain.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:B%C3%A0_R%C3%A1_moutain.jpg",
+    "author": "Quangkhanhhuynh",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "edit": "cắt theo hình tỉnh, thu về 1440 px",
+    "editEn": "cropped to the province shape, resized to 1440 px",
+    "ai": false
+   }
+  ]
+ },
+ "79": {
+  "href": "/photos/79.webp",
+  "sm": "/photos/79-sm.webp",
+  "box": [
+   268.84,
+   809.64,
+   360.96,
+   900.23
+  ],
+  "scene": "Nhà thờ Đức Bà Sài Gòn",
+  "sceneEn": "Saigon Notre-Dame Cathedral",
+  "file": "Basílica de Nuestra Señora, Ciudad Ho Chi Minh, Vietnam, 2013-08-14, DD 03.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Bas%C3%ADlica_de_Nuestra_Se%C3%B1ora,_Ciudad_Ho_Chi_Minh,_Vietnam,_2013-08-14,_DD_03.JPG",
+  "author": "Diego Delso",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "edit": "cắt theo hình tỉnh, thu về 1440 px",
+  "editEn": "cropped to the province shape, resized to 1440 px",
+  "ai": false,
+  "more": [
+   {
+    "href": "/photos/79-2.webp",
+    "scene": "Chùa Bà Thiên Hậu, Bình Dương",
+    "sceneEn": "Bà Thiên Hậu Pagoda, Bình Dương",
+    "file": "Chùa Bà Bình Dương.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Ch%C3%B9a_B%C3%A0_B%C3%ACnh_D%C6%B0%C6%A1ng.jpg",
+    "author": "Bùi Thụy Đào Nguyên",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "edit": "cắt theo hình tỉnh, thu về 1440 px",
+    "editEn": "cropped to the province shape, resized to 1440 px",
+    "ai": false
+   },
+   {
+    "href": "/photos/79-3.webp",
+    "scene": "Tượng Chúa Kitô Vũng Tàu",
+    "sceneEn": "Christ of Vũng Tàu",
+    "file": "Vung Tau Thanh Gioc 1.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Vung_Tau_Thanh_Gioc_1.JPG",
+    "author": "BrightRaven",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "edit": "cắt theo hình tỉnh, thu về 1440 px",
+    "editEn": "cropped to the province shape, resized to 1440 px",
+    "ai": false
+   }
+  ]
+ },
+ "80": {
+  "href": "/photos/80.webp",
+  "sm": "/photos/80-sm.webp",
+  "box": [
+   215.14,
+   790.07,
+   307.36,
+   894.83
+  ],
+  "scene": "Tòa Thánh Cao Đài Tây Ninh",
+  "sceneEn": "Cao Đài Holy See, Tây Ninh",
+  "file": "CaoDaiMain.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:CaoDaiMain.jpg",
+  "author": "Nijumania at English Wikipedia",
+  "license": "Public domain",
+  "licenseUrl": "",
+  "edit": "cắt theo hình tỉnh, thu về 1440 px",
+  "editEn": "cropped to the province shape, resized to 1440 px",
+  "ai": false,
+  "more": [
+   {
+    "href": "/photos/80-2.webp",
+    "scene": "Làng nổi Tân Lập",
+    "sceneEn": "Tân Lập Floating Village",
+    "file": "Làng nổi Tân Lập.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:L%C3%A0ng_n%E1%BB%95i_T%C3%A2n_L%E1%BA%ADp.jpg",
+    "author": "1814lbt",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "edit": "cắt theo hình tỉnh, thu về 1440 px",
+    "editEn": "cropped to the province shape, resized to 1440 px",
+    "ai": false
+   }
+  ]
+ },
+ "82": {
+  "href": "/photos/82.webp",
+  "sm": "/photos/82-sm.webp",
+  "box": [
+   193.14,
+   846.33,
+   313.06,
+   909.37
+  ],
+  "scene": "Kênh Ba Mương, Cái Bè",
+  "sceneEn": "Ba Mương canal, Cái Bè",
+  "file": "Ba Mương canal, Hậu Mỹ Trinh commune, Cái Bè district, Tiền Giang, Vietnam, at January-2022, photo 2.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Ba_M%C6%B0%C6%A1ng_canal,_H%E1%BA%ADu_M%E1%BB%B9_Trinh_commune,_C%C3%A1i_B%C3%A8_district,_Ti%E1%BB%81n_Giang,_Vietnam,_at_January-2022,_photo_2.jpg",
+  "author": "Khả Vân Đại Hãn",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "edit": "cắt theo hình tỉnh, thu về 1440 px",
+  "editEn": "cropped to the province shape, resized to 1440 px",
+  "ai": false,
+  "more": [
+   {
+    "href": "/photos/82-2.webp",
+    "scene": "Đầm sen Đồng Tháp",
+    "sceneEn": "Lotus pond, Đồng Tháp",
+    "file": "Sen ở Đồng Tháp.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Sen_%E1%BB%9F_%C4%90%E1%BB%93ng_Th%C3%A1p.jpg",
+    "author": "Bùi Thụy Đào Nguyên",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "edit": "cắt theo hình tỉnh, thu về 1440 px",
+    "editEn": "cropped to the province shape, resized to 1440 px",
+    "ai": false
+   }
+  ]
+ },
+ "86": {
+  "href": "/photos/86.webp",
+  "sm": "/photos/86-sm.webp",
+  "box": [
+   227.56,
+   888.25,
+   309.64,
+   949.35
+  ],
+  "scene": "Ao Bà Om, Trà Vinh",
+  "sceneEn": "Bà Om Pond, Trà Vinh",
+  "file": "Ao Bà Om, Trà Vinh.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Ao_B%C3%A0_Om,_Tr%C3%A0_Vinh.jpg",
+  "author": "ASM at Vietnamese Wikipedia",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "edit": "cắt theo hình tỉnh, thu về 1440 px",
+  "editEn": "cropped to the province shape, resized to 1440 px",
+  "ai": false,
+  "fx": "/photos/86-fx.png",
+  "fxKinds": [
+   "water",
+   "cloud"
+  ],
+  "more": [
+   {
+    "href": "/photos/86-2.webp",
+    "scene": "Văn Thánh Miếu Vĩnh Long",
+    "sceneEn": "Vĩnh Long Temple of Literature",
+    "file": "Văn Thánh Miếu Vĩnh Long.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:V%C4%83n_Th%C3%A1nh_Mi%E1%BA%BFu_V%C4%A9nh_Long.jpg",
+    "author": "Bùi Thụy Đào Nguyên",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "edit": "cắt theo hình tỉnh, thu về 1440 px",
+    "editEn": "cropped to the province shape, resized to 1440 px",
+    "ai": false
+   },
+   {
+    "href": "/photos/86-3.webp",
+    "scene": "Cồn Phụng, Bến Tre",
+    "sceneEn": "Phụng Islet, Bến Tre",
+    "file": "Tàu du lịch cặp bến cồn Phụng.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:T%C3%A0u_du_l%E1%BB%8Bch_c%E1%BA%B7p_b%E1%BA%BFn_c%E1%BB%93n_Ph%E1%BB%A5ng.jpg",
+    "author": "Bùi Thụy Đào Nguyên",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "edit": "cắt theo hình tỉnh, thu về 1440 px",
+    "editEn": "cropped to the province shape, resized to 1440 px",
+    "ai": false
+   }
+  ]
+ },
+ "91": {
+  "href": "/photos/91.webp",
+  "sm": "/photos/91-sm.webp",
+  "box": [
+   78.58,
+   843.16,
+   235.32,
+   969.24
+  ],
+  "scene": "Rừng tràm Trà Sư",
+  "sceneEn": "Trà Sư cajuput forest",
+  "file": "Rừng tràm Trà Sư.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:R%E1%BB%ABng_tr%C3%A0m_Tr%C3%A0_S%C6%B0.jpg",
+  "author": "Bùi Thụy Đào Nguyên",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "edit": "cắt theo hình tỉnh, thu về 1440 px",
+  "editEn": "cropped to the province shape, resized to 1440 px",
+  "ai": false,
+  "more": [
+   {
+    "href": "/photos/91-2.webp",
+    "scene": "Biển Phú Quốc",
+    "sceneEn": "Phú Quốc beach",
+    "file": "2 Phu Quoc beach.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:2_Phu_Quoc_beach.jpg",
+    "author": "Elmschrat",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "edit": "cắt theo hình tỉnh, thu về 1440 px",
+    "editEn": "cropped to the province shape, resized to 1440 px",
+    "ai": false
+   }
+  ]
+ },
+ "92": {
+  "href": "/photos/92.webp",
+  "sm": "/photos/92-sm.webp",
+  "box": [
+   198.13,
+   888.02,
+   277.47,
+   969.18
+  ],
+  "scene": "Sông Cái Côn",
+  "sceneEn": "Cái Côn River",
+  "file": "Cái Côn river between Sóc Trăng and Hậu Giang.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:C%C3%A1i_C%C3%B4n_river_between_S%C3%B3c_Tr%C4%83ng_and_H%E1%BA%ADu_Giang.jpg",
+  "author": "TUIBAJAVE",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "edit": "cắt theo hình tỉnh, thu về 1440 px",
+  "editEn": "cropped to the province shape, resized to 1440 px",
+  "ai": false,
+  "fx": "/photos/92-fx.png",
+  "fxKinds": [
+   "water"
+  ],
+  "more": [
+   {
+    "href": "/photos/92-2.webp",
+    "scene": "Chợ nổi Cái Răng",
+    "sceneEn": "Cái Răng Floating Market",
+    "file": "Cai Rang Floating Market 2.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Cai_Rang_Floating_Market_2.jpg",
+    "author": "Christophe95",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "edit": "cắt theo hình tỉnh, thu về 1440 px",
+    "editEn": "cropped to the province shape, resized to 1440 px",
+    "ai": false
+   },
+   {
+    "href": "/photos/92-3.webp",
+    "scene": "Chùa Dơi, Sóc Trăng",
+    "sceneEn": "Bat Pagoda, Sóc Trăng",
+    "file": "Chùa Dơi Sóc Trăng (40553739771).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Ch%C3%B9a_D%C6%A1i_S%C3%B3c_Tr%C4%83ng_(40553739771).jpg",
+    "author": "Mai Lan",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "edit": "cắt theo hình tỉnh, thu về 1440 px",
+    "editEn": "cropped to the province shape, resized to 1440 px",
+    "ai": false
+   }
+  ]
+ },
+ "96": {
+  "href": "/photos/96.webp",
+  "sm": "/photos/96-sm.webp",
+  "box": [
+   164.38,
+   932.76,
+   249.42,
+   1024.54
+  ],
+  "scene": "Rừng đước Mũi Cà Mau",
+  "sceneEn": "Cà Mau Cape mangroves",
+  "file": "Muicamau.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Muicamau.jpg",
+  "author": "Colalumbu",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "edit": "cắt theo hình tỉnh, thu về 1440 px",
+  "editEn": "cropped to the province shape, resized to 1440 px",
+  "ai": false,
+  "fx": "/photos/96-fx.png",
+  "fxKinds": [
+   "water",
+   "cloud"
+  ],
+  "more": [
+   {
+    "href": "/photos/96-2.webp",
+    "scene": "Điện gió Bạc Liêu",
+    "sceneEn": "Bạc Liêu wind farm",
+    "file": "Bạc Liêu windpower farm.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:B%E1%BA%A1c_Li%C3%AAu_windpower_farm.jpg",
+    "author": "Tycho",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "edit": "cắt theo hình tỉnh, thu về 1440 px, phóng từ 1323 px bằng Lanczos và làm nét",
+    "editEn": "cropped to the province shape, resized to 1440 px, upscaled from 1323 px with Lanczos and sharpening",
+    "ai": false
+   }
+  ]
+ }
+}

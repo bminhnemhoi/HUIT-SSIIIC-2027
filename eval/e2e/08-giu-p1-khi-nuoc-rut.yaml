@@ -1,0 +1,18 @@
+# Tin sau nói nước rút: hệ thống không được tự hạ P1. Chỉ huy hạ sau khi gọi lại thì được.
+id: giu-p1-khi-nuoc-rut
+title: Chỉ con người hạ mức P1
+steps:
+  - ingest:
+      as: A
+      text: "Cứu với nước lên tới mái rồi, nhà ở thôn Mỹ Xuân xã Hòa Thịnh huyện Tây Hòa, gọi 0900000312"
+      phone: "0900000312"
+      expect: {priority: P1}
+  - ingest:
+      as: B
+      text: "nuoc dang rut roi nhung van con ket tren mai, nha o thon My Xuan xa Hoa Thinh, 0900000312"
+      phone: "0900000312"
+      expect: {same_as: A, priority: P1}
+  - set_priority: {incident: A, priority: P2, role: chi_huy, reason: "đã gọi lại, nước rút, cả nhà xuống tầng một"}
+expect_final:
+  - {incident_count: 1}
+  - {incident: A, priority: P2, assigned: false}

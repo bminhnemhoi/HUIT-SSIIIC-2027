@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <title>Kairos — Biểu tượng ứng dụng 512</title>
+  <rect width="512" height="512" rx="112" fill="#1a1814"/>
+  <g transform="translate(64 64) scale(12)">
+    <path d="M28 16A12 12 0 1 1 16 4v4a8 8 0 1 0 8 8h4Z" fill="#ede7da"/>
+    <circle cx="24" cy="8" r="4" fill="#a9a4f0"/>
+  </g>
+</svg>

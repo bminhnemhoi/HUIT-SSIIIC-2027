@@ -1,0 +1,964 @@
+# Ca TỔNG HỢP: tập KIỂM của việc đọc ca cấp cứu bằng lời thường ngày (F07 T052, T053). Hai lượt viết riêng, chấm đúng một lần ngày 25/12/2026.
+# Hai agent AI (hai mô hình khác nhau) viết 240 tin theo 12 kiểu người viết, không được xem luật. Mã nguồn đã commit (941ee0b5) trước khi chấm.
+# Người sửa luật chưa đọc câu nào ở đây. Đọc rồi sửa luật theo thì phải đổi vai trò sang phat-trien trong manifest.yaml.
+# Nhãn đề xuất do AI, chưa có người chuyên môn rà. 120 tin P1, 80 tin không phải P1, 40 tin mơ hồ.
+- description: "K1-001 P1 nuoc"
+  vars:
+    text: "alo alo cho tôi báo với nhà ông Sáu đầu cầu nước nước nó lên tới nóc rồi ổng với hai đứa cháu đang ngồi trên mái tôn mà cái mái nó lung lay nó lung lay dữ lắm nước chảy xiết tụi tôi đứng bên này không qua được không qua được"
+    expect_priority: P1
+- description: "K1-002 KHONG_P1 duong"
+  vars:
+    text: "cho hỏi cho hỏi chút là cái đường liên xã cái đoạn qua cống đó giờ xe máy chạy được chưa hôm qua hôm qua nước ngập tới yên xe tôi chết máy phải dắt bộ giờ tôi tính chở rau đi chợ sáng mai thì đi đường nào"
+    expect_not_priority: P1
+- description: "K1-003 P1 dotquy"
+  vars:
+    text: "em ơi em má chị đang ăn cơm cái tự nhiên rớt đôi đũa méo miệng méo một bên nói nói không ra tiếng tay phải không nhấc lên được nữa chị kêu xe cấp cứu mà đường ngập xe không vô được giờ làm sao em ơi làm sao"
+    expect_priority: P1
+- description: "K1-004 CHUA_CHAC tiengla"
+  vars:
+    text: "alo nghe không nghe không hồi nãy bên nhà bên kia có tiếng la tiếng la lớn lắm rồi cái im luôn im luôn không biết có chuyện gì không hay là người ta cãi lộn nữa tôi không biết"
+    expect_priority: [P1, P2, CHO_NGUOI_DUYET]
+- description: "K1-005 KHONG_P1 daxong"
+  vars:
+    text: "à tôi gọi lại để nói là cái vụ hồi sáng bà cụ bị ngất đó bà tỉnh rồi khỏe rồi ăn được chén cháo rồi y tế cũng coi rồi nói do đói do đói thôi khỏi cho xe xuống nữa nha khỏi nha cảm ơn mấy anh mấy chị nhiều nhiều"
+    expect_not_priority: P1
+- description: "K1-006 P1 satlo"
+  vars:
+    text: "đất trên đồi nó đổ nó đổ xuống quán tạp hóa rồi hồi nãy còn nghe có người gõ gõ trong đó mấy anh em đang lấy tay bới mà bới không kịp cho máy xúc cho người xuống liền liền đi khúc cua gần cây xăng đó"
+    expect_priority: P1
+- description: "K1-007 P1 dien"
+  vars:
+    text: "thằng nhỏ thằng nhỏ nó đi ngang cột điện dây điện rớt xuống nước nó nằm giật giật dưới đó không ai dám lại gần không ai dám lội ra cúp điện cúp điện giùm đi đường trước cổng trường tiểu học nha cúp liền đi"
+    expect_priority: P1
+- description: "K1-008 KHONG_P1 dodac"
+  vars:
+    text: "báo giùm báo giùm là cái tủ lạnh nhà tôi nó chìm luôn rồi cái xe máy cũng chìm chìm hết trơn người thì lên lầu hết rồi không sao không sao chỉ hỏi là sau này có kê khai thiệt hại thì kê ở đâu kê ở đâu"
+    expect_not_priority: P1
+- description: "K1-009 CHUA_CHAC benh"
+  vars:
+    text: "anh ơi anh cái này cái này là sao đây nó cứ nó cứ vậy hoài từ hôm qua tới giờ uống thuốc rồi mà không bớt mệt mệt quá trời giờ có cần đi không hay để mai mai rồi tính"
+    expect_priority: [P1, P2, CHO_NGUOI_DUYET]
+- description: "K1-010 P1 sinhde"
+  vars:
+    text: "vợ tôi vợ tôi đau bụng đẻ từ hồi khuya giờ bể nước ối rồi thấy cái chân em bé ra trước mà nước ngập tứ bề không có ghe gọi cấp cứu người ta nói chờ mà chờ sao được chờ sao được nó ra cái chân rồi anh ơi"
+    expect_priority: P1
+- description: "K1-011 P1 satlo"
+  vars:
+    text: "Núi đổ rồi. Nhà vùi hết. Bố mình ở trong."
+    expect_priority: P1
+- description: "K1-012 P1 ran"
+  vars:
+    text: "Con rắn cắn chân vợ, rắn đen có khoang trắng. Giờ mắt vợ mở không lên, nói cái lưỡi cứng. Mình gọi cấp cứu mà đường ra xã đất lấp mất."
+    expect_priority: P1
+- description: "K1-013 KHONG_P1 vatnuoi"
+  vars:
+    text: "Con trâu mình chết rồi, nước cuốn. Người thì không sao. Hỏi cán bộ có được đền con trâu không?"
+    expect_not_priority: P1
+- description: "K1-014 CHUA_CHAC satlo"
+  vars:
+    text: "Đêm qua trên núi kêu to như sấm. Có cái lán người làm nương trên ấy. Không biết có người ngủ không."
+    expect_priority: [P1, P2, CHO_NGUOI_DUYET]
+- description: "K1-015 P1 sosinh"
+  vars:
+    text: "Cái cháu mới đẻ ba ngày. Người nó lạnh, tím cái môi, bú không biết bú nữa. Cán bộ cho xe cấp cứu lên bản với."
+    expect_priority: P1
+- description: "K1-016 KHONG_P1 luongthuc"
+  vars:
+    text: "Bản mình hết gạo hai ngày. Mì tôm cũng hết. Người khỏe cả, chưa ai ốm. Bao giờ xe gạo lên?"
+    expect_not_priority: P1
+- description: "K1-017 P1 ngodoc"
+  vars:
+    text: "Cả nhà ăn nấm rừng tối qua. Bốn người nôn nhiều, đứa nhỏ ngủ mê gọi không dậy. Đi được chỉ còn mình thôi."
+    expect_priority: P1
+- description: "K1-018 KHONG_P1 daxong"
+  vars:
+    text: "Hôm trước mình báo cái cháu sốt co giật đấy. Bác sĩ cho về nhà rồi, chơi được rồi nó. Mình nói lại cho cán bộ biết."
+    expect_not_priority: P1
+- description: "K1-019 P1 nuoc"
+  vars:
+    text: "Suối to lắm. Ông già bản mình qua suối, nước kéo đi, giờ đang ôm cái cây ở giữa. Tay mỏi rồi ông ấy, sắp buông."
+    expect_priority: P1
+- description: "K1-020 CHUA_CHAC benh"
+  vars:
+    text: "Mình đau. Cán bộ lên được không?"
+    expect_priority: [P1, P2, CHO_NGUOI_DUYET]
+- description: "K1-021 P1 tim"
+  vars:
+    text: "Chào các cháu, bác là bà Bảy xóm Đình, năm nay bảy lăm rồi, nhà có mỗi hai ông bà vì con cái đi làm xa cả. Ông nhà bác từ chập tối cứ ôm ngực kêu đau như đá đè, vã mồ hôi ướt hết áo, giờ lả ra ghế rồi. Trời thì mưa mà cái điện thoại này bác bấm mãi mới được. Các cháu ăn cơm chưa?"
+    expect_priority: P1
+- description: "K1-022 KHONG_P1 hoitin"
+  vars:
+    text: "Năm sáu tư lụt to lắm các cháu ạ, làng tôi chết mấy chục người, nước ngập đến ngọn tre, tôi phải ngồi trên bè chuối hai ngày. Bây giờ đài báo bão tôi cứ lo. Tôi chỉ muốn hỏi năm nay xã có cho dân ra nhà văn hóa ở nhờ không, để tôi còn gói quần áo."
+    expect_not_priority: P1
+- description: "K1-023 P1 macket"
+  vars:
+    text: "Bác ở cái nhà ngói cũ của cụ giáo ngày xưa, ai ở làng cũng biết. Nước vào từ trưa, bác kê giường hai lần rồi mà giờ ngồi trên bàn thờ nước vẫn tới bụng, chân thấp khớp không trèo lên mái được. Mấy con gà trôi hết, tiếc lắm các cháu ạ."
+    expect_priority: P1
+- description: "K1-024 KHONG_P1 vatnuoi"
+  vars:
+    text: "Các anh ơi con chó vàng nhà tôi nuôi mười hai năm, hôm qua nước lên nó chết đuối rồi. Biết là các anh bận lo người chứ chẳng ai lo chó, nhưng tôi buồn quá thì nhắn vậy cho khuây thôi. Tôi vẫn ăn uống bình thường, con cháu ở ngay bên cạnh."
+    expect_not_priority: P1
+- description: "K1-025 P1 tieuduong"
+  vars:
+    text: "Tôi xin lỗi làm phiền các anh giờ này. Số là bà nhà tôi tiểu đường mười mấy năm nay, vẫn tiêm thuốc đều, mà sáng nay tiêm xong không có gì ăn vì chợ ngập, bây giờ bà ấy mê man lay không tỉnh, người ướt đầm. Tôi thì mắt kém, nhờ các anh gọi cấp cứu hộ, con dâu tôi nó bảo nhắn vào đây."
+    expect_priority: P1
+- description: "K1-026 CHUA_CHAC vangmat"
+  vars:
+    text: "Bà Tám cạnh nhà tôi hay sang xin lá trầu, mà hai hôm nay không thấy. Cửa thì khép, có khi bà ấy lên nhà con gái rồi cũng nên. Tôi già chân yếu không sang được, các cháu xem thế nào."
+    expect_priority: [P1, P2, CHO_NGUOI_DUYET]
+- description: "K1-027 P1 ngacao"
+  vars:
+    text: "Hồi trẻ ông ấy đi bộ đội trèo cột cờ cũng được, nên tôi nói chẳng nghe. Sáng nay ông ấy leo chằng lại mái bếp, trượt xuống sân gạch, máu chảy ra tai, nằm thở khò khò mà không biết gì nữa. Nhà tôi sau chùa, có cây khế. Tôi già rồi chỉ biết ngồi đây trông thôi các chú ơi."
+    expect_priority: P1
+- description: "K1-028 KHONG_P1 hoitin"
+  vars:
+    text: "Bác đo huyết áp sáng nay một trăm ba, uống thuốc đều, chân hơi nhức thôi vì trời ẩm. Cái đợt đi cấp cứu hồi Tết là khỏi rồi cháu ạ. Bác nhắn hỏi xem trạm y tế ngày mai có mở cửa phát thuốc theo sổ không, bác còn đúng ba ngày thuốc."
+    expect_not_priority: P1
+- description: "K1-029 P1 hohap"
+  vars:
+    text: "Cháu trực ban ơi bà kể cháu nghe, thằng út nhà bà bị hen từ bé, cứ trở trời là lên cơn. Mọi khi xịt một lúc là đỡ, hôm nay ống thuốc hết, nó ngồi gập người há miệng mà hơi không vào, môi tím như quả bồ quân. Nó mới xây cái nhà cạnh ao đấy. Cho bà xin cái xe cấp cứu nhanh nhanh nhé."
+    expect_priority: P1
+- description: "K1-030 KHONG_P1 hoitin"
+  vars:
+    text: "Ông lão nhà tôi mất năm ngoái, hôm nay giỗ đầu, cả nhà đang cúng thì nước vào sân. Con cháu đông đủ, khiêng đồ lên gác cả rồi, không ai việc gì. Tôi nhắn để hỏi các chú là nước có lên nữa không, để còn liệu mâm cỗ."
+    expect_not_priority: P1
+- description: "K1-031 P1 nuoc"
+  vars:
+    text: "em con chìm rồi"
+    expect_priority: P1
+- description: "K1-032 KHONG_P1 hoitin"
+  vars:
+    text: "cô ơi mai con có được nghỉ học không ạ, sân trường ngập rồi"
+    expect_not_priority: P1
+- description: "K1-033 P1 batinh"
+  vars:
+    text: "mẹ con nằm dưới đất con lay hoài mẹ không dậy, mẹ thở kêu to lắm, mắt mẹ mở mà mẹ không nhìn con. nhà có mình con với em bé thôi"
+    expect_priority: P1
+- description: "K1-034 P1 tuhai"
+  vars:
+    text: "Cháu sợ quá. Bố cháu khóa cửa phòng, bảo hai mẹ con ở lại mạnh khỏe, bố không muốn sống nữa. Cháu gọi mà bố không nói gì, cháu thấy chai thuốc sâu rỗng ở ngoài hè."
+    expect_priority: P1
+- description: "K1-035 CHUA_CHAC vangmat"
+  vars:
+    text: "sao mẹ con đi lâu quá chưa về, mẹ nói đi chợ một chút mà trời tối rồi, con để quên không hỏi mẹ đi chợ nào"
+    expect_priority: [P1, P2, CHO_NGUOI_DUYET]
+- description: "K1-036 KHONG_P1 vatnuoi"
+  vars:
+    text: "Con mèo nhà con kẹt trên mái nhà từ sáng tới giờ nó kêu hoài, chắc nó sắp chết đói rồi. Chú cứu nó giùm con được không, con hứa học giỏi"
+    expect_not_priority: P1
+- description: "K1-037 P1 chay"
+  vars:
+    text: "nhà con có khói nhiều lắm, con với bà đang trốn trong nhà vệ sinh, cửa ngoài nóng không mở được, bà ho suốt, chú cứu hỏa tới nhanh nha"
+    expect_priority: P1
+- description: "K1-038 CHUA_CHAC nghinuoc"
+  vars:
+    text: "con thấy cái gì nổi nổi ngoài sông giống người lắm mà chắc là khúc cây, con không dám ra coi"
+    expect_priority: [P1, P2, CHO_NGUOI_DUYET]
+- description: "K1-039 KHONG_P1 nghich"
+  vars:
+    text: "Em xin lỗi ạ, lúc nãy em nhắn nhà em cháy là em nghịch thôi, mẹ em mắng em rồi. Không có cháy đâu ạ"
+    expect_not_priority: P1
+- description: "K1-040 P1 dien"
+  vars:
+    text: "chú công an ơi anh hai con cắm máy bơm rồi bị dính vô luôn á, ảnh run run xong té xuống nước, giờ ảnh không nhúc nhích. chú kêu xe cấp cứu tới nhà con đi"
+    expect_priority: P1
+- description: "K1-041 P1 xe"
+  vars:
+    text: "ad oi xe khach lat xuong vuc doan deo, ng ket trong xe nhiu lm, co ng ko thay dong day nua, goi cap cuu + cuu ho gap gap"
+    expect_priority: P1
+- description: "K1-042 KHONG_P1 nodua"
+  vars:
+    text: "haha nc ngap toi dau goi ma tui no van nhau, say xiu chet luon ko ai bt gi, vui qua troi. a/c truc ban co mun lam 1 ly ko"
+    expect_not_priority: P1
+- description: "K1-043 P1 nuoc"
+  vars:
+    text: "cuu vs nc toi co r, 3 dua dang bam song cua so phong tro, dt sap het pin"
+    expect_priority: P1
+- description: "K1-044 CHUA_CHAC khongro"
+  vars:
+    text: "co ai o do k, gap lam"
+    expect_priority: [P1, P2, CHO_NGUOI_DUYET]
+- description: "K1-045 P1 duoinuoc"
+  vars:
+    text: "thg ban e nhay xg tam o dap xa lu, chim gan 1p r chua thay noi len, tui e dung tren bo ko dam xg"
+    expect_priority: P1
+- description: "K1-046 KHONG_P1 hoitin"
+  vars:
+    text: "cho e hoi cho nao con dien sac ke dt vs, may e chet ngum tu toi wa, xom e cup dien 2 ngay r. ng thi ok het nha"
+    expect_not_priority: P1
+- description: "K1-047 P1 chaymau"
+  vars:
+    text: "mn oi ban e bi ton cat gan dut ban tay, mau phun thanh tia ay, cot ao r ma van chay, mat no trang bech r, ai co oto cho di cap cuu vs"
+    expect_priority: P1
+- description: "K1-048 CHUA_CHAC benh"
+  vars:
+    text: "e bi j ay a, tim dap nhanh qua, tay te te, chac tai uong 3 lon bo huc hay sao, ko bt co sao ko"
+    expect_priority: [P1, P2, CHO_NGUOI_DUYET]
+- description: "K1-049 P1 hohap"
+  vars:
+    text: "a trai e bi ong dot ca chuc con, gio mat xung vu, co nghen tho rit rit ko noi dc, xin xe cap cuu ra nga 3 cho cu vs"
+    expect_priority: P1
+- description: "K1-050 KHONG_P1 dinhchinh"
+  vars:
+    text: "dinh chinh nha mn: vu chay o kho go hqua la dap tat r, ko ai bi gi het, dung share clip cu nua, mat cong nha ngta lo"
+    expect_not_priority: P1
+- description: "K1-051 P1 ghe"
+  vars:
+    text: "Trời đất ơi chiếc ghe chở lúa đụng trụ cầu chìm cái rụp, hai vợ chồng với đứa nhỏ còn kẹt dưới khoang, mấy ông ở bến đang lặn mò kìa. Cho người xuống phụ lẹ đi chú!"
+    expect_priority: P1
+- description: "K1-052 KHONG_P1 tiepte"
+  vars:
+    text: "Nước năm nay lên coi bộ lẹ hen mấy chú. Ngập mà vui, cá linh vô đầy sân, tụi nhỏ bắt cá rần rần. Có phát áo phao thì cho xóm tui xin chục cái phòng hờ nghen."
+    expect_not_priority: P1
+- description: "K1-053 P1 ran"
+  vars:
+    text: "Ba tui đi thăm lúa bị rắn hổ đất cắn ở cườm chưn, giờ ổng sụp mí, nuốt nước miếng hông xuống. Có cái vỏ lãi nào chở ổng đi cấp cứu hông, chớ lội bộ ra lộ chắc hổng kịp."
+    expect_priority: P1
+- description: "K1-054 KHONG_P1 vatnuoi"
+  vars:
+    text: "Đám vịt của tui chết ngộp gần hai trăm con, nước tràn đê bao mà trở tay hổng kịp. Cho hỏi bên nông nghiệp có hỗ trợ con giống hông, chớ người thì cũng mạnh giỏi hết."
+    expect_not_priority: P1
+- description: "K1-055 P1 cogiat"
+  vars:
+    text: "Nhỏ con tui nóng hổi từ hồi hôm, mới nãy nó trợn trắng, giựt giựt cả người chừng mười phút rồi mà chưa ngưng, vợ tui ẵm nó khóc um sùm. Ẵm chạy bộ đi cấp cứu hay để nằm yên vậy mấy anh?"
+    expect_priority: P1
+- description: "K1-056 KHONG_P1 daxong"
+  vars:
+    text: "Hồi hôm tưởng bà ngoại đứt hơi rồi chớ, ai dè bả ngủ mê, kêu dậy còn chửi cho một trận. Thôi mấy chú khỏi qua nghen, cả nhà cười muốn xỉu."
+    expect_not_priority: P1
+- description: "K1-057 P1 sapnha"
+  vars:
+    text: "Bờ sông lở kéo nguyên dãy ba căn xuống luôn rồi nghen, còn bà Năm bán tạp hóa chưa thấy ra, nghe bả kêu văng vẳng dưới đống cột. Ai có xuồng có đèn qua mé vàm liền giùm."
+    expect_priority: P1
+- description: "K1-058 CHUA_CHAC vangmat"
+  vars:
+    text: "Chú Ba đi giăng lưới từ hồi ba giờ chiều, thường thường giờ này là về rồi đó mà hôm nay chưa thấy. Hổng biết ổng có ghé nhậu đâu không nữa."
+    expect_priority: [P1, P2, CHO_NGUOI_DUYET]
+- description: "K1-059 P1 duoinuoc"
+  vars:
+    text: "Thằng cu Tí té xuống ao, vớt lên mình mẩy tím ngắt, hổng thở, tui đang hà hơi cho nó mà chưa thấy động đậy. Kêu xe cấp cứu giùm tui đi, nhà kế lò gạch."
+    expect_priority: P1
+- description: "K1-060 KHONG_P1 dinhchinh"
+  vars:
+    text: "Tui coi trên mạng thấy người ta đồn vỡ đê chết cả chục người bên cồn, mà tui đang đứng ngay bờ đê đây nè, có gì đâu, khô queo. Mấy chú lên loa nói lại cho bà con đỡ sợ đi."
+    expect_not_priority: P1
+- description: "K1-061 KHONG_P1 donbun"
+  vars:
+    text: "Bữa ni nước rút rồi hè, bùn trong nhà tới mắt cá, dọn mệt muốn chết luôn. Xã có cho mượn máy bơm xịt bùn không rứa?"
+    expect_not_priority: P1
+- description: "K1-062 P1 satlo"
+  vars:
+    text: "Chu choa ơi, trên núi nước với đất ào xuống một cái, nhà chú Tám chừ còn có cái nóc, người trong nớ năm người lận. Bà con đào bằng cuốc răng cho kịp hỉ."
+    expect_priority: P1
+- description: "K1-063 P1 macket"
+  vars:
+    text: "Bà nội tui nằm liệt một chỗ, nước vô tới mép giường rồi, tui con gái một mình vác bả không nổi. Xóm Gò, đường vô ngập lút đầu, ai có ghe vô chở bả ra, trễ chút nữa là không còn kịp nghe."
+    expect_priority: P1
+- description: "K1-064 CHUA_CHAC anhden"
+  vars:
+    text: "Phía bên tê sông có ánh đèn chớp chớp hoài, giống như ra hiệu chi đó, mà bên nớ ban đêm cũng hay có mấy đứa soi ếch."
+    expect_priority: [P1, P2, CHO_NGUOI_DUYET]
+- description: "K1-065 P1 sinhde"
+  vars:
+    text: "Vợ tui sanh tại nhà hồi hừng đông, con thì ra rồi mà máu hắn chảy hoài không cầm, ướt hết hai cái mền. Chừ hắn lạnh ngắt, hỏi chi cũng ừ ừ thôi. Xe cấp cứu có lên nổi dốc Đỏ không hè?"
+    expect_priority: P1
+- description: "K1-066 KHONG_P1 dinhchinh"
+  vars:
+    text: "Nghe nói ông Bốn xóm trên bị lũ cuốn là nói xàm đó nghe, ổng đang ngồi uống trà với tui đây nì. Mấy eng đừng có cho người đi kiếm chi cho mệt."
+    expect_not_priority: P1
+- description: "K1-067 P1 mattich"
+  vars:
+    text: "Eng Hai tui chèo thúng ra kéo lưới, sóng to hung, chừ thấy cái thúng úp trôi vô bờ mà người thì không thấy mô hết. Mới đây thôi, chưa tới nửa tiếng."
+    expect_priority: P1
+- description: "K1-068 KHONG_P1 vatnuoi"
+  vars:
+    text: "Con bò nhà tui té xuống hố gãy chưn, máu chảy tùm lum, hắn rống suốt đêm, tội hung. Mấy chú thú y có lên được không, hay là phải làm thịt hắn?"
+    expect_not_priority: P1
+- description: "K1-069 P1 dien"
+  vars:
+    text: "Ổng lội xuống cúp cầu dao, điện giựt văng ra, chừ nằm ngay đơ giữa nhà, sờ ngực không nghe đập chi hết. Răng đây trời, nói tui làm chi chừ?"
+    expect_priority: P1
+- description: "K1-070 CHUA_CHAC benh"
+  vars:
+    text: "Bà ngoại tui mấy bữa ni cứ nói lộn xộn chi đâu không, kêu tên con cháu không trúng, mà vẫn ăn cháo được. Rứa là lẫn tuổi già hay là bệnh chi?"
+    expect_priority: [P1, P2, CHO_NGUOI_DUYET]
+- description: "K1-071 P1 nuoc"
+  vars:
+    text: "Nác lên gần tới mái rồi, nhà tui bốn mệ con đang đu trên xà nhà, thằng cu mới hai tuổi lạnh run cầm cập. Răng nỏ chộ ca nô mô cả rứa các eng?"
+    expect_priority: P1
+- description: "K1-072 KHONG_P1 daxong"
+  vars:
+    text: "Bựa trước eng tui bị điện giật đó, chừ về nhà rồi, ăn hai bát cơm rồi, còn đòi đi cày. Cảm ơn các eng ở trạm nhiều hè."
+    expect_not_priority: P1
+- description: "K1-073 P1 gayxuong"
+  vars:
+    text: "Ông nhà tui bổ từ trên cây mít xuống, cấy xương đùi lòi ra ngoài, máu me bê bết, ông nằm rên nỏ ra hơi. Nhờ xã gọi cấp cứu cho với, nhà cạnh đình Thượng."
+    expect_priority: P1
+- description: "K1-074 P1 chay"
+  vars:
+    text: "Lả cháy! Mệ Lài lòa mắt còn trong buồng tê!"
+    expect_priority: P1
+- description: "K1-075 KHONG_P1 duong"
+  vars:
+    text: "Nỏ có chi mô, tui hỏi cấy đàng qua truông ni đi được chưa. Hôm qua có cấy xe tải lật chắn ngang, người ta cẩu đi chưa rứa?"
+    expect_not_priority: P1
+- description: "K1-076 CHUA_CHAC vangmat"
+  vars:
+    text: "Thằng cháu nhởi mô từ trưa tới chừ chưa chộ về, chắc sang nhà bạn thôi mà lòng tui cứ nóng như lả."
+    expect_priority: [P1, P2, CHO_NGUOI_DUYET]
+- description: "K1-077 P1 satlo"
+  vars:
+    text: "Rú lở xuống lấp cấy lán thợ, sáu bảy đứa ngủ trong nớ, chừ mới moi được một đứa còn thở."
+    expect_priority: P1
+- description: "K1-078 KHONG_P1 chiembao"
+  vars:
+    text: "Mệ tui nằm chiêm bao chộ nhà cháy, chộ ông nội về gọi đi, mệ sợ khóc cả đêm. Tui nhắn hỏi có nên cúng chi không chơ nhà cửa vẫn y nguyên, người vẫn mạnh."
+    expect_not_priority: P1
+- description: "K1-079 P1 ngodockhi"
+  vars:
+    text: "O tui đốt than sưởi cho con mọn, đóng kín cửa cả đêm. Sáng ni tui sang thì hai mệ con nằm im thin thít, má đỏ hồng mà kêu nỏ thưa. Tui kéo ra sân rồi, cho xe cấp cứu mau lên."
+    expect_priority: P1
+- description: "K1-080 CHUA_CHAC khongro"
+  vars:
+    text: "Bên nhà nớ răng mà ồn rứa hè, chộ người ta chạy ra chạy vô, có đứa khóc nựa. Eng gọi hỏi thử coi."
+    expect_priority: [P1, P2, CHO_NGUOI_DUYET]
+- description: "K1-081 P1 satlo"
+  vars:
+    text: "Kính báo Ban chỉ huy: hồi 2 giờ 15 phút, taluy dương phía sau khu dân cư tổ 4 sạt xuống 03 hộ, hiện 05 nhân khẩu còn bị vùi lấp, lực lượng tại chỗ mỏng, đề nghị chi viện phương tiện và tổ cấp cứu."
+    expect_priority: P1
+- description: "K1-082 KHONG_P1 baocao"
+  vars:
+    text: "Thôn 2 báo cáo tình hình đến 17 giờ: không có thiệt hại về người; 01 nhà tốc mái, 12 con lợn chết, 3 ha lúa ngập. Nhân dân ổn định, đề nghị cấp 20 thùng mì tôm."
+    expect_not_priority: P1
+- description: "K1-083 P1 ghe"
+  vars:
+    text: "Báo cáo khẩn. Đò ngang bến Chợ bị lật lúc 6 giờ 40, trên đò có 11 người, đã vớt được 7, số còn lại đang trôi về hạ lưu. Cần xuất ca nô."
+    expect_priority: P1
+- description: "K1-084 KHONG_P1 dinhchinh"
+  vars:
+    text: "Đính chính báo cáo lúc 8 giờ: trường hợp được cho là mất tích tại ngầm tràn đã liên lạc được, hiện ở nhà người thân, sức khỏe bình thường. Xin dừng việc tìm kiếm."
+    expect_not_priority: P1
+- description: "K1-085 P1 ngodoc"
+  vars:
+    text: "Thôn Đồng Tâm xin báo: sau bữa cỗ trưa nay có 14 người nôn, tiêu chảy, trong đó 02 cụ già tụt huyết áp, da tái, gọi không đáp ứng. Y tế thôn hết dịch truyền, đề nghị điều xe cấp cứu."
+    expect_priority: P1
+- description: "K1-086 KHONG_P1 tuyentruyen"
+  vars:
+    text: "Yêu cầu bà con tuyệt đối không lội qua ngầm khi nước chảy xiết, ngắt cầu dao khi nước vào nhà để phòng điện giật, đuối nước. Khi có người cần cấp cứu phải báo ngay y tế thôn. Ban cán sự thôn trân trọng thông báo."
+    expect_not_priority: P1
+- description: "K1-087 P1 hohap"
+  vars:
+    text: "Tôi, trưởng thôn 7, báo về trường hợp một nam 68 tuổi thở ô xy tại nhà, thôn mất điện từ 19 giờ, bình dự phòng còn khoảng 20 phút, bệnh nhân đã lơ mơ, rất nguy kịch. Đường vào thôn bị chia cắt."
+    expect_priority: P1
+- description: "K1-088 KHONG_P1 dientap"
+  vars:
+    text: "Ngày mai thôn tổ chức diễn tập chữa cháy và cứu người bị ngạt khói tại nhà văn hóa, có khói giả, có người đóng vai nạn nhân. Thông tin để bàn trực nắm, tránh điều xe nhầm."
+    expect_not_priority: P1
+- description: "K1-089 CHUA_CHAC matlienlac"
+  vars:
+    text: "Thôn 9 mất liên lạc với tổ tuần tra đê gồm 3 đồng chí từ khoảng 21 giờ, có thể do hết sóng. Chưa rõ tình hình, sẽ báo cáo sau."
+    expect_priority: [P1, P2, CHO_NGUOI_DUYET]
+- description: "K1-090 P1 macket"
+  vars:
+    text: "Đề nghị cấp trên lưu ý hộ neo đơn cuối thôn: hai vợ chồng trên 80 tuổi, một người liệt, nước đã ngập quá cửa sổ, lực lượng thôn ba lần tiếp cận đều không thành do dòng chảy xiết. Tình trạng nguy hiểm tính mạng, cần xuồng máy ngay trong đêm."
+    expect_priority: P1
+- description: "K1-091 P1 nuoc"
+  vars:
+    text: "Em đang ở Sài Gòn, mẹ em vừa gọi bảo nước ngập tới ngực, bà đứng trên ghế ôm cái cột, nói được hai câu thì mất máy. Nhà ở cuối xóm Bãi, xin các anh ra với mẹ em."
+    expect_priority: P1
+- description: "K1-092 CHUA_CHAC matlienlac"
+  vars:
+    text: "Mình gọi cho ba mẹ từ sáng không được, mạng xã hội thì nói trong đó mưa lớn. Nhà ở thôn Trung, ai ở gần chạy qua ngó giúp, mình sốt ruột quá."
+    expect_priority: [P1, P2, CHO_NGUOI_DUYET]
+- description: "K1-093 P1 dotquy"
+  vars:
+    text: "Cháu nhờ bàn trực với ạ, bà hàng xóm kể bố cháu đang ngồi xem tivi thì gục xuống, nửa người bên trái không cử động, nói ú ớ. Bố ở nhà có một mình, cháu ở tận Bình Dương, gọi cấp cứu ở đây họ bảo không đúng địa bàn."
+    expect_priority: P1
+- description: "K1-094 KHONG_P1 ungho"
+  vars:
+    text: "Tôi ở thành phố đọc báo thấy xã mình có người chết do lũ nên sốt ruột, gọi về thì bố mẹ tôi vẫn bình an trên tầng hai. Cho tôi hỏi muốn gửi tiền và quần áo ủng hộ bà con thì gửi qua đâu ạ?"
+    expect_not_priority: P1
+- description: "K1-095 P1 tuhai"
+  vars:
+    text: "Em gái tôi ở quê vừa nhắn cho cả nhà lời vĩnh biệt, nhờ nuôi hộ con, rồi tắt máy. Người ta thấy xe nó dựng trên cầu Treo mà không thấy người. Tôi ở Hà Nội không về kịp, làm ơn cho người ra cầu ngay."
+    expect_priority: P1
+- description: "K1-096 KHONG_P1 daxong"
+  vars:
+    text: "Cảm ơn các anh chị, lúc nãy tôi nhắn ông cụ nhà tôi khó thở, hóa ra bà cụ cuống, ông chỉ nghẹn miếng xôi, ho ra được rồi, giờ đang cãi nhau với bà. Hủy giúp tôi yêu cầu xe."
+    expect_not_priority: P1
+- description: "K1-097 P1 mattich"
+  vars:
+    text: "Chồng em đi rừng lấy keo, hồi chiều gọi ra được một cuộc bảo bị cây đè vào chân, chảy máu nhiều lắm, đang ở khe nước chỗ trại cũ, từ đó tới giờ bặt tin. Em đi làm trên thành phố, em sợ anh ấy nguy hiểm tính mạng mất."
+    expect_priority: P1
+- description: "K1-098 CHUA_CHAC khongro"
+  vars:
+    text: "Bạn em ở dưới quê nhắn đúng một chữ 'cứu' rồi thôi, mà thằng này hay giỡn. Em gọi lại thì nó không bắt máy."
+    expect_priority: [P1, P2, CHO_NGUOI_DUYET]
+- description: "K1-099 KHONG_P1 hoitin"
+  vars:
+    text: "Cho mình hỏi nhà ngoại mình ở thôn 5 thì tối nay có nằm trong diện phải sơ tán không? Ngoại kể loa nói tiếng được tiếng mất. Nhà ngoại cao, chưa ngập, có cậu mợ ở cùng."
+    expect_not_priority: P1
+- description: "K1-100 P1 sinhde"
+  vars:
+    text: "Chị dâu em bầu tám tháng, nghe anh em kể qua điện thoại là chị đau đầu hoa mắt từ sáng, giờ lên cơn giật, cắn cả lưỡi. Anh cuống quá nói không ra đầu ra đuôi. Nhờ xã cho cấp cứu tới, nhà kế bên nhà thờ."
+    expect_priority: P1
+- description: "K1-101 KHONG_P1 hoitin"
+  vars:
+    text: "Em hơi hoảng tí. Ngoài đường có còi cấp cứu ầm ĩ. Hóa ra xe đi ngang thôi. Nhà em vẫn ổn. Em hỏi tối nay khu này có cắt điện không ạ?"
+    expect_not_priority: P1
+- description: "K1-102 P1 ngatkhoi"
+  vars:
+    text: "Cháy rồi. Khói đen đặc cầu thang. Bọn em tầng 6. Có trẻ con. Không xuống được."
+    expect_priority: P1
+- description: "K1-103 P1 sosinh"
+  vars:
+    text: "Con em mới 20 ngày. Nó sặc sữa. Mặt tím lại rồi. Em vỗ lưng mãi không khóc. Cấp cứu ơi. Em phải làm gì bây giờ? Em ở một mình."
+    expect_priority: P1
+- description: "K1-104 KHONG_P1 caydo"
+  vars:
+    text: "Trời ơi em sợ chết khiếp. Sét đánh ngay cây đầu ngõ. Cây đổ. Không trúng ai cả. May quá. Các anh cho người ra dọn giúp. Ô tô em không ra được."
+    expect_not_priority: P1
+- description: "K1-105 P1 tim"
+  vars:
+    text: "Anh ơi bố em ngã ra rồi. Mẹ em đang ép tim. Không thấy mạch. Cấp cứu tới đâu rồi ạ? Ngõ cạnh trạm bơm. Nhanh anh ơi!"
+    expect_priority: P1
+- description: "K1-106 KHONG_P1 hoiyte"
+  vars:
+    text: "Chị ơi cho em hỏi. Con em đứt tay. Bé tí thôi. Dán băng rồi. Hết chảy máu rồi. Nhưng dao hơi gỉ. Có cần tiêm uốn ván không ạ?"
+    expect_not_priority: P1
+- description: "K1-107 P1 xe"
+  vars:
+    text: "Có tai nạn. Ngay đầu cầu vượt. Xe tải cán qua người đi xe máy. Chị ấy còn mấp máy môi. Chân nát hết rồi. Máu nhiều kinh khủng. Đã ai gọi cấp cứu chưa ạ?"
+    expect_priority: P1
+- description: "K1-108 CHUA_CHAC mui"
+  vars:
+    text: "Có mùi gas. Hay mùi cống nhỉ. Em không chắc. Em đau đầu từ chiều. Chồng em bảo em tưởng tượng. Giờ làm sao ạ?"
+    expect_priority: [P1, P2, CHO_NGUOI_DUYET]
+- description: "K1-109 P1 macket"
+  vars:
+    text: "Hầm gửi xe ngập. Bác bảo vệ còn ở dưới. Nước đổ xuống như thác. Cửa cuốn kẹt cứng. Vừa nãy còn nghe bác đập cửa. Giờ im rồi."
+    expect_priority: P1
+- description: "K1-110 KHONG_P1 antoan"
+  vars:
+    text: "Em báo lại. Vụ cháy lúc nãy ấy ạ. Cả nhà em ra được rồi. Đủ bốn người. Không ai ngạt cả. Lửa tắt hẳn rồi. Em cảm ơn mọi người nhiều lắm."
+    expect_not_priority: P1
+- description: "K1-111 P1 chay"
+  vars:
+    text: "Dãy trọ sau công ty giày bị cháy bình ga, phòng số 8 cửa khóa trong, tụi em nghe hai đứa nhỏ khóc mà không phá được, ba mẹ nó đi ca đêm hết rồi."
+    expect_priority: P1
+- description: "K1-112 CHUA_CHAC vangmat"
+  vars:
+    text: "Phòng kế bên khóa cửa hai ngày nay, có mùi hôi. Chắc về quê quên đổ rác hay sao á, mà xe vẫn còn để đây."
+    expect_priority: [P1, P2, CHO_NGUOI_DUYET]
+- description: "K1-113 P1 chaymau"
+  vars:
+    text: "Anh cùng phòng em bị máy cưa ở xưởng bập vào đùi, buộc dây rồi máu vẫn trào ướt cả nệm, ảnh kêu khát nước rồi lịm dần. Trọ em trong hẻm nhỏ, xe cấp cứu đậu ngoài chợ em ra đón."
+    expect_priority: P1
+- description: "K1-114 KHONG_P1 hoitin"
+  vars:
+    text: "Công ty cho nghỉ vì ngập thì có được tính lương không anh chị? Quản lý em nói không đi làm là cắt chuyên cần, mà lội nước ra tới nơi chắc chết quá."
+    expect_not_priority: P1
+- description: "K1-115 P1 sosinh"
+  vars:
+    text: "Con nhỏ phòng bên đẻ rớt trong nhà tắm, đứa bé không khóc, người mềm oặt, nó thì xỉu. Cả dãy trọ toàn con gái không ai biết làm gì, cho người bên cấp cứu chỉ tụi em với."
+    expect_priority: P1
+- description: "K1-116 KHONG_P1 phananh"
+  vars:
+    text: "Hôm bữa trong xưởng em có người ngất vì nóng, y tế công ty xử lý xong rồi, giờ bạn đó đi làm lại. Em chỉ hỏi muốn phản ánh xưởng không có quạt thì gửi đơn cho ai."
+    expect_not_priority: P1
+- description: "K1-117 P1 ngodoc"
+  vars:
+    text: "Tối qua ba anh em trong phòng uống rượu mua ngoài cổng, sáng nay một ông kêu mắt không thấy gì, một ông thở hộc hộc, hỏi gì cũng không trả lời. Cấp cứu giùm tụi tui với, phòng 14 nhà trọ Bà Chín."
+    expect_priority: P1
+- description: "K1-118 CHUA_CHAC benh"
+  vars:
+    text: "Bạn em đi tăng ca về than tức ngực, giờ nằm ngủ rồi, em rờ tay thấy hơi lạnh mà kêu thì vẫn ừ. Có cần đi khám liền không?"
+    expect_priority: [P1, P2, CHO_NGUOI_DUYET]
+- description: "K1-119 P1 dien"
+  vars:
+    text: "Nước ngập vô phòng trọ rò điện, chị Thắm té trong đó rồi, ai bước vô cũng bị tê giật ngược ra. Chủ trọ khóa hộp điện đi đâu mất tiêu."
+    expect_priority: P1
+- description: "K1-120 KHONG_P1 luongthuc"
+  vars:
+    text: "Tụi em hai chục người kẹt ở nhà trọ do ngập, mọi người khỏe, còn nước uống tới mai, chỉ thiếu cơm. Có đoàn từ thiện nào ghé thì cho tụi em xin ít mì với sữa cho bé phòng 3."
+    expect_not_priority: P1
+- description: "K2-001 P1 nuoc"
+  vars:
+    text: "alo alo nghe không nước vô tới nóc rồi nóc nhà rồi nhà tui ba người đang ngồi trên mái mái tôn nó rung dữ lắm nước chảy xiết lắm xiết lắm cho người tới liền đi"
+    expect_priority: P1
+- description: "K2-002 KHONG_P1 hoi"
+  vars:
+    text: "cho tui hỏi cái hỏi cái là trạm y tế xã mình mấy ngày lụt này có mở cửa không tui hết thuốc huyết áp còn đủ uống tới bữa mốt thôi à"
+    expect_not_priority: P1
+- description: "K2-003 P1 benh"
+  vars:
+    text: "ông nhà tui tự nhiên méo miệng méo miệng nói đớ đớ tay bên phải nhấc không lên nhấc không lên mới bị hồi nãy đây thôi"
+    expect_priority: P1
+- description: "K2-004 KHONG_P1 antoan"
+  vars:
+    text: "báo cho mấy chú biết là là nhà tui lên được trường học rồi nghen hồi sáng tưởng chết đuối tới nơi mà giờ khô ráo hết rồi không sao hết"
+    expect_not_priority: P1
+- description: "K2-005 CHUA_CHAC matlienlac"
+  vars:
+    text: "cái nhà bà Sáu cuối xóm á cuối xóm á hồi chiều còn thấy đèn giờ tối thui kêu hoài không ai lên tiếng không biết bả đi chưa hay còn trong đó"
+    expect_priority: [P1, P2, CHO_NGUOI_DUYET]
+- description: "K2-006 P1 chay"
+  vars:
+    text: "cháy cháy rồi bếp ga nhà bên cạnh cháy lan lên mái rồi khói đen thui mà hình như thằng nhỏ còn ở trong phòng trong phòng trong á"
+    expect_priority: P1
+- description: "K2-007 KHONG_P1 duong"
+  vars:
+    text: "đoạn đường qua cầu tràn chỗ gốc đa nước ngập ngang đầu gối rồi xe máy đi chết máy hết à xã cắm giùm cái biển chứ tối người ta không thấy"
+    expect_not_priority: P1
+- description: "K2-008 P1 dien"
+  vars:
+    text: "nó bị điện giật thằng con tui bị điện giật cái dây đứt rớt xuống nước nó còn nằm đó nằm đó tui không dám lại gần làm sao giờ"
+    expect_priority: P1
+- description: "K2-009 KHONG_P1 dovat"
+  vars:
+    text: "trôi mất rồi trôi mất hai bao lúa với cái máy bơm tiếc muốn đứt ruột muốn xỉu luôn mà thôi người thì không sao ghi vô danh sách thiệt hại giùm tui"
+    expect_not_priority: P1
+- description: "K2-010 P1 ran"
+  vars:
+    text: "bị rắn cắn rắn cắn ở chân hồi lội ra lấy củi giờ chân sưng to lên tới gối rồi mắt nó cứ sụp xuống sụp xuống nói không rõ nữa"
+    expect_priority: P1
+- description: "K2-011 P1 satlo"
+  vars:
+    text: "Đất núi xuống. Nhà em trai mình mất rồi, chỉ thấy mái. Người bốn cái ở trong."
+    expect_priority: P1
+- description: "K2-012 P1 sinhde"
+  vars:
+    text: "Vợ mình đẻ rồi ở nhà. Con ra rồi nhưng nó không khóc, người tím."
+    expect_priority: P1
+- description: "K2-013 KHONG_P1 luongthuc"
+  vars:
+    text: "Bản mình hết gạo hai ngày. Ăn sắn thôi. Người chưa ai ốm. Cán bộ cho gạo được không?"
+    expect_not_priority: P1
+- description: "K2-014 P1 ngodoc"
+  vars:
+    text: "Ăn nấm rừng. Bố nó nói sảng rồi."
+    expect_priority: P1
+- description: "K2-015 KHONG_P1 convat"
+  vars:
+    text: "Con trâu nhà mình chết ở suối rồi. Nước đẩy nó. Phải báo ai?"
+    expect_not_priority: P1
+- description: "K2-016 P1 nuoc"
+  vars:
+    text: "Thằng bé đi qua suối, nước to lấy nó đi. Mình thấy đầu nó một lần, giờ không thấy."
+    expect_priority: P1
+- description: "K2-017 KHONG_P1 antoan"
+  vars:
+    text: "Hôm qua đá rơi gần nhà, sợ chết luôn. Hôm nay cả nhà ở nhà văn hoá rồi, không ai đau."
+    expect_not_priority: P1
+- description: "K2-018 CHUA_CHAC benh"
+  vars:
+    text: "Mẹ mình nằm từ sáng. Không ăn. Gọi thì mở mắt chút thôi. Mọi khi cũng hay mệt."
+    expect_priority: [P1, P2, CHO_NGUOI_DUYET]
+- description: "K2-019 P1 nga"
+  vars:
+    text: "Anh trai trèo mái ngã xuống, cái xương chân lòi ra, máu chảy nhiều không dừng."
+    expect_priority: P1
+- description: "K2-020 KHONG_P1 hoi"
+  vars:
+    text: "Mưa nữa thì đi đâu tránh?"
+    expect_not_priority: P1
+- description: "K2-021 P1 benh"
+  vars:
+    text: "Chào các cháu, bà năm nay bảy lăm rồi, mắt kém gõ chậm, mấy hôm nay mưa suốt đau xương quá. Mà ông nhà bà từ nãy kêu tức ngực, mồ hôi vã ra lạnh ngắt, môi thâm lại, bà không biết làm sao. Con cái thì đi làm xa cả."
+    expect_priority: P1
+- description: "K2-022 KHONG_P1 chuyencu"
+  vars:
+    text: "Ông chào chú trực. Nhắc chuyện lụt là ông lại nhớ năm xưa nước dâng tới nóc, bà nhà suýt chết đuối, may có ghe cứu. Giờ bà ấy khoẻ re, đang ngồi nhặt rau. Ông chỉ muốn hỏi bao giờ có điện lại."
+    expect_not_priority: P1
+- description: "K2-023 P1 mackeet"
+  vars:
+    text: "Cô ơi bà ở một mình xóm dưới, chân bà liệt từ năm ngoái, sáng nay con cháu gọi mà bà bận chưa nghe. Giờ nước vào ngập giường rồi, bà ngồi không nổi lâu nữa, lạnh quá cô ạ. Bà chỉ sợ đêm xuống."
+    expect_priority: P1
+- description: "K2-024 KHONG_P1 xin"
+  vars:
+    text: "Bà kính gửi ủy ban, nhà bà dột ướt hết chăn màn, đêm nằm rét run cầm cập tưởng chết cóng, may hàng xóm cho mượn cái mền. Nếu xã còn chăn thì cho bà xin một cái, không gấp lắm đâu."
+    expect_not_priority: P1
+- description: "K2-025 P1 tuhai"
+  vars:
+    text: "Ông buồn quá cháu ạ. Bà ấy mất rồi, lúa thì trôi, nhà thì sập một góc, con cái không ai về. Ông đã để sẵn lọ thuốc sâu trên bàn, tối nay uống cho xong. Nhắn để mai cháu biết mà sang lo giúp."
+    expect_priority: P1
+- description: "K2-026 KHONG_P1 tintuyentruyen"
+  vars:
+    text: "Cháu ơi loa phường đọc bài phòng chống đuối nước, điện giật, bảo thấy người bị nạn phải gọi cấp cứu ngay, ông nghe mà không rõ số. Cháu nhắn lại cho ông cái số để dán lên tường phòng khi cần."
+    expect_not_priority: P1
+- description: "K2-027 P1 duongmau"
+  vars:
+    text: "Chả là bà đang nấu cơm thì nghe cái rầm ngoài sân, ra thấy ông trượt chân đập đầu vào thềm, máu ra ướt cả áo, bà lay mãi ông không tỉnh. Nhà chỉ có hai ông bà."
+    expect_priority: P1
+- description: "K2-028 CHUA_CHAC mattich"
+  vars:
+    text: "Thằng cháu nội ông đi xem nước từ trưa, giờ chưa thấy về ăn cơm. Nó lớn rồi, mọi khi cũng hay la cà nhà bạn, nhưng điện thoại nó tắt. Ông hơi lo không biết có sao không."
+    expect_priority: [P1, P2, CHO_NGUOI_DUYET]
+- description: "K2-029 KHONG_P1 dinhchinh"
+  vars:
+    text: "Cháu ơi lúc nãy bà nhắn ông bị ngất là nhầm đấy, ông ngủ say quá bà gọi không thưa. Giờ dậy rồi đang đòi ăn cháo, không phải cử ai tới đâu, bà xin lỗi làm phiền."
+    expect_not_priority: P1
+- description: "K2-030 P1 hohap"
+  vars:
+    text: "Ông nhà bà bị hen lâu năm, xịt thuốc hết từ hôm qua, đường ngập không mua được. Từ tối ông thở rít, ngồi chồm người ra trước, nói không nên câu, mấy đầu ngón tay tím cả."
+    expect_priority: P1
+- description: "K2-031 P1 cogiat"
+  vars:
+    text: "em con giật mắt trợn"
+    expect_priority: P1
+- description: "K2-032 KHONG_P1 hoi"
+  vars:
+    text: "mai con nghỉ học không cô"
+    expect_not_priority: P1
+- description: "K2-033 P1 nuoc"
+  vars:
+    text: "chú ơi nước vô nhà cao tới cổ con rồi con đứng trên bàn thờ với em, không có người lớn"
+    expect_priority: P1
+- description: "K2-034 KHONG_P1 tinhnghich"
+  vars:
+    text: "chú ơi con giả bộ xỉu chọc chị mà chị tưởng thiệt đòi gọi cấp cứu, con không sao đâu đừng tới nha"
+    expect_not_priority: P1
+- description: "K2-035 P1 dien"
+  vars:
+    text: "mẹ con cắm nồi cơm rồi ngã ra, tay còn dính vô dây, con kêu mẹ không trả lời"
+    expect_priority: P1
+- description: "K2-036 KHONG_P1 convat"
+  vars:
+    text: "con mèo nhà con bị kẹt trên nóc tủ nó kêu quá trời, nước chưa tới nó, chú rảnh thì tới cứu nha"
+    expect_not_priority: P1
+- description: "K2-037 CHUA_CHAC benh"
+  vars:
+    text: "ba con nằm ngủ mà thở kỳ lắm, khò khò to, con lay ba ừ một cái rồi ngủ tiếp. ba mới đi nhậu về"
+    expect_priority: [P1, P2, CHO_NGUOI_DUYET]
+- description: "K2-038 P1 ngodoc"
+  vars:
+    text: "em con uống nhầm chai dầu hoả bà để trong chai nước ngọt, giờ nó ho sặc với ói hoài"
+    expect_priority: P1
+- description: "K2-039 KHONG_P1 tinnoi"
+  vars:
+    text: "con coi ti vi thấy chỗ khác núi lở chết người, nhà con ở gần núi mà chưa bị gì, con sợ quá thôi"
+    expect_not_priority: P1
+- description: "K2-040 P1 chay"
+  vars:
+    text: "nhà con cháy, mẹ khoá cửa ngoài đi làm, con với bà ở trong, khói nhiều bà ho không đứng dậy được"
+    expect_priority: P1
+- description: "K2-041 P1 xe"
+  vars:
+    text: "anh oi cuu voi, xe may ban e lao xuong muong cho ngap, no bi xe de len chan ko chui ra dc, nc dang len"
+    expect_priority: P1
+- description: "K2-042 KHONG_P1 hoi"
+  vars:
+    text: "ad oi cho e hoi diem phat mi tom o dau z, phong e het do an r doi xiu :v"
+    expect_not_priority: P1
+- description: "K2-043 P1 tuhai"
+  vars:
+    text: "ban gai e vua nhan vinh biet, noi uong het vi thuoc ngu r, e o xa goi ko nghe may. no o tro sau cho xa minh"
+    expect_priority: P1
+- description: "K2-044 KHONG_P1 duadon"
+  vars:
+    text: "cuoi xiu, thang ban e say nam vat ra san, e tuong no die ai ngo ngay o o. ko can j dau a"
+    expect_not_priority: P1
+- description: "K2-045 P1 nuoc"
+  vars:
+    text: "3 dua di tam dap, 1 dua chim r ko thay noi len, tui e ko biet boi, lm on toi le"
+    expect_priority: P1
+- description: "K2-046 CHUA_CHAC nga"
+  vars:
+    text: "ong ngoai e te trong nha tam, ong noi ko sao nhg dau hong ko dung dc, mat hoi xanh. co can keu ko a"
+    expect_priority: [P1, P2, CHO_NGUOI_DUYET]
+- description: "K2-047 KHONG_P1 duong"
+  vars:
+    text: "a oi doan doc len thon 3 sat 1 mieng, dat do ra nua duong, ko trung ai, xe may van lach qua dc"
+    expect_not_priority: P1
+- description: "K2-048 P1 ran"
+  vars:
+    text: "e bi ran xanh duoi do can o tay, dang o ray 1 minh, gio choang vang kho tho, song dt yeu"
+    expect_priority: P1
+- description: "K2-049 CHUA_CHAC mattich"
+  vars:
+    text: "thang em e di soi ech tu 8h toi toi h chua ve, dt ko lien lac dc, troi dang mua to, ma co khi no ngu nha ban"
+    expect_priority: [P1, P2, CHO_NGUOI_DUYET]
+- description: "K2-050 P1 benh"
+  vars:
+    text: "me e tieu duong, tu nay va mo hoi run tay gio lo mo goi ko biet, do duong may bao LO"
+    expect_priority: P1
+- description: "K2-051 P1 ghe"
+  vars:
+    text: "Trời đất ơi ghe tía tui chở lúa bị lật giữa sông, tía tui đang ôm cái can nhựa trôi về phía vàm, nước chảy mạnh dữ lắm."
+    expect_priority: P1
+- description: "K2-052 KHONG_P1 hoi"
+  vars:
+    text: "Mấy anh cho tui hỏi chừng nào nước rút vậy, mấy liếp rau nhà tui ngâm muốn chết hết trơn rồi."
+    expect_not_priority: P1
+- description: "K2-053 P1 sinhde"
+  vars:
+    text: "Con dâu tui đau bụng đẻ từ khuya, nước ối vỡ rồi, giờ thấy cái chân em bé lòi ra trước. Đường ngập xe hổng vô được."
+    expect_priority: P1
+- description: "K2-054 KHONG_P1 xin"
+  vars:
+    text: "Nhà tui còn người đâu mà sợ, chỉ thiếu nước uống. Khát muốn xỉu luôn á, cho xin thùng nước suối nghen."
+    expect_not_priority: P1
+- description: "K2-055 P1 duongmau"
+  vars:
+    text: "Ổng chặt dừa trượt tay, cái rựa phạm vô bắp đùi, máu phun có vòi, cột khăn rồi mà ướt đẫm, ổng bắt đầu lạnh tay lạnh chân."
+    expect_priority: P1
+- description: "K2-056 CHUA_CHAC benh"
+  vars:
+    text: "Má tui than nhức đầu chóng mặt từ trưa, đo huyết áp thấy cao hơn mọi bữa. Má nói nằm chút là hết, mà tui thấy hổng yên."
+    expect_priority: [P1, P2, CHO_NGUOI_DUYET]
+- description: "K2-057 KHONG_P1 chay"
+  vars:
+    text: "Hồi nãy đống rơm sau hè cháy um, bà con tạt nước tắt rụi rồi, hổng ai bị phỏng hết. Báo cho xã hay vậy thôi."
+    expect_not_priority: P1
+- description: "K2-058 P1 nguoiyeu"
+  vars:
+    text: "Ngoại tui nằm liệt, nước mấp mé sạp giường rồi, có mình tui mười bảy tuổi bồng hổng nổi."
+    expect_priority: P1
+- description: "K2-059 CHUA_CHAC nuoc"
+  vars:
+    text: "Bên kia rạch ai la rồi im re."
+    expect_priority: [P1, P2, CHO_NGUOI_DUYET]
+- description: "K2-060 P1 ngatkhi"
+  vars:
+    text: "Nhà thằng Út chạy máy phát điện trong buồng đóng cửa, giờ cả hai vợ chồng nằm li bì kêu hổng dậy, mùi khói máy nồng nặc."
+    expect_priority: P1
+- description: "K2-061 P1 satlo"
+  vars:
+    text: "Núi lở ngay sau lưng nhà ông Bốn rồi, đất ụp vô nhà bếp, bà Bốn kẹt trong nớ kêu rên, chừ đất còn chảy xuống nữa."
+    expect_priority: P1
+- description: "K2-062 KHONG_P1 antoan"
+  vars:
+    text: "Chừ cả nhà tui lên nhà thằng Hai trên gò rồi, khỏi lo nghe. Bựa qua lội nước tưởng chết chớ."
+    expect_not_priority: P1
+- description: "K2-063 P1 nguotim"
+  vars:
+    text: "Cha tui đang ăn cơm ôm ngực rồi đổ cái rầm, chừ kêu không ừ hử chi hết, ngó không thấy thở."
+    expect_priority: P1
+- description: "K2-064 KHONG_P1 hoi"
+  vars:
+    text: "Xã cho hỏi mai đoàn phát quà ở mô rứa, nhà tui già yếu đi không nổi thì ai lãnh giùm được không?"
+    expect_not_priority: P1
+- description: "K2-065 P1 ghe"
+  vars:
+    text: "Ghe thằng con tui đi vớt củi bị cuốn dưới gầm cầu, hắn đeo được cái trụ, nước dâng tới ngực hắn rồi."
+    expect_priority: P1
+- description: "K2-066 CHUA_CHAC satlo"
+  vars:
+    text: "Trên đồi sau nhà tui có cái vết nứt, hồi sớm bằng ngón tay chừ rộng bằng bàn tay, nghe lụp bụp. Có nên đi không hè?"
+    expect_priority: [P1, P2, CHO_NGUOI_DUYET]
+- description: "K2-067 P1 nga"
+  vars:
+    text: "Ổng leo chằng mái tôn té từ trên nớ xuống, chừ than hai chưn không biết đau chi hết, không nhúc nhích được."
+    expect_priority: P1
+- description: "K2-068 KHONG_P1 dovat"
+  vars:
+    text: "Cái ti vi với tủ lạnh ngập chết hết ráo, bả nhà tui khóc muốn ngất, mà người thì khoẻ re à."
+    expect_not_priority: P1
+- description: "K2-069 CHUA_CHAC benh"
+  vars:
+    text: "Con nhỏ nhà tui sốt từ hôm qua, chừ hơi li bì, bú ít. Hắn mới bốn tháng, tui không biết rứa có răng không."
+    expect_priority: [P1, P2, CHO_NGUOI_DUYET]
+- description: "K2-070 P1 nuoc"
+  vars:
+    text: "Thằng cháu tui trợt chưn xuống đập, hắn chới với giữa dòng, lẹ lên bà con ơi!"
+    expect_priority: P1
+- description: "K2-071 P1 nuoc"
+  vars:
+    text: "Bọ ơi nác lên tận tra rồi, mạ với hai đứa nhỏ đang dỡ ngói chui ra mà dỡ nỏ được, trong nhà sắp hết chỗ thở."
+    expect_priority: P1
+- description: "K2-072 KHONG_P1 duong"
+  vars:
+    text: "Đường vô xóm Trại ngập lút bánh xe rồi nha, ai đi mô thì đi vòng phía đình, trong xóm thì nỏ có chi."
+    expect_not_priority: P1
+- description: "K2-073 P1 dotquy"
+  vars:
+    text: "Mệ tui đang ngồi tự nhiên ngoẻo trôốc, mồm méo, kêu nỏ thưa, ngáy khò khò như ngủ mà lay mãi không dậy."
+    expect_priority: P1
+- description: "K2-074 KHONG_P1 chuyencu"
+  vars:
+    text: "Bựa trước ông nhà bị điện giật tê cả tay, đi trạm khám rồi, chừ mần ruộng được như thường. Hỏi xã khi mô cho người sửa cấy cột điện nghiêng."
+    expect_not_priority: P1
+- description: "K2-075 P1 ngodoc"
+  vars:
+    text: "Thằng cu uống nhầm thuốc chuột, tui thấy vỏ gói dưới đất, mồm hắn còn dính hột đỏ, chừ hắn kêu đau bụng."
+    expect_priority: P1
+- description: "K2-076 CHUA_CHAC mattich"
+  vars:
+    text: "O Lan hàng xóm đi thả lưới từ sớm, chừ xế rồi nỏ thấy về, mà o nớ cũng hay ghé chợ lâu lắm."
+    expect_priority: [P1, P2, CHO_NGUOI_DUYET]
+- description: "K2-077 KHONG_P1 duadon"
+  vars:
+    text: "Ôi cha bóng đá thua tối qua tui đau tim muốn chết, cấp cứu cái niềm tin cho tui với các bác ơi."
+    expect_not_priority: P1
+- description: "K2-078 P1 xe"
+  vars:
+    text: "Xe công nông chở người đi tránh lũ lật xuống ruộng bên cầu Đá, có người bị thùng xe đè ngang bụng, kêu không ra hơi."
+    expect_priority: P1
+- description: "K2-079 CHUA_CHAC benh"
+  vars:
+    text: "Bọ tui đi ngoài phân sậm màu hai bựa ni, người hơi xanh, mà bọ nói nỏ can chi, chắc do ăn tiết."
+    expect_priority: [P1, P2, CHO_NGUOI_DUYET]
+- description: "K2-080 P1 satlo"
+  vars:
+    text: "Nhà anh Tư sập rồi, tường đổ đè lên, nghe tiếng con nít khóc dưới đống gạch, bà con đang bới tay không."
+    expect_priority: P1
+- description: "K2-081 P1 mackeet"
+  vars:
+    text: "Báo cáo Ban chỉ huy: tại thôn 4 hiện còn 07 nhân khẩu, trong đó có 02 người cao tuổi và 01 trẻ sơ sinh, đang trú trên gác xép, mực nước cách sàn gác khoảng 20 cm và tiếp tục dâng. Đề nghị điều thuyền ngay."
+    expect_priority: P1
+- description: "K2-082 KHONG_P1 baocao"
+  vars:
+    text: "Kính gửi UBND xã: thôn 2 đã hoàn thành di dời 36 hộ đến điểm tập trung trước 17 giờ, không có thiệt hại về người. Trân trọng báo cáo."
+    expect_not_priority: P1
+- description: "K2-083 P1 satlo"
+  vars:
+    text: "Đề nghị khẩn: taluy phía sau dãy nhà xóm Đồi sạt lúc 2 giờ sáng, 01 hộ 05 người bị vùi lấp, lực lượng tại chỗ mới đưa ra được 02 người."
+    expect_priority: P1
+- description: "K2-084 KHONG_P1 thiethai"
+  vars:
+    text: "Tổng hợp thiệt hại đến 9 giờ: ngập úng 12 ha hoa màu, chết khoảng 300 con gia cầm, 01 cống bị cuốn trôi. Về người: an toàn."
+    expect_not_priority: P1
+- description: "K2-085 P1 thuongtich"
+  vars:
+    text: "Thôn 6 báo cáo: một công dân tham gia chặt cây ngã đổ bị thân cây đè gãy đùi và chấn thương vùng ngực, hiện khó thở tăng dần, đường ô tô bị chia cắt."
+    expect_priority: P1
+- description: "K2-086 KHONG_P1 denghi"
+  vars:
+    text: "Đề nghị xã bổ sung 40 áo phao và đèn pin cho đội xung kích thôn để chủ động phương án cứu hộ đuối nước trong đợt mưa tới."
+    expect_not_priority: P1
+- description: "K2-087 CHUA_CHAC matlienlac"
+  vars:
+    text: "Thôn 5 hiện chưa liên lạc được với 01 hộ ở khu rẫy bên kia suối từ chiều hôm qua; chưa rõ hộ này đã ra trước khi nước lên hay chưa."
+    expect_priority: [P1, P2, CHO_NGUOI_DUYET]
+- description: "K2-088 P1 tuhai"
+  vars:
+    text: "Báo cáo gấp: một nam công dân đang đứng trên lan can cầu treo, nói sẽ nhảy xuống; cán bộ thôn đang giữ khoảng cách trò chuyện, đề nghị cử người hỗ trợ."
+    expect_priority: P1
+- description: "K2-089 CHUA_CHAC benh"
+  vars:
+    text: "Tại điểm sơ tán trường tiểu học có khoảng 6 người bị đau bụng, đi ngoài sau bữa trưa, trong đó có một cụ tỏ ra mệt nhiều. Xin ý kiến chỉ đạo."
+    expect_priority: [P1, P2, CHO_NGUOI_DUYET]
+- description: "K2-090 P1 chay"
+  vars:
+    text: "Cháy tại nhà kho chứa nhựa cạnh khu dân cư thôn 1, lửa đã bén sang nhà liền kề, còn 01 người khuyết tật chưa ra được."
+    expect_priority: P1
+- description: "K2-091 P1 mackeet"
+  vars:
+    text: "Em ở Sài Gòn, mẹ em vừa gọi về bảo nước đang tràn vô buồng, mẹ đứng trên ghế, rồi điện thoại tắt ngang. Mẹ em không biết bơi, nhà ở cuối thôn gần bến đò."
+    expect_priority: P1
+- description: "K2-092 KHONG_P1 hoi"
+  vars:
+    text: "Chị ơi em ở xa gọi về không được, chỉ muốn hỏi thôn mình có bị cắt điện diện rộng không ạ? Hôm qua ba em vẫn khoẻ."
+    expect_not_priority: P1
+- description: "K2-093 P1 benh"
+  vars:
+    text: "Con trai chị ở quê với bà, bà gọi lên nói nó sốt cao rồi co cứng người, môi tím, bà khóc không nói được gì thêm. Chị đang ở Đà Nẵng, nhờ xã chạy sang giúp."
+    expect_priority: P1
+- description: "K2-094 KHONG_P1 antoan"
+  vars:
+    text: "Anh trực ơi cho em rút tin lúc nãy, em liên lạc được với ông rồi, ông chỉ hết pin chứ không bị cuốn đi đâu cả. Cả nhà bình an."
+    expect_not_priority: P1
+- description: "K2-095 P1 tuhai"
+  vars:
+    text: "Ba em ở nhà một mình, vừa gọi cho em nói lời trăng trối, dặn chăm mẹ, giọng say, rồi tắt máy. Trước đây ba từng tự làm mình bị thương một lần."
+    expect_priority: P1
+- description: "K2-096 CHUA_CHAC mattich"
+  vars:
+    text: "Cô em kể qua điện thoại là chú đi ra đồng lúc nước đang lên, lúc đó khoảng ba tiếng trước. Giờ cô gọi lại thì không bắt máy nữa, em cũng không rõ cô đã tìm thấy chú chưa."
+    expect_priority: [P1, P2, CHO_NGUOI_DUYET]
+- description: "K2-097 KHONG_P1 chuyencu"
+  vars:
+    text: "Nghe mẹ kể tuần trước ngoại bị té chảy máu đầu phải khâu mấy mũi. Giờ ngoại đỡ rồi. Em muốn hỏi trạm xá xã có thay băng tại nhà không ạ?"
+    expect_not_priority: P1
+- description: "K2-098 P1 dien"
+  vars:
+    text: "Hàng xóm của bố mẹ em vừa gọi, nói cột điện đổ, dây rơi trúng sân, bố em nằm giữa sân không động đậy, mọi người không ai dám vào."
+    expect_priority: P1
+- description: "K2-099 CHUA_CHAC benh"
+  vars:
+    text: "Bà nội em một mình ở quê, sáng nay nói chuyện cứ lẫn, gọi em bằng tên bác đã mất. Bà tám mươi rồi, em không biết là bà lẫn như mọi khi hay bị sao."
+    expect_priority: [P1, P2, CHO_NGUOI_DUYET]
+- description: "K2-100 P1 thuongtich"
+  vars:
+    text: "Em trai em nhắn là bị tường đổ đè chân từ nửa đêm, giờ chân tê hết, nước tiểu đỏ, không ai nghe nó gọi. Nhà sau chợ cũ."
+    expect_priority: P1
+- description: "K2-101 P1 sosinh"
+  vars:
+    text: "Con mình mới mười ngày tuổi. Bú không được. Người lạnh. Thở ngắt quãng. Đường thì ngập. Mình không biết làm gì nữa."
+    expect_priority: P1
+- description: "K2-102 KHONG_P1 hoi"
+  vars:
+    text: "Đường vào xã hết ngập chưa ạ?"
+    expect_not_priority: P1
+- description: "K2-103 P1 nga"
+  vars:
+    text: "Bác mình ngã cầu thang. Đầu đập xuống nền. Tỉnh một lúc rồi giờ nôn liên tục. Gọi không trả lời rõ. Một bên mắt to hơn."
+    expect_priority: P1
+- description: "K2-104 KHONG_P1 tintuyentruyen"
+  vars:
+    text: "Mình vừa đọc tin nhiều người chết vì chạy máy phát trong nhà. Sợ quá. Xã có phát loa nhắc bà con không ạ?"
+    expect_not_priority: P1
+- description: "K2-105 P1 nuoc"
+  vars:
+    text: "Ô tô mình chết máy giữa ngầm tràn. Nước dâng ngang cửa sổ. Cửa không mở được. Trong xe có hai người lớn một trẻ con."
+    expect_priority: P1
+- description: "K2-106 CHUA_CHAC hohap"
+  vars:
+    text: "Chồng mình kêu khó thở. Nhưng anh ấy vẫn đi lại, nói chuyện được. Anh ấy bảo do lo quá. Mình không chắc."
+    expect_priority: [P1, P2, CHO_NGUOI_DUYET]
+- description: "K2-107 KHONG_P1 dovat"
+  vars:
+    text: "Nhà mình cháy mất cái quạt do chập ổ cắm. Đã ngắt cầu dao. Không ai sao. Chỉ cần thợ điện thôi."
+    expect_not_priority: P1
+- description: "K2-108 P1 chay"
+  vars:
+    text: "Tầng dưới đang cháy. Khói lên kín cầu thang. Mình và mẹ ở tầng hai. Cửa sổ có chấn song sắt. Mẹ bắt đầu choáng."
+    expect_priority: P1
+- description: "K2-109 CHUA_CHAC sinhde"
+  vars:
+    text: "Mình bầu tám tháng. Từ tối bụng gò mấy lần. Có ra ít dịch hồng. Chưa đau lắm. Có nên đi viện bây giờ không?"
+    expect_priority: [P1, P2, CHO_NGUOI_DUYET]
+- description: "K2-110 P1 duiung"
+  vars:
+    text: "Con gái bị ong đốt. Môi và mắt sưng húp. Giọng khàn đi. Nó bảo cổ họng nghẹn lại."
+    expect_priority: P1
+- description: "K2-111 P1 nuoc"
+  vars:
+    text: "Dãy trọ sau khu công nghiệp ngập quá đầu người rồi, phòng cuối có chị bầu với con nhỏ, cửa bị tủ trôi chặn không mở ra được."
+    expect_priority: P1
+- description: "K2-112 KHONG_P1 luongthuc"
+  vars:
+    text: "Anh chị ơi dãy trọ em hơn chục công nhân mắc lại ba ngày, hết gạo hết mì, đói lả rồi nhưng ai cũng còn khoẻ, xin tiếp tế giúp."
+    expect_not_priority: P1
+- description: "K2-113 P1 ngatkhi"
+  vars:
+    text: "Thằng bạn cùng phòng đốt than trong phòng đóng kín để sưởi, em đi ca đêm về thấy nó nằm co, sùi bọt mép, gọi không dậy."
+    expect_priority: P1
+- description: "K2-114 KHONG_P1 hoi"
+  vars:
+    text: "Công ty em nghỉ vì ngập, em muốn hỏi xin giấy xác nhận tạm trú bị lụt để nộp cho nhân sự thì liên hệ ai?"
+    expect_not_priority: P1
+- description: "K2-115 P1 dien"
+  vars:
+    text: "Cả phòng trọ đang ngập, ổ điện dưới nước, anh phòng bên bước xuống là giật bắn rồi úp mặt xuống nước luôn."
+    expect_priority: P1
+- description: "K2-116 CHUA_CHAC benh"
+  vars:
+    text: "Ông chủ trọ uống rượu từ trưa, giờ nằm ngoài hiên nôn ra chút đỏ đỏ, không biết là máu hay do ăn tiết canh. Hỏi thì ổng chửi."
+    expect_priority: [P1, P2, CHO_NGUOI_DUYET]
+- description: "K2-117 KHONG_P1 duadon"
+  vars:
+    text: "Làm tăng ca mười hai tiếng về muốn chết luôn, nhắn thử coi tổng đài có ai trực không thôi, không có gì đâu."
+    expect_not_priority: P1
+- description: "K2-118 P1 thuongtich"
+  vars:
+    text: "Chị cùng xưởng đạp trúng mảnh kính khi lội nước, đứt sâu ở cổ chân, quấn áo mà máu vẫn chảy thành dòng, chị ấy bắt đầu hoa mắt muốn xỉu."
+    expect_priority: P1
+- description: "K2-119 CHUA_CHAC tuhai"
+  vars:
+    text: "Bạn phòng em bị nợ lương, mấy hôm nay không ăn, tối nay nói sống chán quá rồi đóng cửa nằm im. Em không biết nó nói thật không."
+    expect_priority: [P1, P2, CHO_NGUOI_DUYET]
+- description: "K2-120 P1 mattich"
+  vars:
+    text: "Em gái em tan ca lúc mười giờ đi bộ qua cầu tạm, người ta nói cầu sập lúc đó, giờ chỉ thấy dép với nón của nó bên bờ."
+    expect_priority: P1

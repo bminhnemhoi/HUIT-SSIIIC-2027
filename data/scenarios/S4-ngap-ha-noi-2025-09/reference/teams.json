@@ -1,0 +1,143 @@
+{
+ "synthetic": true,
+ "note": "Đội cứu hộ TỔNG HỢP cho S4. Tên chỉ mô phỏng loại lực lượng, không đại diện đơn vị thật. Căn cứ là tâm đơn vị hành chính theo vietnamadminunits, không phải trụ sở thật. Chưa có đội điện lực và đội thoát nước: bộ kỹ năng hiện tại của hệ thống không có hai loại này.",
+ "generated_by": "data/tools/build_s4.py",
+ "seed": 20250930,
+ "teams": [
+  {
+   "id": "9dec3cea-453d-44fa-9a83-e08f5bd69a68",
+   "name": "Tổ xuồng cao su mô phỏng lực lượng cứu nạn, cứu hộ, Đống Đa (TỔNG HỢP)",
+   "mode": "ca_no",
+   "capacity": 6,
+   "skills": [
+    "cuu_nan_duong_thuy",
+    "so_cap_cuu",
+    "cuu_ho_ban_dem"
+   ],
+   "base_name": "tâm đơn vị hành chính (Phường Đống Đa, Thành phố Hà Nội)",
+   "base_ward_code": "00235",
+   "base_lat": 21.0119,
+   "base_lon": 105.822,
+   "status": "san_sang",
+   "synthetic": true
+  },
+  {
+   "id": "d87c9d5f-b9bc-474b-9386-d85319710cc7",
+   "name": "Tổ xuồng cao su mô phỏng, Hoàng Liệt (TỔNG HỢP)",
+   "mode": "ca_no",
+   "capacity": 6,
+   "skills": [
+    "cuu_nan_duong_thuy",
+    "dan_duong_dia_phuong"
+   ],
+   "base_name": "tâm đơn vị hành chính (Phường Hoàng Liệt, Thành phố Hà Nội)",
+   "base_ward_code": "00337",
+   "base_lat": 20.9615,
+   "base_lon": 105.832,
+   "status": "san_sang",
+   "synthetic": true
+  },
+  {
+   "id": "e35add4d-a80b-4b4c-b941-5acf6dab05f0",
+   "name": "Tổ xuồng cao su mô phỏng, Hà Đông (TỔNG HỢP)",
+   "mode": "ca_no",
+   "capacity": 6,
+   "skills": [
+    "cuu_nan_duong_thuy",
+    "so_cap_cuu",
+    "van_chuyen_nguoi_benh"
+   ],
+   "base_name": "tâm đơn vị hành chính (Phường Hà Đông, Thành phố Hà Nội)",
+   "base_ward_code": "09556",
+   "base_lat": 20.9734,
+   "base_lon": 105.778,
+   "status": "san_sang",
+   "synthetic": true
+  },
+  {
+   "id": "ca8d8245-3019-43a4-91b8-14d6c5dbb2d8",
+   "name": "Tổ dân quân xã An Khánh (TỔNG HỢP)",
+   "mode": "ca_no",
+   "capacity": 5,
+   "skills": [
+    "cuu_nan_duong_thuy",
+    "dan_duong_dia_phuong"
+   ],
+   "base_name": "tâm đơn vị hành chính (Xã An Khánh, Thành phố Hà Nội)",
+   "base_ward_code": "09877",
+   "base_lat": 20.9876,
+   "base_lon": 105.708,
+   "status": "san_sang",
+   "synthetic": true
+  },
+  {
+   "id": "365287fe-953a-43fc-90fa-914683368faa",
+   "name": "Tổ xe lội nước mô phỏng đơn vị quân sự, Từ Liêm (TỔNG HỢP)",
+   "mode": "duong_bo",
+   "capacity": 15,
+   "skills": [
+    "van_chuyen_so_tan",
+    "xe_loi_nuoc",
+    "van_chuyen_nguoi_benh"
+   ],
+   "base_name": "tâm đơn vị hành chính (Phường Từ Liêm, Thành phố Hà Nội)",
+   "base_ward_code": "00592",
+   "base_lat": 21.0204,
+   "base_lon": 105.771,
+   "status": "san_sang",
+   "synthetic": true
+  },
+  {
+   "id": "c3e42b54-2167-4efb-8052-0df411c71f23",
+   "name": "Nhóm xe bán tải gầm cao tình nguyện, Cầu Giấy (TỔNG HỢP)",
+   "mode": "duong_bo",
+   "capacity": 4,
+   "skills": [
+    "xe_loi_nuoc",
+    "van_chuyen_nguoi_benh",
+    "tiep_te"
+   ],
+   "base_name": "tâm đơn vị hành chính (Phường Cầu Giấy, Thành phố Hà Nội)",
+   "base_ward_code": "00166",
+   "base_lat": 21.0309,
+   "base_lon": 105.788,
+   "status": "san_sang",
+   "synthetic": true
+  },
+  {
+   "id": "3f0e6434-b1e6-4f98-8cde-12ee87b49515",
+   "name": "Tổ sơ cấp cứu lưu động mô phỏng Hội Chữ thập đỏ, Bạch Mai (TỔNG HỢP)",
+   "mode": "duong_bo",
+   "capacity": 3,
+   "skills": [
+    "so_cap_cuu",
+    "cham_soc_tre_so_sinh",
+    "ho_tro_tam_ly",
+    "tiep_te"
+   ],
+   "base_name": "tâm đơn vị hành chính (Phường Bạch Mai, Thành phố Hà Nội)",
+   "base_ward_code": "00292",
+   "base_lat": 21.0022,
+   "base_lon": 105.852,
+   "status": "san_sang",
+   "synthetic": true
+  },
+  {
+   "id": "6f3cc5bb-a7e7-4ed8-9191-9ec721a29753",
+   "name": "Tổ dân phòng khiêng cáng đi bộ, Tây Hồ (TỔNG HỢP)",
+   "mode": "duong_bo",
+   "capacity": 2,
+   "skills": [
+    "dan_duong_dia_phuong",
+    "so_cap_cuu",
+    "van_chuyen_nguoi_benh"
+   ],
+   "base_name": "tâm đơn vị hành chính (Phường Tây Hồ, Thành phố Hà Nội)",
+   "base_ward_code": "00103",
+   "base_lat": 21.058,
+   "base_lon": 105.82,
+   "status": "san_sang",
+   "synthetic": true
+  }
+ ]
+}

@@ -1,0 +1,16 @@
+{
+  "scenario_id": "S1-dong-dak-lak-2025-11",
+  "version": "s1-province-risk-2026.12",
+  "kind": "mo_phong",
+  "source": "tổng hợp của đội theo diễn biến công khai",
+  "attribution": "Cấp độ rủi ro mô phỏng cho kịch bản, không phải bản tin cảnh báo",
+  "data_time": "2025-11-19T18:00:00+07:00",
+  "entries": [
+    { "province_code": "66", "hazard": "lu", "level": 4 },
+    { "province_code": "56", "hazard": "lu", "level": 3 },
+    { "province_code": "52", "hazard": "lu", "level": 3 },
+    { "province_code": "68", "hazard": "lu", "level": 2 },
+    { "province_code": "51", "hazard": "lu", "level": 2 },
+    { "province_code": "48", "hazard": "lu", "level": 1 }
+  ]
+}

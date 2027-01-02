@@ -1,0 +1,28 @@
+# Chỉ có một đội, hai yêu cầu nhẹ tới trước và ở cạnh nhau, yêu cầu nguy kịch tới sau. Đội phải đi ca nguy kịch.
+id: hai-p2-khong-vuot-p1
+title: Hai yêu cầu nhẹ không chiếm đội của ca nguy kịch
+teams: ["04f66d5e-0a32-4af3-a1f9-3bd80f95f0e1"]
+steps:
+  - ingest:
+      as: A
+      text: "Nhà 2 người ở thôn Phú Hữu xã Hòa Thịnh nước vào nhà nửa mét, cần thuyền đưa ra, gọi 0900000308"
+      phone: "0900000308"
+      expect: {priority: [P2, P3, CHO_NGUOI_DUYET]}
+  - ingest:
+      as: B
+      text: "Nhà 2 người ở thôn Cảnh Tịnh xã Hòa Thịnh nước ngập sân, cần thuyền đưa ra, gọi 0900000309"
+      phone: "0900000309"
+      expect: {priority: [P2, P3, CHO_NGUOI_DUYET]}
+  - ingest:
+      as: C
+      text: "Cứu với, 5 người kẹt trên mái, nước đang lên nhanh, có trẻ sơ sinh, thôn Mỹ Xuân xã Hòa Thịnh, gọi 0900000310"
+      phone: "0900000310"
+      expect: {priority: P1, vulnerable: [tre_so_sinh]}
+  - review: {incident: A, action: giu_muc}
+    optional: true
+  - review: {incident: B, action: giu_muc}
+    optional: true
+  - propose_dispatch: {}
+  - decide_plan: {approve: all}
+expect_final:
+  - {incident: C, priority: P1, state: ASSIGNED, assigned: true}

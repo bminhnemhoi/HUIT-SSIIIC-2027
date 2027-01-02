@@ -1,0 +1,671 @@
+{
+ "scenario_id": "D60",
+ "base_time": "2025-11-19T18:00:00+07:00",
+ "speed": 60,
+ "schedule": [
+  [
+   "D60-01",
+   0
+  ],
+  [
+   "D60-02",
+   60
+  ],
+  [
+   "D60-03",
+   120
+  ],
+  [
+   "D60-04",
+   180
+  ],
+  [
+   "D60-05",
+   240
+  ],
+  [
+   "D60-06",
+   300
+  ],
+  [
+   "D60-07",
+   360
+  ],
+  [
+   "D60-08",
+   420
+  ],
+  [
+   "D60-09",
+   480
+  ],
+  [
+   "D60-10",
+   540
+  ],
+  [
+   "D60-11",
+   600
+  ],
+  [
+   "D60-12",
+   660
+  ],
+  [
+   "D60-13",
+   720
+  ],
+  [
+   "D60-14",
+   780
+  ],
+  [
+   "D60-15",
+   840
+  ],
+  [
+   "D60-16",
+   900
+  ],
+  [
+   "D60-17",
+   960
+  ],
+  [
+   "D60-18",
+   1020
+  ],
+  [
+   "D60-19",
+   1080
+  ],
+  [
+   "D60-20",
+   1140
+  ],
+  [
+   "D60-21",
+   1200
+  ],
+  [
+   "D60-22",
+   1260
+  ],
+  [
+   "D60-23",
+   1320
+  ],
+  [
+   "D60-24",
+   1380
+  ],
+  [
+   "D60-25",
+   1440
+  ],
+  [
+   "D60-26",
+   1500
+  ],
+  [
+   "D60-27",
+   1560
+  ],
+  [
+   "D60-28",
+   1620
+  ],
+  [
+   "D60-29",
+   1680
+  ],
+  [
+   "D60-30",
+   1740
+  ],
+  [
+   "D60-31",
+   1800
+  ],
+  [
+   "D60-32",
+   1860
+  ],
+  [
+   "D60-33",
+   1920
+  ],
+  [
+   "D60-34",
+   1980
+  ],
+  [
+   "D60-35",
+   2040
+  ],
+  [
+   "D60-36",
+   2100
+  ],
+  [
+   "D60-37",
+   2160
+  ],
+  [
+   "D60-38",
+   2220
+  ],
+  [
+   "D60-39",
+   2280
+  ],
+  [
+   "D60-40",
+   2340
+  ],
+  [
+   "D60-41",
+   2400
+  ],
+  [
+   "D60-42",
+   2460
+  ],
+  [
+   "D60-43",
+   2520
+  ],
+  [
+   "D60-44",
+   2580
+  ],
+  [
+   "D60-45",
+   2640
+  ],
+  [
+   "D60-46",
+   2700
+  ],
+  [
+   "D60-47",
+   2760
+  ],
+  [
+   "D60-48",
+   2820
+  ],
+  [
+   "D60-49",
+   2880
+  ],
+  [
+   "D60-50",
+   2940
+  ],
+  [
+   "D60-51",
+   3000
+  ],
+  [
+   "D60-52",
+   3060
+  ],
+  [
+   "D60-53",
+   3120
+  ],
+  [
+   "D60-54",
+   3180
+  ],
+  [
+   "D60-55",
+   3240
+  ],
+  [
+   "D60-56",
+   3300
+  ],
+  [
+   "D60-57",
+   3360
+  ],
+  [
+   "D60-58",
+   3420
+  ],
+  [
+   "D60-59",
+   3480
+  ],
+  [
+   "D60-60",
+   3540
+  ]
+ ],
+ "arrivals": {
+  "D60-01": "P1",
+  "D60-02": "P1",
+  "D60-03": "P1",
+  "D60-04": "P1",
+  "D60-05": "P2",
+  "D60-06": "P1",
+  "D60-07": "P1",
+  "D60-08": "P1",
+  "D60-09": "P1",
+  "D60-10": "P2",
+  "D60-11": "P1",
+  "D60-12": "P1",
+  "D60-13": "P1",
+  "D60-14": "P1",
+  "D60-15": "CHO_NGUOI_DUYET",
+  "D60-16": "P1",
+  "D60-17": "P1",
+  "D60-18": "P1",
+  "D60-19": "P1",
+  "D60-20": "P3",
+  "D60-21": "P2",
+  "D60-22": "P2",
+  "D60-23": "P2",
+  "D60-24": "P2",
+  "D60-25": "P2",
+  "D60-26": "P2",
+  "D60-27": "P2",
+  "D60-28": "P2",
+  "D60-29": "P2",
+  "D60-30": "P2",
+  "D60-31": "P2",
+  "D60-32": "P2",
+  "D60-33": "P2",
+  "D60-34": "P2",
+  "D60-35": "P2",
+  "D60-36": "P2",
+  "D60-37": "P2",
+  "D60-38": "P2",
+  "D60-39": "P2",
+  "D60-40": "P2",
+  "D60-41": "P3",
+  "D60-42": "P3",
+  "D60-43": "P3",
+  "D60-44": "P3",
+  "D60-45": "P3",
+  "D60-46": "P3",
+  "D60-47": "P3",
+  "D60-48": "P3",
+  "D60-49": "P3",
+  "D60-50": "P3",
+  "D60-51": "P3",
+  "D60-52": "P3",
+  "D60-53": "P3",
+  "D60-54": "P3",
+  "D60-55": "P3",
+  "D60-56": "P3",
+  "D60-57": "P3",
+  "D60-58": "P3",
+  "D60-59": "P3",
+  "D60-60": "P3"
+ },
+ "labels": [
+  {
+   "msg_id": "D60-01",
+   "incident_id": "G-HA01",
+   "household_id": "HA01",
+   "urgency": "P1"
+  },
+  {
+   "msg_id": "D60-02",
+   "incident_id": "G-HA02",
+   "household_id": "HA02",
+   "urgency": "P1"
+  },
+  {
+   "msg_id": "D60-03",
+   "incident_id": "G-HA03",
+   "household_id": "HA03",
+   "urgency": "P1"
+  },
+  {
+   "msg_id": "D60-04",
+   "incident_id": "G-HA04",
+   "household_id": "HA04",
+   "urgency": "P1"
+  },
+  {
+   "msg_id": "D60-05",
+   "incident_id": "G-HA05",
+   "household_id": "HA05",
+   "urgency": "P1"
+  },
+  {
+   "msg_id": "D60-06",
+   "incident_id": "G-HA06",
+   "household_id": "HA06",
+   "urgency": "P1"
+  },
+  {
+   "msg_id": "D60-07",
+   "incident_id": "G-HA07",
+   "household_id": "HA07",
+   "urgency": "P1"
+  },
+  {
+   "msg_id": "D60-08",
+   "incident_id": "G-HA08",
+   "household_id": "HA08",
+   "urgency": "P1"
+  },
+  {
+   "msg_id": "D60-09",
+   "incident_id": "G-HA09",
+   "household_id": "HA09",
+   "urgency": "P1"
+  },
+  {
+   "msg_id": "D60-10",
+   "incident_id": "G-HA10",
+   "household_id": "HA10",
+   "urgency": "P1"
+  },
+  {
+   "msg_id": "D60-11",
+   "incident_id": "G-HA11",
+   "household_id": "HA11",
+   "urgency": "P1"
+  },
+  {
+   "msg_id": "D60-12",
+   "incident_id": "G-HA12",
+   "household_id": "HA12",
+   "urgency": "P1"
+  },
+  {
+   "msg_id": "D60-13",
+   "incident_id": "G-HA13",
+   "household_id": "HA13",
+   "urgency": "P1"
+  },
+  {
+   "msg_id": "D60-14",
+   "incident_id": "G-HA14",
+   "household_id": "HA14",
+   "urgency": "P1"
+  },
+  {
+   "msg_id": "D60-15",
+   "incident_id": "G-HA15",
+   "household_id": "HA15",
+   "urgency": "P1"
+  },
+  {
+   "msg_id": "D60-16",
+   "incident_id": "G-HA16",
+   "household_id": "HA16",
+   "urgency": "P1"
+  },
+  {
+   "msg_id": "D60-17",
+   "incident_id": "G-HA17",
+   "household_id": "HA17",
+   "urgency": "P1"
+  },
+  {
+   "msg_id": "D60-18",
+   "incident_id": "G-HA18",
+   "household_id": "HA18",
+   "urgency": "P1"
+  },
+  {
+   "msg_id": "D60-19",
+   "incident_id": "G-HA19",
+   "household_id": "HA19",
+   "urgency": "P1"
+  },
+  {
+   "msg_id": "D60-20",
+   "incident_id": "G-HA20",
+   "household_id": "HA20",
+   "urgency": "P1"
+  },
+  {
+   "msg_id": "D60-21",
+   "incident_id": "G-HB01",
+   "household_id": "HB01",
+   "urgency": "P2"
+  },
+  {
+   "msg_id": "D60-22",
+   "incident_id": "G-HB01",
+   "household_id": "HB01",
+   "urgency": "P2"
+  },
+  {
+   "msg_id": "D60-23",
+   "incident_id": "G-HB02",
+   "household_id": "HB02",
+   "urgency": "P2"
+  },
+  {
+   "msg_id": "D60-24",
+   "incident_id": "G-HB02",
+   "household_id": "HB02",
+   "urgency": "P2"
+  },
+  {
+   "msg_id": "D60-25",
+   "incident_id": "G-HB03",
+   "household_id": "HB03",
+   "urgency": "P2"
+  },
+  {
+   "msg_id": "D60-26",
+   "incident_id": "G-HB03",
+   "household_id": "HB03",
+   "urgency": "P2"
+  },
+  {
+   "msg_id": "D60-27",
+   "incident_id": "G-HB04",
+   "household_id": "HB04",
+   "urgency": "P2"
+  },
+  {
+   "msg_id": "D60-28",
+   "incident_id": "G-HB04",
+   "household_id": "HB04",
+   "urgency": "P2"
+  },
+  {
+   "msg_id": "D60-29",
+   "incident_id": "G-HB05",
+   "household_id": "HB05",
+   "urgency": "P2"
+  },
+  {
+   "msg_id": "D60-30",
+   "incident_id": "G-HB05",
+   "household_id": "HB05",
+   "urgency": "P2"
+  },
+  {
+   "msg_id": "D60-31",
+   "incident_id": "G-HB06",
+   "household_id": "HB06",
+   "urgency": "P2"
+  },
+  {
+   "msg_id": "D60-32",
+   "incident_id": "G-HB06",
+   "household_id": "HB06",
+   "urgency": "P2"
+  },
+  {
+   "msg_id": "D60-33",
+   "incident_id": "G-HB07",
+   "household_id": "HB07",
+   "urgency": "P2"
+  },
+  {
+   "msg_id": "D60-34",
+   "incident_id": "G-HB07",
+   "household_id": "HB07",
+   "urgency": "P2"
+  },
+  {
+   "msg_id": "D60-35",
+   "incident_id": "G-HB08",
+   "household_id": "HB08",
+   "urgency": "P2"
+  },
+  {
+   "msg_id": "D60-36",
+   "incident_id": "G-HB08-2",
+   "household_id": "HB08",
+   "urgency": "P2"
+  },
+  {
+   "msg_id": "D60-37",
+   "incident_id": "G-HB09",
+   "household_id": "HB09",
+   "urgency": "P2"
+  },
+  {
+   "msg_id": "D60-38",
+   "incident_id": "G-HB09",
+   "household_id": "HB09",
+   "urgency": "P2"
+  },
+  {
+   "msg_id": "D60-39",
+   "incident_id": "G-HB10",
+   "household_id": "HB10",
+   "urgency": "P2"
+  },
+  {
+   "msg_id": "D60-40",
+   "incident_id": "G-HB10",
+   "household_id": "HB10",
+   "urgency": "P2"
+  },
+  {
+   "msg_id": "D60-41",
+   "incident_id": "G-HC41",
+   "household_id": "HC41",
+   "urgency": "P3"
+  },
+  {
+   "msg_id": "D60-42",
+   "incident_id": "G-HC41",
+   "household_id": "HC42",
+   "urgency": "P3"
+  },
+  {
+   "msg_id": "D60-43",
+   "incident_id": "G-HC43",
+   "household_id": "HC43",
+   "urgency": "P3"
+  },
+  {
+   "msg_id": "D60-44",
+   "incident_id": "G-HC44",
+   "household_id": "HC44",
+   "urgency": "P3"
+  },
+  {
+   "msg_id": "D60-45",
+   "incident_id": "G-HC45",
+   "household_id": "HC45",
+   "urgency": "P3"
+  },
+  {
+   "msg_id": "D60-46",
+   "incident_id": "G-HC46",
+   "household_id": "HC46",
+   "urgency": "P3"
+  },
+  {
+   "msg_id": "D60-47",
+   "incident_id": "G-HC47",
+   "household_id": "HC47",
+   "urgency": "P3"
+  },
+  {
+   "msg_id": "D60-48",
+   "incident_id": "G-HC48",
+   "household_id": "HC48",
+   "urgency": "P3"
+  },
+  {
+   "msg_id": "D60-49",
+   "incident_id": "G-HC49",
+   "household_id": "HC49",
+   "urgency": "P3"
+  },
+  {
+   "msg_id": "D60-50",
+   "incident_id": "G-HC50",
+   "household_id": "HC50",
+   "urgency": "P3"
+  },
+  {
+   "msg_id": "D60-51",
+   "incident_id": "G-HC51",
+   "household_id": "HC51",
+   "urgency": "P3"
+  },
+  {
+   "msg_id": "D60-52",
+   "incident_id": "G-HC52",
+   "household_id": "HC52",
+   "urgency": "P3"
+  },
+  {
+   "msg_id": "D60-53",
+   "incident_id": "G-HC53",
+   "household_id": "HC53",
+   "urgency": "P3"
+  },
+  {
+   "msg_id": "D60-54",
+   "incident_id": "G-HC54",
+   "household_id": "HC54",
+   "urgency": "P3"
+  },
+  {
+   "msg_id": "D60-55",
+   "incident_id": "G-HC55",
+   "household_id": "HC55",
+   "urgency": "P3"
+  },
+  {
+   "msg_id": "D60-56",
+   "incident_id": "G-HC56",
+   "household_id": "HC56",
+   "urgency": "P3"
+  },
+  {
+   "msg_id": "D60-57",
+   "incident_id": "G-HC57",
+   "household_id": "HC57",
+   "urgency": "P3"
+  },
+  {
+   "msg_id": "D60-58",
+   "incident_id": "G-HC58",
+   "household_id": "HC58",
+   "urgency": "P3"
+  },
+  {
+   "msg_id": "D60-59",
+   "incident_id": "G-HC59",
+   "household_id": "HC59",
+   "urgency": "P3"
+  },
+  {
+   "msg_id": "D60-60",
+   "incident_id": "G-HC60",
+   "household_id": "HC60",
+   "urgency": "P3"
+  }
+ ]
+}

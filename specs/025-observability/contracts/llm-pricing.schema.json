@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "specs/025-observability/contracts/llm-pricing.schema.json",
+  "title": "Bảng giá mô hình có ngày (F25, data/reference/llm_pricing.json)",
+  "description": "Giá gọi mô hình đám mây theo nhà cung cấp và mô hình. Mô hình cục bộ không cần mục (chi phí luôn 0, trạng thái mo_hinh_cuc_bo). Thiếu mục thì chi phí là 'chưa đo', không đoán. Đổi bảng giá qua pull request có duyệt.",
+  "type": "object",
+  "required": ["version", "currency", "entries"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {"type": "string", "description": "ví dụ pricing-2026.12.10"},
+    "currency": {"const": "USD"},
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["provider", "model", "input_usd_per_mtok", "output_usd_per_mtok", "as_of", "source"],
+        "additionalProperties": false,
+        "properties": {
+          "provider": {"type": "string", "description": "anthropic | nhà cung cấp tương thích OpenAI (F07, GĐ1)"},
+          "model": {"type": "string"},
+          "input_usd_per_mtok": {"type": "number", "minimum": 0},
+          "output_usd_per_mtok": {"type": "number", "minimum": 0},
+          "as_of": {"type": "string", "format": "date", "description": "ngày tra trang giá; không ở tương lai"},
+          "source": {"type": "string", "format": "uri", "description": "trang giá chính thức của nhà cung cấp"}
+        }
+      }
+    }
+  }
+}

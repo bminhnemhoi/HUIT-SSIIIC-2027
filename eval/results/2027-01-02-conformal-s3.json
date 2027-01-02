@@ -1,0 +1,53 @@
+{
+  "scenario": "S3-lu-mien-trung-2025-10",
+  "ruleset_version": "rules-2027.01.02.1",
+  "commit": "53ff0c3d5f03",
+  "enabled": false,
+  "incidents_labelled": 107,
+  "incidents_scored": 19,
+  "gold_p1_among_scored": [],
+  "calibration_n": 10,
+  "calibration_n_needed": 19,
+  "thresholds": {
+    "version": "conformal-2027-01-01",
+    "alpha": 0.05,
+    "theta1": 65.0,
+    "theta2": 40.0,
+    "std_u": 9.471937,
+    "q_hat": 0.38007,
+    "calibration_set": "S3-lu-mien-trung-2025-10, một nửa, hạt giống 2026",
+    "calibrated_at": "2027-01-01"
+  },
+  "conformal": {
+    "n": 9,
+    "handoff_count": 2,
+    "handoff_rate": 0.2222,
+    "handoff_ci_95": [
+      0.0632,
+      0.5474
+    ],
+    "accepted_count": 7,
+    "accepted_error_rate": 0.2857,
+    "accepted_error_ci_95": [
+      0.0822,
+      0.6411
+    ]
+  },
+  "over_splits": {
+    "splits": 500,
+    "handoff_rate": {
+      "mean": 0.312,
+      "min": 0.0,
+      "max": 0.6667
+    },
+    "accepted_error_rate": {
+      "mean": 0.118,
+      "min": 0.0,
+      "max": 0.4444
+    }
+  },
+  "theta_only": {
+    "n": 9,
+    "errors": 2
+  }
+}

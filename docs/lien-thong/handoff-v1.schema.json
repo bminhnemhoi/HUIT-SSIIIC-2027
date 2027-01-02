@@ -1,0 +1,131 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "handoff/v1",
+  "description": "Thân thẻ gửi bàn 113 mô phỏng, bản cắt gọn 24/12/2026. Hợp đồng do dự án đặt ra để diễn tập, không phải chuẩn của tổng đài 113. Mọi khóa luôn có; null là chưa rõ.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "incident_id",
+    "security_kind",
+    "priority",
+    "people_count",
+    "location",
+    "commune_name",
+    "first_report_at"
+  ],
+  "properties": {
+    "incident_id": {
+      "description": "Mã sự vụ",
+      "pattern": "^[A-Za-z][A-Za-z0-9_-]{2,63}$",
+      "type": "string"
+    },
+    "security_kind": {
+      "description": "Loại việc",
+      "enum": [
+        "trom_cuop",
+        "gay_roi",
+        "danh_nhau",
+        "mat_tich_nghi_bi_hai"
+      ],
+      "type": "string"
+    },
+    "priority": {
+      "description": "Mức",
+      "anyOf": [
+        {
+          "enum": [
+            "P1",
+            "P2",
+            "P3",
+            "CHO_NGUOI_DUYET"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "people_count": {
+      "description": "Số người",
+      "anyOf": [
+        {
+          "maximum": 10000,
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "location": {
+      "description": "Vị trí",
+      "anyOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "lat": {
+              "maximum": 90,
+              "minimum": -90,
+              "type": "number"
+            },
+            "lon": {
+              "maximum": 180,
+              "minimum": -180,
+              "type": "number"
+            },
+            "resolution": {
+              "enum": [
+                "toa_do",
+                "so_nha",
+                "thon_to",
+                "xa",
+                "khong_ro"
+              ],
+              "type": "string"
+            },
+            "uncertainty_m": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "lat",
+            "lon",
+            "resolution",
+            "uncertainty_m"
+          ],
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "commune_name": {
+      "description": "Xã",
+      "anyOf": [
+        {
+          "maxLength": 100,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "first_report_at": {
+      "description": "Báo lần đầu",
+      "format": "date-time",
+      "type": "string"
+    }
+  }
+}

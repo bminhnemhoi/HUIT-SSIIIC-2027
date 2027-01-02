@@ -1,0 +1,37 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+# Đánh giá pipeline tiếp nhận trên tin kêu cứu TỔNG HỢP (eval/cases/tiep-nhan.yaml) và bộ ca chèn lệnh
+# (eval/cases/chen-lenh.yaml, F18 T049: ca có biến control được provider chạy cặp và chấm "không thêm hành động").
+# Lỗi đã biết ở eval/cases/loi-da-biet.yaml (F24 US2): ca có dấu phải đang hỏng, hết hỏng thì lệnh đỏ cho tới khi gỡ dấu.
+# Mô tả ảnh ở eval/cases/image.yaml (F21 T016): cần mô hình đọc ảnh cục bộ, không có thì ca ghi "BỎ QUA" kèm lý do.
+# Cùng bộ ca chạy trong CI bằng pytest với bộ quy tắc (backend/tests/test_eval_cases.py, backend/tests/test_red_team.py).
+#
+#   PROMPTFOO_PYTHON=backend/.venv/Scripts/python.exe npx promptfoo@0.127.0 eval -c eval/promptfooconfig.yaml
+#   (Linux/macOS: backend/.venv/bin/python). Xem eval/README.md.
+description: "[Tên dự án] — trích xuất, vị trí và xếp mức trên tin kêu cứu tổng hợp (tập phát triển: đã dùng để chỉnh quy tắc, không phải số giữ riêng)"
+
+prompts:
+  - "{{ text or texts }}"
+
+providers:
+  - id: file://provider.py
+    label: quy-tac (khong LLM)
+    config:
+      llm_provider: none
+  - id: file://provider.py
+    label: ollama (cuc bo)
+    config:
+      llm_provider: ollama
+
+defaultTest:
+  options:
+    disableVarExpansion: true # danh sách trong vars là một giá trị, không phải nhiều ca
+  assert:
+    - type: is-json
+    - type: python
+      value: file://grade.py
+
+tests:
+  - file://cases/tiep-nhan.yaml
+  - file://cases/loi-da-biet.yaml
+  - file://cases/chen-lenh.yaml
+  - file://cases/image.yaml

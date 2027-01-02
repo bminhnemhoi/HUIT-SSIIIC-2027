@@ -1,0 +1,106 @@
+alias_text,old_ward,old_district,old_province,new_ward,new_province,ward_code,lat,lon,old_ward_code,new_lat,new_lon,pkg_parse_ok
+"phường Hồng Hà, thành phố Yên Bái, tỉnh Yên Bái",Phường Hồng Hà,Thành phố Yên Bái,Tỉnh Yên Bái,Phường Yên Bái,Tỉnh Lào Cai,04252,21.697692,104.876110,04264,21.719000,104.896000,true
+"Hồng Hà, Yên Bái, Yên Bái",Phường Hồng Hà,Thành phố Yên Bái,Tỉnh Yên Bái,Phường Yên Bái,Tỉnh Lào Cai,04252,21.697692,104.876110,04264,21.719000,104.896000,true
+Hồng Hà Yên Bái,Phường Hồng Hà,Thành phố Yên Bái,Tỉnh Yên Bái,Phường Yên Bái,Tỉnh Lào Cai,04252,21.697692,104.876110,04264,21.719000,104.896000,false
+"phuong Hong Ha, thanh pho Yen Bai, tinh Yen Bai",Phường Hồng Hà,Thành phố Yên Bái,Tỉnh Yên Bái,Phường Yên Bái,Tỉnh Lào Cai,04252,21.697692,104.876110,04264,21.719000,104.896000,true
+hong ha yen bai yen bai,Phường Hồng Hà,Thành phố Yên Bái,Tỉnh Yên Bái,Phường Yên Bái,Tỉnh Lào Cai,04252,21.697692,104.876110,04264,21.719000,104.896000,true
+"phường Nguyễn Thái Học, thành phố Yên Bái, tỉnh Yên Bái",Phường Nguyễn Thái Học,Thành phố Yên Bái,Tỉnh Yên Bái,Phường Yên Bái,Tỉnh Lào Cai,04252,21.710686,104.877368,04258,21.719000,104.896000,true
+"Nguyễn Thái Học, Yên Bái, Yên Bái",Phường Nguyễn Thái Học,Thành phố Yên Bái,Tỉnh Yên Bái,Phường Yên Bái,Tỉnh Lào Cai,04252,21.710686,104.877368,04258,21.719000,104.896000,true
+Nguyễn Thái Học Yên Bái,Phường Nguyễn Thái Học,Thành phố Yên Bái,Tỉnh Yên Bái,Phường Yên Bái,Tỉnh Lào Cai,04252,21.710686,104.877368,04258,21.719000,104.896000,false
+"phuong Nguyen Thai Hoc, thanh pho Yen Bai, tinh Yen Bai",Phường Nguyễn Thái Học,Thành phố Yên Bái,Tỉnh Yên Bái,Phường Yên Bái,Tỉnh Lào Cai,04252,21.710686,104.877368,04258,21.719000,104.896000,true
+nguyen thai hoc yen bai yen bai,Phường Nguyễn Thái Học,Thành phố Yên Bái,Tỉnh Yên Bái,Phường Yên Bái,Tỉnh Lào Cai,04252,21.710686,104.877368,04258,21.719000,104.896000,true
+"phường Yên Ninh, thành phố Yên Bái, tỉnh Yên Bái",Phường Yên Ninh,Thành phố Yên Bái,Tỉnh Yên Bái,Phường Yên Bái,Tỉnh Lào Cai,04252,21.707133,104.872048,04252,21.719000,104.896000,true
+"Yên Ninh, Yên Bái, Yên Bái",Phường Yên Ninh,Thành phố Yên Bái,Tỉnh Yên Bái,Phường Yên Bái,Tỉnh Lào Cai,04252,21.707133,104.872048,04252,21.719000,104.896000,true
+Yên Ninh Yên Bái,Phường Yên Ninh,Thành phố Yên Bái,Tỉnh Yên Bái,Phường Yên Bái,Tỉnh Lào Cai,04252,21.707133,104.872048,04252,21.719000,104.896000,false
+"phuong Yen Ninh, thanh pho Yen Bai, tinh Yen Bai",Phường Yên Ninh,Thành phố Yên Bái,Tỉnh Yên Bái,Phường Yên Bái,Tỉnh Lào Cai,04252,21.707133,104.872048,04252,21.719000,104.896000,true
+yen ninh yen bai yen bai,Phường Yên Ninh,Thành phố Yên Bái,Tỉnh Yên Bái,Phường Yên Bái,Tỉnh Lào Cai,04252,21.707133,104.872048,04252,21.719000,104.896000,true
+"phường Hợp Minh, thành phố Yên Bái, tỉnh Yên Bái",Phường Hợp Minh,Thành phố Yên Bái,Tỉnh Yên Bái,Phường Âu Lâu,Tỉnh Lào Cai,04543,21.685803,104.862975,04546,21.659200,104.909000,true
+"Hợp Minh, Yên Bái, Yên Bái",Phường Hợp Minh,Thành phố Yên Bái,Tỉnh Yên Bái,Phường Âu Lâu,Tỉnh Lào Cai,04543,21.685803,104.862975,04546,21.659200,104.909000,true
+Hợp Minh Yên Bái,Phường Hợp Minh,Thành phố Yên Bái,Tỉnh Yên Bái,Phường Âu Lâu,Tỉnh Lào Cai,04543,21.685803,104.862975,04546,21.659200,104.909000,false
+"phuong Hop Minh, thanh pho Yen Bai, tinh Yen Bai",Phường Hợp Minh,Thành phố Yên Bái,Tỉnh Yên Bái,Phường Âu Lâu,Tỉnh Lào Cai,04543,21.685803,104.862975,04546,21.659200,104.909000,true
+hop minh yen bai yen bai,Phường Hợp Minh,Thành phố Yên Bái,Tỉnh Yên Bái,Phường Âu Lâu,Tỉnh Lào Cai,04543,21.685803,104.862975,04546,21.659200,104.909000,true
+"xã Giới Phiên, thành phố Yên Bái, tỉnh Yên Bái",Xã Giới Phiên,Thành phố Yên Bái,Tỉnh Yên Bái,Phường Âu Lâu,Tỉnh Lào Cai,04543,21.692131,104.889247,04543,21.659200,104.909000,true
+"Giới Phiên, Yên Bái, Yên Bái",Xã Giới Phiên,Thành phố Yên Bái,Tỉnh Yên Bái,Phường Âu Lâu,Tỉnh Lào Cai,04543,21.692131,104.889247,04543,21.659200,104.909000,true
+Giới Phiên Yên Bái,Xã Giới Phiên,Thành phố Yên Bái,Tỉnh Yên Bái,Phường Âu Lâu,Tỉnh Lào Cai,04543,21.692131,104.889247,04543,21.659200,104.909000,false
+"xa Gioi Phien, thanh pho Yen Bai, tinh Yen Bai",Xã Giới Phiên,Thành phố Yên Bái,Tỉnh Yên Bái,Phường Âu Lâu,Tỉnh Lào Cai,04543,21.692131,104.889247,04543,21.659200,104.909000,true
+gioi phien yen bai yen bai,Xã Giới Phiên,Thành phố Yên Bái,Tỉnh Yên Bái,Phường Âu Lâu,Tỉnh Lào Cai,04543,21.692131,104.889247,04543,21.659200,104.909000,true
+"xã Âu Lâu, thành phố Yên Bái, tỉnh Yên Bái",Xã Âu Lâu,Thành phố Yên Bái,Tỉnh Yên Bái,Phường Âu Lâu,Tỉnh Lào Cai,04543,21.701050,104.838262,04540,21.659200,104.909000,true
+"Âu Lâu, Yên Bái, Yên Bái",Xã Âu Lâu,Thành phố Yên Bái,Tỉnh Yên Bái,Phường Âu Lâu,Tỉnh Lào Cai,04543,21.701050,104.838262,04540,21.659200,104.909000,true
+Âu Lâu Yên Bái,Xã Âu Lâu,Thành phố Yên Bái,Tỉnh Yên Bái,Phường Âu Lâu,Tỉnh Lào Cai,04543,21.701050,104.838262,04540,21.659200,104.909000,false
+"xa Au Lau, thanh pho Yen Bai, tinh Yen Bai",Xã Âu Lâu,Thành phố Yên Bái,Tỉnh Yên Bái,Phường Âu Lâu,Tỉnh Lào Cai,04543,21.701050,104.838262,04540,21.659200,104.909000,true
+au lau yen bai yen bai,Xã Âu Lâu,Thành phố Yên Bái,Tỉnh Yên Bái,Phường Âu Lâu,Tỉnh Lào Cai,04543,21.701050,104.838262,04540,21.659200,104.909000,true
+"thị trấn Cổ Phúc, huyện Trấn Yên, tỉnh Yên Bái",Thị trấn Cổ Phúc,Huyện Trấn Yên,Tỉnh Yên Bái,Xã Trấn Yên,Tỉnh Lào Cai,04498,21.762505,104.819197,04498,21.810300,104.816000,true
+"Cổ Phúc, Trấn Yên, Yên Bái",Thị trấn Cổ Phúc,Huyện Trấn Yên,Tỉnh Yên Bái,Xã Trấn Yên,Tỉnh Lào Cai,04498,21.762505,104.819197,04498,21.810300,104.816000,true
+Cổ Phúc Trấn Yên,Thị trấn Cổ Phúc,Huyện Trấn Yên,Tỉnh Yên Bái,Xã Trấn Yên,Tỉnh Lào Cai,04498,21.762505,104.819197,04498,21.810300,104.816000,true
+"thi tran Co Phuc, huyen Tran Yen, tinh Yen Bai",Thị trấn Cổ Phúc,Huyện Trấn Yên,Tỉnh Yên Bái,Xã Trấn Yên,Tỉnh Lào Cai,04498,21.762505,104.819197,04498,21.810300,104.816000,true
+co phuc tran yen yen bai,Thị trấn Cổ Phúc,Huyện Trấn Yên,Tỉnh Yên Bái,Xã Trấn Yên,Tỉnh Lào Cai,04498,21.762505,104.819197,04498,21.810300,104.816000,true
+"xã Báo Đáp, huyện Trấn Yên, tỉnh Yên Bái",Xã Báo Đáp,Huyện Trấn Yên,Tỉnh Yên Bái,Xã Trấn Yên,Tỉnh Lào Cai,04498,21.822292,104.769596,04504,21.810300,104.816000,true
+"Báo Đáp, Trấn Yên, Yên Bái",Xã Báo Đáp,Huyện Trấn Yên,Tỉnh Yên Bái,Xã Trấn Yên,Tỉnh Lào Cai,04498,21.822292,104.769596,04504,21.810300,104.816000,true
+Báo Đáp Trấn Yên,Xã Báo Đáp,Huyện Trấn Yên,Tỉnh Yên Bái,Xã Trấn Yên,Tỉnh Lào Cai,04498,21.822292,104.769596,04504,21.810300,104.816000,true
+"xa Bao Dap, huyen Tran Yen, tinh Yen Bai",Xã Báo Đáp,Huyện Trấn Yên,Tỉnh Yên Bái,Xã Trấn Yên,Tỉnh Lào Cai,04498,21.822292,104.769596,04504,21.810300,104.816000,true
+bao dap tran yen yen bai,Xã Báo Đáp,Huyện Trấn Yên,Tỉnh Yên Bái,Xã Trấn Yên,Tỉnh Lào Cai,04498,21.822292,104.769596,04504,21.810300,104.816000,true
+"thị trấn Mậu A, huyện Văn Yên, tỉnh Yên Bái",Thị trấn Mậu A,Huyện Văn Yên,Tỉnh Yên Bái,Xã Mậu A,Tỉnh Lào Cai,04375,21.878379,104.696683,04375,21.895800,104.701000,true
+"Mậu A, Văn Yên, Yên Bái",Thị trấn Mậu A,Huyện Văn Yên,Tỉnh Yên Bái,Xã Mậu A,Tỉnh Lào Cai,04375,21.878379,104.696683,04375,21.895800,104.701000,true
+Mậu A Văn Yên,Thị trấn Mậu A,Huyện Văn Yên,Tỉnh Yên Bái,Xã Mậu A,Tỉnh Lào Cai,04375,21.878379,104.696683,04375,21.895800,104.701000,true
+"thi tran Mau A, huyen Van Yen, tinh Yen Bai",Thị trấn Mậu A,Huyện Văn Yên,Tỉnh Yên Bái,Xã Mậu A,Tỉnh Lào Cai,04375,21.878379,104.696683,04375,21.895800,104.701000,true
+mau a van yen yen bai,Thị trấn Mậu A,Huyện Văn Yên,Tỉnh Yên Bái,Xã Mậu A,Tỉnh Lào Cai,04375,21.878379,104.696683,04375,21.895800,104.701000,true
+"xã Yên Hợp, huyện Văn Yên, tỉnh Yên Bái",Xã Yên Hợp,Huyện Văn Yên,Tỉnh Yên Bái,Xã Xuân Ái,Tỉnh Lào Cai,04441,21.851925,104.699599,04426,21.806700,104.697000,true
+"Yên Hợp, Văn Yên, Yên Bái",Xã Yên Hợp,Huyện Văn Yên,Tỉnh Yên Bái,Xã Xuân Ái,Tỉnh Lào Cai,04441,21.851925,104.699599,04426,21.806700,104.697000,true
+Yên Hợp Văn Yên,Xã Yên Hợp,Huyện Văn Yên,Tỉnh Yên Bái,Xã Xuân Ái,Tỉnh Lào Cai,04441,21.851925,104.699599,04426,21.806700,104.697000,true
+"xa Yen Hop, huyen Van Yen, tinh Yen Bai",Xã Yên Hợp,Huyện Văn Yên,Tỉnh Yên Bái,Xã Xuân Ái,Tỉnh Lào Cai,04441,21.851925,104.699599,04426,21.806700,104.697000,true
+yen hop van yen yen bai,Xã Yên Hợp,Huyện Văn Yên,Tỉnh Yên Bái,Xã Xuân Ái,Tỉnh Lào Cai,04441,21.851925,104.699599,04426,21.806700,104.697000,true
+"thị trấn Phố Ràng, huyện Bảo Yên, tỉnh Lào Cai",Thị trấn Phố Ràng,Huyện Bảo Yên,Tỉnh Lào Cai,Xã Bảo Yên,Tỉnh Lào Cai,02947,22.244578,104.478153,02947,22.215500,104.491000,true
+"Phố Ràng, Bảo Yên, Lào Cai",Thị trấn Phố Ràng,Huyện Bảo Yên,Tỉnh Lào Cai,Xã Bảo Yên,Tỉnh Lào Cai,02947,22.244578,104.478153,02947,22.215500,104.491000,true
+Phố Ràng Bảo Yên,Thị trấn Phố Ràng,Huyện Bảo Yên,Tỉnh Lào Cai,Xã Bảo Yên,Tỉnh Lào Cai,02947,22.244578,104.478153,02947,22.215500,104.491000,true
+"thi tran Pho Rang, huyen Bao Yen, tinh Lao Cai",Thị trấn Phố Ràng,Huyện Bảo Yên,Tỉnh Lào Cai,Xã Bảo Yên,Tỉnh Lào Cai,02947,22.244578,104.478153,02947,22.215500,104.491000,true
+pho rang bao yen lao cai,Thị trấn Phố Ràng,Huyện Bảo Yên,Tỉnh Lào Cai,Xã Bảo Yên,Tỉnh Lào Cai,02947,22.244578,104.478153,02947,22.215500,104.491000,true
+"xã Phúc Khánh, huyện Bảo Yên, tỉnh Lào Cai",Xã Phúc Khánh,Huyện Bảo Yên,Tỉnh Lào Cai,Xã Phúc Khánh,Tỉnh Lào Cai,02998,22.115439,104.553874,02998,22.169400,104.559000,true
+"Phúc Khánh, Bảo Yên, Lào Cai",Xã Phúc Khánh,Huyện Bảo Yên,Tỉnh Lào Cai,Xã Phúc Khánh,Tỉnh Lào Cai,02998,22.115439,104.553874,02998,22.169400,104.559000,true
+Phúc Khánh Bảo Yên,Xã Phúc Khánh,Huyện Bảo Yên,Tỉnh Lào Cai,Xã Phúc Khánh,Tỉnh Lào Cai,02998,22.115439,104.553874,02998,22.169400,104.559000,true
+"xa Phuc Khanh, huyen Bao Yen, tinh Lao Cai",Xã Phúc Khánh,Huyện Bảo Yên,Tỉnh Lào Cai,Xã Phúc Khánh,Tỉnh Lào Cai,02998,22.115439,104.553874,02998,22.169400,104.559000,true
+phuc khanh bao yen lao cai,Xã Phúc Khánh,Huyện Bảo Yên,Tỉnh Lào Cai,Xã Phúc Khánh,Tỉnh Lào Cai,02998,22.115439,104.553874,02998,22.169400,104.559000,true
+"xã Việt Tiến, huyện Bảo Yên, tỉnh Lào Cai",Xã Việt Tiến,Huyện Bảo Yên,Tỉnh Lào Cai,Xã Phúc Khánh,Tỉnh Lào Cai,02998,22.197742,104.593206,02983,22.169400,104.559000,true
+"Việt Tiến, Bảo Yên, Lào Cai",Xã Việt Tiến,Huyện Bảo Yên,Tỉnh Lào Cai,Xã Phúc Khánh,Tỉnh Lào Cai,02998,22.197742,104.593206,02983,22.169400,104.559000,true
+Việt Tiến Bảo Yên,Xã Việt Tiến,Huyện Bảo Yên,Tỉnh Lào Cai,Xã Phúc Khánh,Tỉnh Lào Cai,02998,22.197742,104.593206,02983,22.169400,104.559000,true
+"xa Viet Tien, huyen Bao Yen, tinh Lao Cai",Xã Việt Tiến,Huyện Bảo Yên,Tỉnh Lào Cai,Xã Phúc Khánh,Tỉnh Lào Cai,02998,22.197742,104.593206,02983,22.169400,104.559000,true
+viet tien bao yen lao cai,Xã Việt Tiến,Huyện Bảo Yên,Tỉnh Lào Cai,Xã Phúc Khánh,Tỉnh Lào Cai,02998,22.197742,104.593206,02983,22.169400,104.559000,true
+"xã Xuân Thượng, huyện Bảo Yên, tỉnh Lào Cai",Xã Xuân Thượng,Huyện Bảo Yên,Tỉnh Lào Cai,Xã Bảo Yên,Tỉnh Lào Cai,02947,22.234004,104.530572,02980,22.215500,104.491000,true
+"Xuân Thượng, Bảo Yên, Lào Cai",Xã Xuân Thượng,Huyện Bảo Yên,Tỉnh Lào Cai,Xã Bảo Yên,Tỉnh Lào Cai,02947,22.234004,104.530572,02980,22.215500,104.491000,true
+Xuân Thượng Bảo Yên,Xã Xuân Thượng,Huyện Bảo Yên,Tỉnh Lào Cai,Xã Bảo Yên,Tỉnh Lào Cai,02947,22.234004,104.530572,02980,22.215500,104.491000,true
+"xa Xuan Thuong, huyen Bao Yen, tinh Lao Cai",Xã Xuân Thượng,Huyện Bảo Yên,Tỉnh Lào Cai,Xã Bảo Yên,Tỉnh Lào Cai,02947,22.234004,104.530572,02980,22.215500,104.491000,true
+xuan thuong bao yen lao cai,Xã Xuân Thượng,Huyện Bảo Yên,Tỉnh Lào Cai,Xã Bảo Yên,Tỉnh Lào Cai,02947,22.234004,104.530572,02980,22.215500,104.491000,true
+"xã Bảo Hà, huyện Bảo Yên, tỉnh Lào Cai",Xã Bảo Hà,Huyện Bảo Yên,Tỉnh Lào Cai,Xã Bảo Hà,Tỉnh Lào Cai,02989,22.202114,104.367553,02989,22.205000,104.326000,true
+"Bảo Hà, Bảo Yên, Lào Cai",Xã Bảo Hà,Huyện Bảo Yên,Tỉnh Lào Cai,Xã Bảo Hà,Tỉnh Lào Cai,02989,22.202114,104.367553,02989,22.205000,104.326000,true
+Bảo Hà Bảo Yên,Xã Bảo Hà,Huyện Bảo Yên,Tỉnh Lào Cai,Xã Bảo Hà,Tỉnh Lào Cai,02989,22.202114,104.367553,02989,22.205000,104.326000,true
+"xa Bao Ha, huyen Bao Yen, tinh Lao Cai",Xã Bảo Hà,Huyện Bảo Yên,Tỉnh Lào Cai,Xã Bảo Hà,Tỉnh Lào Cai,02989,22.202114,104.367553,02989,22.205000,104.326000,true
+bao ha bao yen lao cai,Xã Bảo Hà,Huyện Bảo Yên,Tỉnh Lào Cai,Xã Bảo Hà,Tỉnh Lào Cai,02989,22.202114,104.367553,02989,22.205000,104.326000,true
+"phường Phúc Tân, quận Hoàn Kiếm, thành phố Hà Nội",Phường Phúc Tân,Quận Hoàn Kiếm,Thành phố Hà Nội,Phường Hồng Hà,Thành phố Hà Nội,00097,21.037267,105.856919,00037,21.056700,105.845000,true
+"Phúc Tân, Hoàn Kiếm, Hà Nội",Phường Phúc Tân,Quận Hoàn Kiếm,Thành phố Hà Nội,Phường Hồng Hà,Thành phố Hà Nội,00097,21.037267,105.856919,00037,21.056700,105.845000,true
+Phúc Tân Hoàn Kiếm,Phường Phúc Tân,Quận Hoàn Kiếm,Thành phố Hà Nội,Phường Hồng Hà,Thành phố Hà Nội,00097,21.037267,105.856919,00037,21.056700,105.845000,true
+"phuong Phuc Tan, quan Hoan Kiem, thanh pho Ha Noi",Phường Phúc Tân,Quận Hoàn Kiếm,Thành phố Hà Nội,Phường Hồng Hà,Thành phố Hà Nội,00097,21.037267,105.856919,00037,21.056700,105.845000,true
+phuc tan hoan kiem ha noi,Phường Phúc Tân,Quận Hoàn Kiếm,Thành phố Hà Nội,Phường Hồng Hà,Thành phố Hà Nội,00097,21.037267,105.856919,00037,21.056700,105.845000,true
+"phường Chương Dương, quận Hoàn Kiếm, thành phố Hà Nội",Phường Chương Dương,Quận Hoàn Kiếm,Thành phố Hà Nội,Phường Hồng Hà,Thành phố Hà Nội,00097,21.026540,105.862160,00067,21.056700,105.845000,true
+"Chương Dương, Hoàn Kiếm, Hà Nội",Phường Chương Dương,Quận Hoàn Kiếm,Thành phố Hà Nội,Phường Hồng Hà,Thành phố Hà Nội,00097,21.026540,105.862160,00067,21.056700,105.845000,true
+Chương Dương Hoàn Kiếm,Phường Chương Dương,Quận Hoàn Kiếm,Thành phố Hà Nội,Phường Hồng Hà,Thành phố Hà Nội,00097,21.026540,105.862160,00067,21.056700,105.845000,true
+"phuong Chuong Duong, quan Hoan Kiem, thanh pho Ha Noi",Phường Chương Dương,Quận Hoàn Kiếm,Thành phố Hà Nội,Phường Hồng Hà,Thành phố Hà Nội,00097,21.026540,105.862160,00067,21.056700,105.845000,true
+chuong duong hoan kiem ha noi,Phường Chương Dương,Quận Hoàn Kiếm,Thành phố Hà Nội,Phường Hồng Hà,Thành phố Hà Nội,00097,21.026540,105.862160,00067,21.056700,105.845000,true
+"xã Trung Giã, huyện Sóc Sơn, thành phố Hà Nội",Xã Trung Giã,Huyện Sóc Sơn,Thành phố Hà Nội,Xã Trung Giã,Thành phố Hà Nội,00385,21.315340,105.873068,00391,21.331800,105.831000,true
+"Trung Giã, Sóc Sơn, Hà Nội",Xã Trung Giã,Huyện Sóc Sơn,Thành phố Hà Nội,Xã Trung Giã,Thành phố Hà Nội,00385,21.315340,105.873068,00391,21.331800,105.831000,true
+Trung Giã Sóc Sơn,Xã Trung Giã,Huyện Sóc Sơn,Thành phố Hà Nội,Xã Trung Giã,Thành phố Hà Nội,00385,21.315340,105.873068,00391,21.331800,105.831000,true
+"xa Trung Gia, huyen Soc Son, thanh pho Ha Noi",Xã Trung Giã,Huyện Sóc Sơn,Thành phố Hà Nội,Xã Trung Giã,Thành phố Hà Nội,00385,21.315340,105.873068,00391,21.331800,105.831000,true
+trung gia soc son ha noi,Xã Trung Giã,Huyện Sóc Sơn,Thành phố Hà Nội,Xã Trung Giã,Thành phố Hà Nội,00385,21.315340,105.873068,00391,21.331800,105.831000,true
+"xã Tân Hưng, huyện Sóc Sơn, thành phố Hà Nội",Xã Tân Hưng,Huyện Sóc Sơn,Thành phố Hà Nội,Xã Đa Phúc,Thành phố Hà Nội,00430,21.295125,105.902432,00394,21.250600,105.901000,true
+"Tân Hưng, Sóc Sơn, Hà Nội",Xã Tân Hưng,Huyện Sóc Sơn,Thành phố Hà Nội,Xã Đa Phúc,Thành phố Hà Nội,00430,21.295125,105.902432,00394,21.250600,105.901000,true
+Tân Hưng Sóc Sơn,Xã Tân Hưng,Huyện Sóc Sơn,Thành phố Hà Nội,Xã Đa Phúc,Thành phố Hà Nội,00430,21.295125,105.902432,00394,21.250600,105.901000,true
+"xa Tan Hung, huyen Soc Son, thanh pho Ha Noi",Xã Tân Hưng,Huyện Sóc Sơn,Thành phố Hà Nội,Xã Đa Phúc,Thành phố Hà Nội,00430,21.295125,105.902432,00394,21.250600,105.901000,true
+tan hung soc son ha noi,Xã Tân Hưng,Huyện Sóc Sơn,Thành phố Hà Nội,Xã Đa Phúc,Thành phố Hà Nội,00430,21.295125,105.902432,00394,21.250600,105.901000,true
+"xã Việt Long, huyện Sóc Sơn, thành phố Hà Nội",Xã Việt Long,Huyện Sóc Sơn,Thành phố Hà Nội,Xã Đa Phúc,Thành phố Hà Nội,00430,21.247070,105.920053,00421,21.250600,105.901000,true
+"Việt Long, Sóc Sơn, Hà Nội",Xã Việt Long,Huyện Sóc Sơn,Thành phố Hà Nội,Xã Đa Phúc,Thành phố Hà Nội,00430,21.247070,105.920053,00421,21.250600,105.901000,true
+Việt Long Sóc Sơn,Xã Việt Long,Huyện Sóc Sơn,Thành phố Hà Nội,Xã Đa Phúc,Thành phố Hà Nội,00430,21.247070,105.920053,00421,21.250600,105.901000,true
+"xa Viet Long, huyen Soc Son, thanh pho Ha Noi",Xã Việt Long,Huyện Sóc Sơn,Thành phố Hà Nội,Xã Đa Phúc,Thành phố Hà Nội,00430,21.247070,105.920053,00421,21.250600,105.901000,true
+viet long soc son ha noi,Xã Việt Long,Huyện Sóc Sơn,Thành phố Hà Nội,Xã Đa Phúc,Thành phố Hà Nội,00430,21.247070,105.920053,00421,21.250600,105.901000,true
+"xã Xuân Giang, huyện Sóc Sơn, thành phố Hà Nội",Xã Xuân Giang,Huyện Sóc Sơn,Thành phố Hà Nội,Xã Đa Phúc,Thành phố Hà Nội,00430,21.249332,105.896559,00424,21.250600,105.901000,true
+"Xuân Giang, Sóc Sơn, Hà Nội",Xã Xuân Giang,Huyện Sóc Sơn,Thành phố Hà Nội,Xã Đa Phúc,Thành phố Hà Nội,00430,21.249332,105.896559,00424,21.250600,105.901000,true
+Xuân Giang Sóc Sơn,Xã Xuân Giang,Huyện Sóc Sơn,Thành phố Hà Nội,Xã Đa Phúc,Thành phố Hà Nội,00430,21.249332,105.896559,00424,21.250600,105.901000,false
+"xa Xuan Giang, huyen Soc Son, thanh pho Ha Noi",Xã Xuân Giang,Huyện Sóc Sơn,Thành phố Hà Nội,Xã Đa Phúc,Thành phố Hà Nội,00430,21.249332,105.896559,00424,21.250600,105.901000,true
+xuan giang soc son ha noi,Xã Xuân Giang,Huyện Sóc Sơn,Thành phố Hà Nội,Xã Đa Phúc,Thành phố Hà Nội,00430,21.249332,105.896559,00424,21.250600,105.901000,true

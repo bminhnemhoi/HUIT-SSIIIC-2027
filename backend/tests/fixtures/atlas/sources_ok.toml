@@ -1,0 +1,11 @@
+# Nguồn tổng hợp nhỏ cho kiểm thử dựng atlas (F41 T066). Không phải ranh giới thật.
+# `url` tương đối so với thư mục chứa tệp này để kiểm thử chạy được ngoại tuyến.
+allowed_licenses = ["CC0-1.0"]
+merge_table = "merge_table.json"
+
+[[layer]]
+name = "provinces"
+url = "provinces_synthetic.geojson"
+sha256 = "26bda6c6ac060a308a34fb941285ee5f1eb5022996ed1eec5e3dde5a8dee26fb"
+license = "CC0-1.0"
+attribution = "Dữ liệu hình học tổng hợp cho kiểm thử F41"

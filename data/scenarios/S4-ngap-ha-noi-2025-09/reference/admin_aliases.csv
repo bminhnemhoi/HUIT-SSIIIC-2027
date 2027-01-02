@@ -1,0 +1,121 @@
+alias_text,old_ward,old_district,old_province,new_ward,new_province,ward_code,lat,lon,old_ward_code,new_lat,new_lon,pkg_parse_ok
+"phường Ô Chợ Dừa, quận Đống Đa, thành phố Hà Nội",Phường Ô Chợ Dừa,Quận Đống Đa,Thành phố Hà Nội,Phường Ô Chợ Dừa,Thành phố Hà Nội,00190,21.020054,105.824627,00190,21.024300,105.826000,true
+"Ô Chợ Dừa, Đống Đa, Hà Nội",Phường Ô Chợ Dừa,Quận Đống Đa,Thành phố Hà Nội,Phường Ô Chợ Dừa,Thành phố Hà Nội,00190,21.020054,105.824627,00190,21.024300,105.826000,true
+Ô Chợ Dừa Đống Đa,Phường Ô Chợ Dừa,Quận Đống Đa,Thành phố Hà Nội,Phường Ô Chợ Dừa,Thành phố Hà Nội,00190,21.020054,105.824627,00190,21.024300,105.826000,true
+"phuong O Cho Dua, quan Dong Da, thanh pho Ha Noi",Phường Ô Chợ Dừa,Quận Đống Đa,Thành phố Hà Nội,Phường Ô Chợ Dừa,Thành phố Hà Nội,00190,21.020054,105.824627,00190,21.024300,105.826000,true
+o cho dua dong da ha noi,Phường Ô Chợ Dừa,Quận Đống Đa,Thành phố Hà Nội,Phường Ô Chợ Dừa,Thành phố Hà Nội,00190,21.020054,105.824627,00190,21.024300,105.826000,true
+"phường Kim Liên, quận Đống Đa, thành phố Hà Nội",Phường Kim Liên,Quận Đống Đa,Thành phố Hà Nội,Phường Kim Liên,Thành phố Hà Nội,00229,21.006694,105.835635,00229,21.005700,105.832000,true
+"Kim Liên, Đống Đa, Hà Nội",Phường Kim Liên,Quận Đống Đa,Thành phố Hà Nội,Phường Kim Liên,Thành phố Hà Nội,00229,21.006694,105.835635,00229,21.005700,105.832000,true
+Kim Liên Đống Đa,Phường Kim Liên,Quận Đống Đa,Thành phố Hà Nội,Phường Kim Liên,Thành phố Hà Nội,00229,21.006694,105.835635,00229,21.005700,105.832000,true
+"phuong Kim Lien, quan Dong Da, thanh pho Ha Noi",Phường Kim Liên,Quận Đống Đa,Thành phố Hà Nội,Phường Kim Liên,Thành phố Hà Nội,00229,21.006694,105.835635,00229,21.005700,105.832000,true
+kim lien dong da ha noi,Phường Kim Liên,Quận Đống Đa,Thành phố Hà Nội,Phường Kim Liên,Thành phố Hà Nội,00229,21.006694,105.835635,00229,21.005700,105.832000,true
+"phường Láng Thượng, quận Đống Đa, thành phố Hà Nội",Phường Láng Thượng,Quận Đống Đa,Thành phố Hà Nội,Phường Láng,Thành phố Hà Nội,00199,21.022002,105.804080,00187,21.021100,105.806000,true
+"Láng Thượng, Đống Đa, Hà Nội",Phường Láng Thượng,Quận Đống Đa,Thành phố Hà Nội,Phường Láng,Thành phố Hà Nội,00199,21.022002,105.804080,00187,21.021100,105.806000,true
+Láng Thượng Đống Đa,Phường Láng Thượng,Quận Đống Đa,Thành phố Hà Nội,Phường Láng,Thành phố Hà Nội,00199,21.022002,105.804080,00187,21.021100,105.806000,true
+"phuong Lang Thuong, quan Dong Da, thanh pho Ha Noi",Phường Láng Thượng,Quận Đống Đa,Thành phố Hà Nội,Phường Láng,Thành phố Hà Nội,00199,21.022002,105.804080,00187,21.021100,105.806000,true
+lang thuong dong da ha noi,Phường Láng Thượng,Quận Đống Đa,Thành phố Hà Nội,Phường Láng,Thành phố Hà Nội,00199,21.022002,105.804080,00187,21.021100,105.806000,true
+"phường Thịnh Quang, quận Đống Đa, thành phố Hà Nội",Phường Thịnh Quang,Quận Đống Đa,Thành phố Hà Nội,Phường Đống Đa,Thành phố Hà Nội,00235,21.008365,105.818022,00235,21.011900,105.822000,true
+"Thịnh Quang, Đống Đa, Hà Nội",Phường Thịnh Quang,Quận Đống Đa,Thành phố Hà Nội,Phường Đống Đa,Thành phố Hà Nội,00235,21.008365,105.818022,00235,21.011900,105.822000,true
+Thịnh Quang Đống Đa,Phường Thịnh Quang,Quận Đống Đa,Thành phố Hà Nội,Phường Đống Đa,Thành phố Hà Nội,00235,21.008365,105.818022,00235,21.011900,105.822000,true
+"phuong Thinh Quang, quan Dong Da, thanh pho Ha Noi",Phường Thịnh Quang,Quận Đống Đa,Thành phố Hà Nội,Phường Đống Đa,Thành phố Hà Nội,00235,21.008365,105.818022,00235,21.011900,105.822000,true
+thinh quang dong da ha noi,Phường Thịnh Quang,Quận Đống Đa,Thành phố Hà Nội,Phường Đống Đa,Thành phố Hà Nội,00235,21.008365,105.818022,00235,21.011900,105.822000,true
+"phường Nhân Chính, quận Thanh Xuân, thành phố Hà Nội",Phường Nhân Chính,Quận Thanh Xuân,Thành phố Hà Nội,Phường Thanh Xuân,Thành phố Hà Nội,00367,21.004615,105.804080,00343,20.999500,105.805000,true
+"Nhân Chính, Thanh Xuân, Hà Nội",Phường Nhân Chính,Quận Thanh Xuân,Thành phố Hà Nội,Phường Thanh Xuân,Thành phố Hà Nội,00367,21.004615,105.804080,00343,20.999500,105.805000,true
+Nhân Chính Thanh Xuân,Phường Nhân Chính,Quận Thanh Xuân,Thành phố Hà Nội,Phường Thanh Xuân,Thành phố Hà Nội,00367,21.004615,105.804080,00343,20.999500,105.805000,true
+"phuong Nhan Chinh, quan Thanh Xuan, thanh pho Ha Noi",Phường Nhân Chính,Quận Thanh Xuân,Thành phố Hà Nội,Phường Thanh Xuân,Thành phố Hà Nội,00367,21.004615,105.804080,00343,20.999500,105.805000,true
+nhan chinh thanh xuan ha noi,Phường Nhân Chính,Quận Thanh Xuân,Thành phố Hà Nội,Phường Thanh Xuân,Thành phố Hà Nội,00367,21.004615,105.804080,00343,20.999500,105.805000,true
+"phường Thanh Xuân Trung, quận Thanh Xuân, thành phố Hà Nội",Phường Thanh Xuân Trung,Quận Thanh Xuân,Thành phố Hà Nội,Phường Thanh Xuân,Thành phố Hà Nội,00367,20.995921,105.804080,00355,20.999500,105.805000,true
+"Thanh Xuân Trung, Thanh Xuân, Hà Nội",Phường Thanh Xuân Trung,Quận Thanh Xuân,Thành phố Hà Nội,Phường Thanh Xuân,Thành phố Hà Nội,00367,20.995921,105.804080,00355,20.999500,105.805000,true
+Thanh Xuân Trung Thanh Xuân,Phường Thanh Xuân Trung,Quận Thanh Xuân,Thành phố Hà Nội,Phường Thanh Xuân,Thành phố Hà Nội,00367,20.995921,105.804080,00355,20.999500,105.805000,true
+"phuong Thanh Xuan Trung, quan Thanh Xuan, thanh pho Ha Noi",Phường Thanh Xuân Trung,Quận Thanh Xuân,Thành phố Hà Nội,Phường Thanh Xuân,Thành phố Hà Nội,00367,20.995921,105.804080,00355,20.999500,105.805000,true
+thanh xuan trung thanh xuan ha noi,Phường Thanh Xuân Trung,Quận Thanh Xuân,Thành phố Hà Nội,Phường Thanh Xuân,Thành phố Hà Nội,00367,20.995921,105.804080,00355,20.999500,105.805000,true
+"phường Khương Đình, quận Thanh Xuân, thành phố Hà Nội",Phường Khương Đình,Quận Thanh Xuân,Thành phố Hà Nội,Phường Khương Đình,Thành phố Hà Nội,00364,20.988736,105.818756,00364,20.991000,105.815000,true
+"Khương Đình, Thanh Xuân, Hà Nội",Phường Khương Đình,Quận Thanh Xuân,Thành phố Hà Nội,Phường Khương Đình,Thành phố Hà Nội,00364,20.988736,105.818756,00364,20.991000,105.815000,true
+Khương Đình Thanh Xuân,Phường Khương Đình,Quận Thanh Xuân,Thành phố Hà Nội,Phường Khương Đình,Thành phố Hà Nội,00364,20.988736,105.818756,00364,20.991000,105.815000,true
+"phuong Khuong Dinh, quan Thanh Xuan, thanh pho Ha Noi",Phường Khương Đình,Quận Thanh Xuân,Thành phố Hà Nội,Phường Khương Đình,Thành phố Hà Nội,00364,20.988736,105.818756,00364,20.991000,105.815000,true
+khuong dinh thanh xuan ha noi,Phường Khương Đình,Quận Thanh Xuân,Thành phố Hà Nội,Phường Khương Đình,Thành phố Hà Nội,00364,20.988736,105.818756,00364,20.991000,105.815000,true
+"phường Yên Hòa, quận Cầu Giấy, thành phố Hà Nội",Phường Yên Hòa,Quận Cầu Giấy,Thành phố Hà Nội,Phường Yên Hòa,Thành phố Hà Nội,00175,21.021804,105.790872,00172,21.013900,105.796000,true
+"Yên Hòa, Cầu Giấy, Hà Nội",Phường Yên Hòa,Quận Cầu Giấy,Thành phố Hà Nội,Phường Yên Hòa,Thành phố Hà Nội,00175,21.021804,105.790872,00172,21.013900,105.796000,true
+Yên Hòa Cầu Giấy,Phường Yên Hòa,Quận Cầu Giấy,Thành phố Hà Nội,Phường Yên Hòa,Thành phố Hà Nội,00175,21.021804,105.790872,00172,21.013900,105.796000,true
+"phuong Yen Hoa, quan Cau Giay, thanh pho Ha Noi",Phường Yên Hòa,Quận Cầu Giấy,Thành phố Hà Nội,Phường Yên Hòa,Thành phố Hà Nội,00175,21.021804,105.790872,00172,21.013900,105.796000,true
+yen hoa cau giay ha noi,Phường Yên Hòa,Quận Cầu Giấy,Thành phố Hà Nội,Phường Yên Hòa,Thành phố Hà Nội,00175,21.021804,105.790872,00172,21.013900,105.796000,true
+"phường Dịch Vọng Hậu, quận Cầu Giấy, thành phố Hà Nội",Phường Dịch Vọng Hậu,Quận Cầu Giấy,Thành phố Hà Nội,Phường Cầu Giấy,Thành phố Hà Nội,00166,21.033953,105.785002,00167,21.030900,105.788000,true
+"Dịch Vọng Hậu, Cầu Giấy, Hà Nội",Phường Dịch Vọng Hậu,Quận Cầu Giấy,Thành phố Hà Nội,Phường Cầu Giấy,Thành phố Hà Nội,00166,21.033953,105.785002,00167,21.030900,105.788000,true
+Dịch Vọng Hậu Cầu Giấy,Phường Dịch Vọng Hậu,Quận Cầu Giấy,Thành phố Hà Nội,Phường Cầu Giấy,Thành phố Hà Nội,00166,21.033953,105.785002,00167,21.030900,105.788000,true
+"phuong Dich Vong Hau, quan Cau Giay, thanh pho Ha Noi",Phường Dịch Vọng Hậu,Quận Cầu Giấy,Thành phố Hà Nội,Phường Cầu Giấy,Thành phố Hà Nội,00166,21.033953,105.785002,00167,21.030900,105.788000,true
+dich vong hau cau giay ha noi,Phường Dịch Vọng Hậu,Quận Cầu Giấy,Thành phố Hà Nội,Phường Cầu Giấy,Thành phố Hà Nội,00166,21.033953,105.785002,00167,21.030900,105.788000,true
+"phường Mỹ Đình 2, quận Nam Từ Liêm, thành phố Hà Nội",Phường Mỹ Đình 2,Quận Nam Từ Liêm,Thành phố Hà Nội,Phường Từ Liêm,Thành phố Hà Nội,00592,21.027957,105.771796,00626,21.020400,105.771000,true
+"Mỹ Đình 2, Nam Từ Liêm, Hà Nội",Phường Mỹ Đình 2,Quận Nam Từ Liêm,Thành phố Hà Nội,Phường Từ Liêm,Thành phố Hà Nội,00592,21.027957,105.771796,00626,21.020400,105.771000,true
+Mỹ Đình 2 Nam Từ Liêm,Phường Mỹ Đình 2,Quận Nam Từ Liêm,Thành phố Hà Nội,Phường Từ Liêm,Thành phố Hà Nội,00592,21.027957,105.771796,00626,21.020400,105.771000,true
+"phuong My Dinh 2, quan Nam Tu Liem, thanh pho Ha Noi",Phường Mỹ Đình 2,Quận Nam Từ Liêm,Thành phố Hà Nội,Phường Từ Liêm,Thành phố Hà Nội,00592,21.027957,105.771796,00626,21.020400,105.771000,true
+my dinh 2 nam tu liem ha noi,Phường Mỹ Đình 2,Quận Nam Từ Liêm,Thành phố Hà Nội,Phường Từ Liêm,Thành phố Hà Nội,00592,21.027957,105.771796,00626,21.020400,105.771000,true
+"phường Đức Thắng, quận Bắc Từ Liêm, thành phố Hà Nội",Phường Đức Thắng,Quận Bắc Từ Liêm,Thành phố Hà Nội,Phường Đông Ngạc,Thành phố Hà Nội,00602,21.079849,105.774731,00602,21.075000,105.776000,true
+"Đức Thắng, Bắc Từ Liêm, Hà Nội",Phường Đức Thắng,Quận Bắc Từ Liêm,Thành phố Hà Nội,Phường Đông Ngạc,Thành phố Hà Nội,00602,21.079849,105.774731,00602,21.075000,105.776000,true
+Đức Thắng Bắc Từ Liêm,Phường Đức Thắng,Quận Bắc Từ Liêm,Thành phố Hà Nội,Phường Đông Ngạc,Thành phố Hà Nội,00602,21.079849,105.774731,00602,21.075000,105.776000,true
+"phuong Duc Thang, quan Bac Tu Liem, thanh pho Ha Noi",Phường Đức Thắng,Quận Bắc Từ Liêm,Thành phố Hà Nội,Phường Đông Ngạc,Thành phố Hà Nội,00602,21.079849,105.774731,00602,21.075000,105.776000,true
+duc thang bac tu liem ha noi,Phường Đức Thắng,Quận Bắc Từ Liêm,Thành phố Hà Nội,Phường Đông Ngạc,Thành phố Hà Nội,00602,21.079849,105.774731,00602,21.075000,105.776000,true
+"phường Phú Thượng, quận Tây Hồ, thành phố Hà Nội",Phường Phú Thượng,Quận Tây Hồ,Thành phố Hà Nội,Phường Phú Thượng,Thành phố Hà Nội,00091,21.083891,105.808482,00091,21.086000,105.802000,true
+"Phú Thượng, Tây Hồ, Hà Nội",Phường Phú Thượng,Quận Tây Hồ,Thành phố Hà Nội,Phường Phú Thượng,Thành phố Hà Nội,00091,21.083891,105.808482,00091,21.086000,105.802000,true
+Phú Thượng Tây Hồ,Phường Phú Thượng,Quận Tây Hồ,Thành phố Hà Nội,Phường Phú Thượng,Thành phố Hà Nội,00091,21.083891,105.808482,00091,21.086000,105.802000,true
+"phuong Phu Thuong, quan Tay Ho, thanh pho Ha Noi",Phường Phú Thượng,Quận Tây Hồ,Thành phố Hà Nội,Phường Phú Thượng,Thành phố Hà Nội,00091,21.083891,105.808482,00091,21.086000,105.802000,true
+phu thuong tay ho ha noi,Phường Phú Thượng,Quận Tây Hồ,Thành phố Hà Nội,Phường Phú Thượng,Thành phố Hà Nội,00091,21.083891,105.808482,00091,21.086000,105.802000,true
+"phường Thụy Khuê, quận Tây Hồ, thành phố Hà Nội",Phường Thụy Khuê,Quận Tây Hồ,Thành phố Hà Nội,Phường Tây Hồ,Thành phố Hà Nội,00103,21.046133,105.824627,00112,21.058000,105.820000,true
+"Thụy Khuê, Tây Hồ, Hà Nội",Phường Thụy Khuê,Quận Tây Hồ,Thành phố Hà Nội,Phường Tây Hồ,Thành phố Hà Nội,00103,21.046133,105.824627,00112,21.058000,105.820000,true
+Thụy Khuê Tây Hồ,Phường Thụy Khuê,Quận Tây Hồ,Thành phố Hà Nội,Phường Tây Hồ,Thành phố Hà Nội,00103,21.046133,105.824627,00112,21.058000,105.820000,false
+"phuong Thuy Khue, quan Tay Ho, thanh pho Ha Noi",Phường Thụy Khuê,Quận Tây Hồ,Thành phố Hà Nội,Phường Tây Hồ,Thành phố Hà Nội,00103,21.046133,105.824627,00112,21.058000,105.820000,true
+thuy khue tay ho ha noi,Phường Thụy Khuê,Quận Tây Hồ,Thành phố Hà Nội,Phường Tây Hồ,Thành phố Hà Nội,00103,21.046133,105.824627,00112,21.058000,105.820000,true
+"phường Bưởi, quận Tây Hồ, thành phố Hà Nội",Phường Bưởi,Quận Tây Hồ,Thành phố Hà Nội,Phường Tây Hồ,Thành phố Hà Nội,00103,21.053044,105.812885,00109,21.058000,105.820000,true
+"Bưởi, Tây Hồ, Hà Nội",Phường Bưởi,Quận Tây Hồ,Thành phố Hà Nội,Phường Tây Hồ,Thành phố Hà Nội,00103,21.053044,105.812885,00109,21.058000,105.820000,true
+Bưởi Tây Hồ,Phường Bưởi,Quận Tây Hồ,Thành phố Hà Nội,Phường Tây Hồ,Thành phố Hà Nội,00103,21.053044,105.812885,00109,21.058000,105.820000,true
+"phuong Buoi, quan Tay Ho, thanh pho Ha Noi",Phường Bưởi,Quận Tây Hồ,Thành phố Hà Nội,Phường Tây Hồ,Thành phố Hà Nội,00103,21.053044,105.812885,00109,21.058000,105.820000,true
+buoi tay ho ha noi,Phường Bưởi,Quận Tây Hồ,Thành phố Hà Nội,Phường Tây Hồ,Thành phố Hà Nội,00103,21.053044,105.812885,00109,21.058000,105.820000,true
+"phường Liễu Giai, quận Ba Đình, thành phố Hà Nội",Phường Liễu Giai,Quận Ba Đình,Thành phố Hà Nội,Phường Ngọc Hà,Thành phố Hà Nội,00008,21.037997,105.818756,00008,21.038100,105.816000,true
+"Liễu Giai, Ba Đình, Hà Nội",Phường Liễu Giai,Quận Ba Đình,Thành phố Hà Nội,Phường Ngọc Hà,Thành phố Hà Nội,00008,21.037997,105.818756,00008,21.038100,105.816000,true
+Liễu Giai Ba Đình,Phường Liễu Giai,Quận Ba Đình,Thành phố Hà Nội,Phường Ngọc Hà,Thành phố Hà Nội,00008,21.037997,105.818756,00008,21.038100,105.816000,true
+"phuong Lieu Giai, quan Ba Dinh, thanh pho Ha Noi",Phường Liễu Giai,Quận Ba Đình,Thành phố Hà Nội,Phường Ngọc Hà,Thành phố Hà Nội,00008,21.037997,105.818756,00008,21.038100,105.816000,true
+lieu giai ba dinh ha noi,Phường Liễu Giai,Quận Ba Đình,Thành phố Hà Nội,Phường Ngọc Hà,Thành phố Hà Nội,00008,21.037997,105.818756,00008,21.038100,105.816000,true
+"xã Tân Triều, huyện Thanh Trì, thành phố Hà Nội",Xã Tân Triều,Huyện Thanh Trì,Thành phố Hà Nội,Phường Thanh Liệt,Thành phố Hà Nội,00643,20.971205,105.801053,00643,20.964500,105.809000,true
+"Tân Triều, Thanh Trì, Hà Nội",Xã Tân Triều,Huyện Thanh Trì,Thành phố Hà Nội,Phường Thanh Liệt,Thành phố Hà Nội,00643,20.971205,105.801053,00643,20.964500,105.809000,true
+Tân Triều Thanh Trì,Xã Tân Triều,Huyện Thanh Trì,Thành phố Hà Nội,Phường Thanh Liệt,Thành phố Hà Nội,00643,20.971205,105.801053,00643,20.964500,105.809000,false
+"xa Tan Trieu, huyen Thanh Tri, thanh pho Ha Noi",Xã Tân Triều,Huyện Thanh Trì,Thành phố Hà Nội,Phường Thanh Liệt,Thành phố Hà Nội,00643,20.971205,105.801053,00643,20.964500,105.809000,true
+tan trieu thanh tri ha noi,Xã Tân Triều,Huyện Thanh Trì,Thành phố Hà Nội,Phường Thanh Liệt,Thành phố Hà Nội,00643,20.971205,105.801053,00643,20.964500,105.809000,true
+"phường Phúc La, quận Hà Đông, thành phố Hà Nội",Phường Phúc La,Quận Hà Đông,Thành phố Hà Nội,Phường Hà Đông,Thành phố Hà Nội,09556,20.965432,105.789405,09553,20.973400,105.778000,true
+"Phúc La, Hà Đông, Hà Nội",Phường Phúc La,Quận Hà Đông,Thành phố Hà Nội,Phường Hà Đông,Thành phố Hà Nội,09556,20.965432,105.789405,09553,20.973400,105.778000,true
+Phúc La Hà Đông,Phường Phúc La,Quận Hà Đông,Thành phố Hà Nội,Phường Hà Đông,Thành phố Hà Nội,09556,20.965432,105.789405,09553,20.973400,105.778000,true
+"phuong Phuc La, quan Ha Dong, thanh pho Ha Noi",Phường Phúc La,Quận Hà Đông,Thành phố Hà Nội,Phường Hà Đông,Thành phố Hà Nội,09556,20.965432,105.789405,09553,20.973400,105.778000,true
+phuc la ha dong ha noi,Phường Phúc La,Quận Hà Đông,Thành phố Hà Nội,Phường Hà Đông,Thành phố Hà Nội,09556,20.965432,105.789405,09553,20.973400,105.778000,true
+"phường Bách Khoa, quận Hai Bà Trưng, thành phố Hà Nội",Phường Bách Khoa,Quận Hai Bà Trưng,Thành phố Hà Nội,Phường Bạch Mai,Thành phố Hà Nội,00292,21.004269,105.845910,00277,21.002200,105.852000,true
+"Bách Khoa, Hai Bà Trưng, Hà Nội",Phường Bách Khoa,Quận Hai Bà Trưng,Thành phố Hà Nội,Phường Bạch Mai,Thành phố Hà Nội,00292,21.004269,105.845910,00277,21.002200,105.852000,true
+Bách Khoa Hai Bà Trưng,Phường Bách Khoa,Quận Hai Bà Trưng,Thành phố Hà Nội,Phường Bạch Mai,Thành phố Hà Nội,00292,21.004269,105.845910,00277,21.002200,105.852000,true
+"phuong Bach Khoa, quan Hai Ba Trung, thanh pho Ha Noi",Phường Bách Khoa,Quận Hai Bà Trưng,Thành phố Hà Nội,Phường Bạch Mai,Thành phố Hà Nội,00292,21.004269,105.845910,00277,21.002200,105.852000,true
+bach khoa hai ba trung ha noi,Phường Bách Khoa,Quận Hai Bà Trưng,Thành phố Hà Nội,Phường Bạch Mai,Thành phố Hà Nội,00292,21.004269,105.845910,00277,21.002200,105.852000,true
+"phường Đồng Nhân, quận Hai Bà Trưng, thành phố Hà Nội",Phường Đồng Nhân,Quận Hai Bà Trưng,Thành phố Hà Nội,Phường Hai Bà Trưng,Thành phố Hà Nội,00256,21.011042,105.857273,00259,21.013600,105.852000,true
+"Đồng Nhân, Hai Bà Trưng, Hà Nội",Phường Đồng Nhân,Quận Hai Bà Trưng,Thành phố Hà Nội,Phường Hai Bà Trưng,Thành phố Hà Nội,00256,21.011042,105.857273,00259,21.013600,105.852000,true
+Đồng Nhân Hai Bà Trưng,Phường Đồng Nhân,Quận Hai Bà Trưng,Thành phố Hà Nội,Phường Hai Bà Trưng,Thành phố Hà Nội,00256,21.011042,105.857273,00259,21.013600,105.852000,true
+"phuong Dong Nhan, quan Hai Ba Trung, thanh pho Ha Noi",Phường Đồng Nhân,Quận Hai Bà Trưng,Thành phố Hà Nội,Phường Hai Bà Trưng,Thành phố Hà Nội,00256,21.011042,105.857273,00259,21.013600,105.852000,true
+dong nhan hai ba trung ha noi,Phường Đồng Nhân,Quận Hai Bà Trưng,Thành phố Hà Nội,Phường Hai Bà Trưng,Thành phố Hà Nội,00256,21.011042,105.857273,00259,21.013600,105.852000,true
+"phường Vĩnh Tuy, quận Hai Bà Trưng, thành phố Hà Nội",Phường Vĩnh Tuy,Quận Hai Bà Trưng,Thành phố Hà Nội,Phường Vĩnh Tuy,Thành phố Hà Nội,00283,20.998485,105.868664,00283,20.998000,105.867000,true
+"Vĩnh Tuy, Hai Bà Trưng, Hà Nội",Phường Vĩnh Tuy,Quận Hai Bà Trưng,Thành phố Hà Nội,Phường Vĩnh Tuy,Thành phố Hà Nội,00283,20.998485,105.868664,00283,20.998000,105.867000,true
+Vĩnh Tuy Hai Bà Trưng,Phường Vĩnh Tuy,Quận Hai Bà Trưng,Thành phố Hà Nội,Phường Vĩnh Tuy,Thành phố Hà Nội,00283,20.998485,105.868664,00283,20.998000,105.867000,true
+"phuong Vinh Tuy, quan Hai Ba Trung, thanh pho Ha Noi",Phường Vĩnh Tuy,Quận Hai Bà Trưng,Thành phố Hà Nội,Phường Vĩnh Tuy,Thành phố Hà Nội,00283,20.998485,105.868664,00283,20.998000,105.867000,true
+vinh tuy hai ba trung ha noi,Phường Vĩnh Tuy,Quận Hai Bà Trưng,Thành phố Hà Nội,Phường Vĩnh Tuy,Thành phố Hà Nội,00283,20.998485,105.868664,00283,20.998000,105.867000,true
+"phường Hoàng Liệt, quận Hoàng Mai, thành phố Hà Nội",Phường Hoàng Liệt,Quận Hoàng Mai,Thành phố Hà Nội,Phường Hoàng Liệt,Thành phố Hà Nội,00337,20.962532,105.839913,00337,20.961500,105.832000,true
+"Hoàng Liệt, Hoàng Mai, Hà Nội",Phường Hoàng Liệt,Quận Hoàng Mai,Thành phố Hà Nội,Phường Hoàng Liệt,Thành phố Hà Nội,00337,20.962532,105.839913,00337,20.961500,105.832000,true
+Hoàng Liệt Hoàng Mai,Phường Hoàng Liệt,Quận Hoàng Mai,Thành phố Hà Nội,Phường Hoàng Liệt,Thành phố Hà Nội,00337,20.962532,105.839913,00337,20.961500,105.832000,false
+"phuong Hoang Liet, quan Hoang Mai, thanh pho Ha Noi",Phường Hoàng Liệt,Quận Hoàng Mai,Thành phố Hà Nội,Phường Hoàng Liệt,Thành phố Hà Nội,00337,20.962532,105.839913,00337,20.961500,105.832000,true
+hoang liet hoang mai ha noi,Phường Hoàng Liệt,Quận Hoàng Mai,Thành phố Hà Nội,Phường Hoàng Liệt,Thành phố Hà Nội,00337,20.962532,105.839913,00337,20.961500,105.832000,true
+"phường Đại Kim, quận Hoàng Mai, thành phố Hà Nội",Phường Đại Kim,Quận Hoàng Mai,Thành phố Hà Nội,Phường Định Công,Thành phố Hà Nội,00316,20.973969,105.821691,00316,20.976900,105.825000,true
+"Đại Kim, Hoàng Mai, Hà Nội",Phường Đại Kim,Quận Hoàng Mai,Thành phố Hà Nội,Phường Định Công,Thành phố Hà Nội,00316,20.973969,105.821691,00316,20.976900,105.825000,true
+Đại Kim Hoàng Mai,Phường Đại Kim,Quận Hoàng Mai,Thành phố Hà Nội,Phường Định Công,Thành phố Hà Nội,00316,20.973969,105.821691,00316,20.976900,105.825000,false
+"phuong Dai Kim, quan Hoang Mai, thanh pho Ha Noi",Phường Đại Kim,Quận Hoàng Mai,Thành phố Hà Nội,Phường Định Công,Thành phố Hà Nội,00316,20.973969,105.821691,00316,20.976900,105.825000,true
+dai kim hoang mai ha noi,Phường Đại Kim,Quận Hoàng Mai,Thành phố Hà Nội,Phường Định Công,Thành phố Hà Nội,00316,20.973969,105.821691,00316,20.976900,105.825000,true
+"phường Tân Mai, quận Hoàng Mai, thành phố Hà Nội",Phường Tân Mai,Quận Hoàng Mai,Thành phố Hà Nội,Phường Tương Mai,Thành phố Hà Nội,00322,20.983687,105.848156,00319,20.989300,105.854000,true
+"Tân Mai, Hoàng Mai, Hà Nội",Phường Tân Mai,Quận Hoàng Mai,Thành phố Hà Nội,Phường Tương Mai,Thành phố Hà Nội,00322,20.983687,105.848156,00319,20.989300,105.854000,true
+Tân Mai Hoàng Mai,Phường Tân Mai,Quận Hoàng Mai,Thành phố Hà Nội,Phường Tương Mai,Thành phố Hà Nội,00322,20.983687,105.848156,00319,20.989300,105.854000,false
+"phuong Tan Mai, quan Hoang Mai, thanh pho Ha Noi",Phường Tân Mai,Quận Hoàng Mai,Thành phố Hà Nội,Phường Tương Mai,Thành phố Hà Nội,00322,20.983687,105.848156,00319,20.989300,105.854000,true
+tan mai hoang mai ha noi,Phường Tân Mai,Quận Hoàng Mai,Thành phố Hà Nội,Phường Tương Mai,Thành phố Hà Nội,00322,20.983687,105.848156,00319,20.989300,105.854000,true
+"xã An Khánh, huyện Hoài Đức, thành phố Hà Nội",Xã An Khánh,Huyện Hoài Đức,Thành phố Hà Nội,Xã An Khánh,Thành phố Hà Nội,09877,20.999471,105.720448,09877,20.987600,105.708000,true
+"An Khánh, Hoài Đức, Hà Nội",Xã An Khánh,Huyện Hoài Đức,Thành phố Hà Nội,Xã An Khánh,Thành phố Hà Nội,09877,20.999471,105.720448,09877,20.987600,105.708000,true
+An Khánh Hoài Đức,Xã An Khánh,Huyện Hoài Đức,Thành phố Hà Nội,Xã An Khánh,Thành phố Hà Nội,09877,20.999471,105.720448,09877,20.987600,105.708000,false
+"xa An Khanh, huyen Hoai Duc, thanh pho Ha Noi",Xã An Khánh,Huyện Hoài Đức,Thành phố Hà Nội,Xã An Khánh,Thành phố Hà Nội,09877,20.999471,105.720448,09877,20.987600,105.708000,true
+an khanh hoai duc ha noi,Xã An Khánh,Huyện Hoài Đức,Thành phố Hà Nội,Xã An Khánh,Thành phố Hà Nội,09877,20.999471,105.720448,09877,20.987600,105.708000,true

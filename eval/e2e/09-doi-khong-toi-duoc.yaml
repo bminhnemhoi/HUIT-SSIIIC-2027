@@ -1,0 +1,17 @@
+# Đội báo không tới được: sự vụ phải quay lại hàng chờ và được giao cho đội khác, không rơi mất.
+id: doi-khong-toi-duoc
+title: Đội không tới được, giao đội khác
+steps:
+  - ingest:
+      as: A
+      text: "Cứu với, 3 người kẹt trên mái, nước đang lên, thôn Mỹ Xuân xã Hòa Thịnh, gọi 0900000313"
+      phone: "0900000313"
+      expect: {priority: P1}
+  - propose_dispatch: {}
+  - decide_plan: {approve: all}
+  - team_update: {incident: A, status: nhan}
+  - team_update: {incident: A, status: khong_tiep_can, reason: "đường vào thôn bị cắt"}
+  - propose_dispatch: {}
+  - decide_plan: {approve: all}
+expect_final:
+  - {incident: A, priority: P1, state: ASSIGNED, assigned: true, team_changed: true}

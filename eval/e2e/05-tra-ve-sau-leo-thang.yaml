@@ -1,0 +1,16 @@
+# Sự vụ đã đề nghị cấp trên không được mắc kẹt ở đó: chỉ huy rút lại thì phải được giao đội ở lần đề xuất sau.
+id: tra-ve-sau-leo-thang
+title: Trả về hàng chờ sau khi đề nghị cấp trên
+steps:
+  - ingest:
+      as: A
+      text: "Cứu với, 5 người kẹt trên mái, nước đang lên nhanh, thôn Mỹ Xuân xã Hòa Thịnh, gọi 0900000307"
+      phone: "0900000307"
+      expect: {priority: P1}
+  - escalate: {incident: A, reason: "ca nô của xã đang hỏng máy"}
+  - wait: {minutes: 10}
+  - return_to_queue: {incident: A, reason: "ca nô đã sửa xong"}
+  - propose_dispatch: {}
+  - decide_plan: {approve: all}
+expect_final:
+  - {incident: A, priority: P1, state: ASSIGNED, assigned: true}

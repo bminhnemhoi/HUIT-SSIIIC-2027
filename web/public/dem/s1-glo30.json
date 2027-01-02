@@ -1,0 +1,128 @@
+{
+ "version": 1,
+ "source": "Copernicus DEM GLO-30 (WorldDEM-30), digital surface model, 1 arc-second",
+ "unit": "decimetre",
+ "cell_deg": 0.0002777777777777778,
+ "pixel_model": "area: pixel (i, j) covers [west + i*cell, west + (i+1)*cell]; samples are taken at cell centres",
+ "smoothing": "median 3x3",
+ "notice": "produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved",
+ "disclaimer": "The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.",
+ "inputs": [
+  {
+   "name": "N12_00_E109_00.tif",
+   "bytes": 14581660,
+   "md5": "82dbef5ba56a24fb7cef548037a8ff02",
+   "sha256": "c403edf672bd212c70f47e2cdc2f0505ae5e7df9d4f17b21fea3c5f9d1d02db4"
+  },
+  {
+   "name": "N13_00_E109_00.tif",
+   "bytes": 14249460,
+   "md5": "868d6d4e51ec0094998eb2e7a6db1032",
+   "sha256": "61c16c17c83b5315ed393b7a8d664d106a3e0f9e0f381021ada5613f57216eb4"
+  }
+ ],
+ "bin_sha256": "901b9a228bc52b49ee493916af538ec655b95e281aea8986c85900b694ea2ef3",
+ "bin_bytes": 468116,
+ "windows": [
+  {
+   "id": "S1-FZ-01",
+   "west": 109.2313888889,
+   "north": 12.9011111111,
+   "cols": 204,
+   "rows": 178,
+   "offset": 0,
+   "min_m": 7.0,
+   "max_m": 595.8
+  },
+  {
+   "id": "S1-FZ-02",
+   "west": 109.2894444444,
+   "north": 13.0713888889,
+   "cols": 147,
+   "rows": 147,
+   "offset": 36312,
+   "min_m": 0.5,
+   "max_m": 13.6
+  },
+  {
+   "id": "S1-FZ-03",
+   "west": 109.1702777778,
+   "north": 12.9233333333,
+   "cols": 172,
+   "rows": 165,
+   "offset": 57921,
+   "min_m": 5.0,
+   "max_m": 1070.0
+  },
+  {
+   "id": "S1-FZ-04",
+   "west": 109.0783333333,
+   "north": 12.9691666667,
+   "cols": 155,
+   "rows": 147,
+   "offset": 86301,
+   "min_m": 14.2,
+   "max_m": 196.5
+  },
+  {
+   "id": "S1-FZ-05",
+   "west": 109.2238888889,
+   "north": 13.0658333333,
+   "cols": 154,
+   "rows": 155,
+   "offset": 109086,
+   "min_m": 3.0,
+   "max_m": 15.4
+  },
+  {
+   "id": "S1-FZ-06",
+   "west": 109.2563888889,
+   "north": 13.0780555556,
+   "cols": 142,
+   "rows": 165,
+   "offset": 132956,
+   "min_m": 1.0,
+   "max_m": 11.8
+  },
+  {
+   "id": "S1-FZ-07",
+   "west": 109.3513888889,
+   "north": 13.015,
+   "cols": 152,
+   "rows": 151,
+   "offset": 156386,
+   "min_m": 0.0,
+   "max_m": 17.7
+  },
+  {
+   "id": "S1-FZ-08",
+   "west": 109.0913888889,
+   "north": 13.3988888889,
+   "cols": 134,
+   "rows": 145,
+   "offset": 179338,
+   "min_m": 5.0,
+   "max_m": 285.5
+  },
+  {
+   "id": "S1-FZ-09",
+   "west": 109.2047222222,
+   "north": 13.2630555556,
+   "cols": 142,
+   "rows": 140,
+   "offset": 198768,
+   "min_m": 7.9,
+   "max_m": 292.2
+  },
+  {
+   "id": "S1-FZ-10",
+   "west": 109.0533333333,
+   "north": 13.3063888889,
+   "cols": 115,
+   "rows": 134,
+   "offset": 218648,
+   "min_m": 15.1,
+   "max_m": 234.7
+  }
+ ]
+}

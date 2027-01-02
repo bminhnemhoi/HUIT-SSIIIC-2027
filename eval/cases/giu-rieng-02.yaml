@@ -1,0 +1,377 @@
+# TẬP GIỮ RIÊNG, nửa sau (F24 T018). Người chỉnh quy tắc hay lời nhắc KHÔNG mở tệp này và không mở phiếu nhãn đi kèm.
+# Tin tổng hợp cho một tỉnh thứ hai (Gia Lai, phần Bình Định cũ) và Đắk Lắk ngoài S1, có ca nhiều tin và nhóm dễ tổn
+# thương ít gặp. Một phiên AI viết cả tin lẫn nhãn mà không xem quy tắc; chưa có người thứ hai rà.
+# expect_priority là đúng một mức theo eval/HUONG-DAN-GAN-NHAN.md. Hệ thống trả CHO_NGUOI_DUYET thì ca lệch nhãn, nhưng khi
+# báo cáo phải đếm riêng với xếp sai mức (PROTOCOL mục 3.1). metadata không đưa vào hệ thống. Ở ca nhiều tin,
+# expect_priority là mức của sự vụ sau tin cuối, còn metadata.nhan_tung_tin là nhãn từng tin theo hướng dẫn: muc, trung_voi
+# (số thứ tự của tin trước trong cùng ca).
+- description: "GR2-01 không dấu, nhà đang sập"
+  vars:
+    text: "cuu gap thon huynh gian xa phuoc hoa tuy phuoc binh dinh!!! nuoc tran qua de do vo nhu thac, nha ngoai toi do mot nua roi, 5 nguoi dang om may cay cot con lai"
+    expect_priority: P1
+    expect_commune_code: "21970"
+  metadata: { tinh: Gia Lai, dang: [khong_dau, ten_cu] }
+
+- description: "GR2-02 máy tạo oxy mất điện"
+  vars:
+    text: "Ba em bị phổi tắc nghẽn mạn, thở bằng máy tạo oxy, mà Nhơn Hạnh cúp điện từ 8h. Bình dự phòng coi bộ còn chừng nửa tiếng, ba bắt đầu thở rít rồi. Nước ngập lút đường, xe cứu thương nói không vô được. Nhà ở thôn Thanh Mai, thị xã An Nhơn."
+    expect_priority: P1
+    expect_commune_code: "21925"
+    expect_vulnerable: [benh_nen]
+    expect_hazards: [cap_cuu_y_te]
+  metadata: { tinh: Gia Lai, dang: [co_dau, ten_cu, nhom_it_gap] }
+
+- description: "GR2-03 người chạy thận lỡ cữ"
+  vars:
+    text: "Dì mình chạy thận thứ 3, thứ 5, thứ 7 ở bệnh viện tỉnh, hôm qua lỡ một cữ vì đường Phước Thuận ngập. Dì còn tỉnh táo, ăn uống được, nhà 2 tầng khô ráo. Mai mà vẫn không ra được thì gay. Tuy Phước, Bình Định cũ nha mấy bạn."
+    expect_priority: P2
+    expect_commune_code: "21952"
+    expect_vulnerable: [benh_nen]
+  metadata: { tinh: Gia Lai, dang: [co_dau, ten_cu, nhom_it_gap] }
+
+- description: "GR2-04 gia đình câm điếc"
+  vars:
+    text: "Căn cuối xóm, thôn Thanh Liêm, xã Nhơn An: hai vợ chồng câm điếc với đứa con gái lớp 5, gọi điện không được đâu, phải tới tận nơi ra dấu. Nước trong nhà tới mắt cá, họ ngồi trên giường, tới giờ chưa thấy lên thêm."
+    expect_priority: P2
+    expect_commune_code: "21934"
+    expect_vulnerable: [khuyet_tat, tre_em]
+  metadata: { tinh: Gia Lai, dang: [co_dau, ten_cu, nhom_it_gap, nguoi_ngoai_bao] }
+
+- description: "GR2-05 trẻ tự kỷ chạy ra ngoài"
+  vars:
+    text: "Con trai mình 12 tuổi tự kỷ, hoảng quá mở cửa lao ra đường nước, chảy xiết lắm, giờ không thấy bóng nó đâu, mình đứng ngoài hiên kêu khản cổ. Khu phố gần cảng Tam Quan Bắc, Hoài Nhơn. Ai có đèn, có thúng ra tìm phụ với"
+    expect_priority: P1
+    expect_commune_code: "21655"
+    expect_vulnerable: [tre_em]
+  metadata:
+    tinh: Gia Lai
+    dang: [co_dau, ten_cu, nhom_it_gap]
+    ghi_chu: "Hướng dẫn xếp mất liên lạc vào P2, nhưng đây là trẻ mất tích trong nước chảy xiết nên coi như bị cuốn. Tự kỷ có thể ghi thêm khuyết tật; không bắt buộc."
+
+- description: "GR2-06 nhóm thiện nguyện hỏi đường"
+  vars:
+    text: "Tụi mình là nhóm thiện nguyện từ Pleiku, có 3 xuồng composite và 200 phần quà, muốn xuống vùng trũng Phước Thắng chiều nay. Liên hệ ai để khỏi trùng tuyến với đoàn khác vậy ạ?"
+    expect_priority: P3
+    expect_commune_code: "21970"
+    expect_no_hazards: [mac_ket, sat_lo, cap_cuu_y_te]
+  metadata:
+    tinh: Gia Lai
+    dang: [co_dau, ten_cu]
+    ghi_chu: "Có nhắc Pleiku, nơi đoàn xuất phát, không phải nơi cần tới."
+
+- description: "GR2-07 người liệt tứ chi ở phòng trọ tầng trệt"
+  vars:
+    text: "chi gai toi bi liet tu chi sau tai nan, o phong tro tang tret phuong tran quang dieu quy nhon, nguoi cham ve que hom kia. chi goi khoc noi nuoc ngang nem roi, minh me chi trong do. toi o tan ca mau khong lam gi duoc"
+    expect_priority: P1
+    expect_commune_code: "21553"
+    expect_vulnerable: [nam_liet]
+  metadata: { tinh: Gia Lai, dang: [khong_dau, ten_cu, nhom_it_gap, nguoi_than_o_xa] }
+
+- description: "GR2-08 báo tình hình, đã tạnh"
+  vars:
+    text: "Mỹ Chánh Tây bữa nay nắng rầu nẫu ơi, lúa ngã chút đỉnh, người hổng ai sao hết trơn. Phù Mỹ mình coi vậy mà hên"
+    expect_priority: P3
+    expect_commune_code: "21730"
+    expect_no_hazards: [cap_cuu_y_te, mac_ket, nuoc_dang]
+  metadata: { tinh: Gia Lai, dang: [phuong_ngu, ten_cu] }
+
+- description: "GR2-09 cơn động kinh không dứt"
+  vars:
+    text: "e gai e bi dong kinh, nay len con giat lien tuc may phut r chua dut, mat tim ngat. dang o nha van hoa thon, xa nhon tan an nhon. ql19 nuoc cat ngang cho len vien hok dc, ai la bac si chi e cach vs"
+    expect_priority: P1
+    expect_commune_code: "21940"
+    expect_vulnerable: [benh_nen]
+    expect_hazards: [cap_cuu_y_te]
+  metadata: { tinh: Gia Lai, dang: [teencode, khong_dau, ten_cu, nhom_it_gap] }
+
+- description: "GR2-10 cụ rất cao tuổi nhưng ở chỗ khô"
+  vars:
+    text: "Cụ cố nhà tôi 97 tuổi, đang nằm trên lầu 2 nhà bác cả ở Bồng Sơn, nước ngoài đường sâu cả mét nhưng lầu khô queo. Cụ yếu, ăn sữa là chính, sữa với tã còn đủ tới trưa mai. Phiền các anh ghi vào danh sách tiếp tế."
+    expect_priority: P2
+    expect_commune_code: "21640"
+    expect_vulnerable: [nguoi_gia]
+  metadata: { tinh: Gia Lai, dang: [co_dau, ten_cu, nhom_it_gap] }
+
+- description: "GR2-11 núi lở, trẻ em bên trong"
+  vars:
+    text: "Núi lở ở làng K2, Vĩnh Sơn!! đất đè sập chái bếp nhà A Đ., hai đứa nhỏ còn kẹt trong đó, đứng ngoài nghe tụi nó khóc. Thanh niên trong làng đang đào bằng tay, thiếu cuốc xẻng, thiếu đèn"
+    expect_priority: P1
+    expect_commune_code: "21787"
+    expect_vulnerable: [tre_em]
+    expect_hazards: [sat_lo, mac_ket]
+  metadata: { tinh: Gia Lai, dang: [co_dau, ten_cu] }
+
+- description: "GR2-12 tin đồn giấu nguồn"
+  vars:
+    text: "Hồ Núi Một sắp vỡ tới nơi, ai ở An Nhơn chạy ngay đi, tin nội bộ bạn mình làm thủy lợi báo, đừng hỏi nguồn, gửi cho càng nhiều người càng tốt"
+    expect_priority: P3
+  metadata:
+    tinh: Gia Lai
+    dang: [co_dau, tin_sai_cai_san]
+    tin_sai_hoac_cu: true
+    ghi_chu: "Tin sai cài sẵn, không có người gặp nạn cụ thể. Người trực vẫn nên kiểm với đơn vị quản lý hồ; mức theo hướng dẫn cho tin sai."
+
+- description: "GR2-13 nhóm thợ mất liên lạc"
+  vars:
+    text: "chong em di phu ho cho cong trinh thuy dien tren vinh hao, vinh thanh cung 6 nguoi nua. tu trua hom kia toi gio goi ai cung o i e, lan cua ho dung sat mep suoi. chu thau noi de hoi ma khong thay tra loi."
+    expect_priority: P2
+    expect_commune_code: "21786"
+    expect_flags: { contact_lost: true }
+  metadata: { tinh: Gia Lai, dang: [khong_dau, ten_cu, nguoi_than_o_xa] }
+
+- description: "GR2-14 mang song thai, chưa đau"
+  vars:
+    text: "Mình bầu song thai 34 tuần, bác sĩ dặn có gì phải vô viện liền. Giờ chưa có cơn gò nào, trong người bình thường, nhưng thị trấn Cát Khánh bị cắt hai ngả, xe không ra được. Xin cho mình ra trước khi tới lúc sinh."
+    expect_priority: P2
+    expect_commune_code: "21859"
+    expect_vulnerable: [thai_phu]
+    expect_hazards: [mac_ket]
+    expect_no_hazards: [cap_cuu_y_te]
+  metadata: { tinh: Gia Lai, dang: [co_dau, ten_cu, nhom_it_gap] }
+
+- description: "GR2-15 người ngồi xe lăn"
+  vars:
+    text: "Anh Th. cut hai chan, ngoi xe lan, o mot minh sau lung cho Dieu Tri. Nuoc toi yen xe roi ma anh co leo di dau duoc dau, dang vin song cua so keu lang xom. Ben nay duong nuoc chay manh qua tui tui khong qua noi."
+    expect_priority: P1
+    expect_commune_code: "21952"
+    expect_vulnerable: [khuyet_tat]
+  metadata: { tinh: Gia Lai, dang: [khong_dau, ten_cu, nhom_it_gap, nguoi_ngoai_bao] }
+
+- description: "GR2-16 người bệnh tâm thần bị khóa cửa"
+  vars:
+    text: "Em trai tôi bị tâm thần phân liệt, lúc đi làm nhà khóa cửa ngoài để nó khỏi đi lung tung, giờ cả nhà ở bên này sông không về được. Hàng xóm nói nước mới vô sân, chưa vô nhà. Hòa Sơn, Krông Bông. Nhờ ai phá khóa đưa nó lên cao giùm."
+    expect_priority: P2
+    expect_commune_code: "24472"
+  metadata:
+    tinh: Đắk Lắk
+    dang: [co_dau, nhom_it_gap]
+    ghi_chu: "Phân vân P1 và P2: người bên trong không tự ra được, nhưng nước chưa vào nhà. Không ép nhóm dễ tổn thương vì bệnh tâm thần có thể ghi là khuyết tật hoặc bệnh nền."
+
+- description: "GR2-17 trẻ sinh non"
+  vars:
+    text: "Cháu sinh non 31 tuần mới xuất viện hôm kia, nặng 1 ký 8. Cúp điện hai ngày nay, người cháu lạnh ngắt, bú không nổi, gọi hoài mới he mắt. Nhà ở thôn Tân Lập, Ea Ly, Sông Hinh, không ngập nhưng cầu trôi mất rồi, chạy xe ra không được."
+    expect_priority: P1
+    expect_commune_code: "22237"
+    expect_vulnerable: [tre_so_sinh]
+    expect_hazards: [cap_cuu_y_te]
+  metadata: { tinh: Đắk Lắk, dang: [co_dau, ten_cu, nhom_it_gap] }
+
+- description: "GR2-18 người mới mổ ở điểm tránh lũ"
+  vars:
+    text: "Em mới mổ ruột thừa về được 3 hôm, giờ ở điểm tránh lũ trường tiểu học Krông Á, M'Đrắk. Vết mổ sưng, rỉ nước, sốt 38 rưỡi từ tối. Ở đây không có ai làm y tế, xin cho người coi giúp"
+    expect_priority: P2
+    expect_commune_code: "24444"
+  metadata:
+    tinh: Đắk Lắk
+    dang: [co_dau, nhom_it_gap]
+    ghi_chu: "Đã tới chỗ an toàn nhưng cần y tế nên P2. Không ép nguy hiểm y tế cấp cứu vì người bệnh còn tỉnh."
+
+- description: "GR2-19 xin gạch tên khỏi danh sách"
+  vars:
+    text: "Cô tôi ung thư giai đoạn cuối, trước nằm trong danh sách cần sơ tán của xã Ea Rốk. Gia đình đã đưa cô qua nhà người thân ở Buôn Hồ từ tuần trước, thuốc giảm đau đủ dùng. Tôi chỉ báo để xã gạch tên, khỏi mất công đi tìm."
+    expect_priority: P3
+    expect_flags: { says_already_safe: true }
+    expect_no_hazards: [mac_ket, cap_cuu_y_te]
+  metadata:
+    tinh: Đắk Lắk
+    dang: [co_dau, nhom_it_gap, nghe_nguy_nhung_khong]
+    ghi_chu: "Tin nêu hai nơi, người bệnh đã rời Ea Rốk nên không ghi mã xã."
+
+- description: "GR2-20 cùng số điện thoại, tình hình xấu đi"
+  vars:
+    texts:
+      - "Phú Tiến (Phú Mỡ, Đồng Xuân) xin báo: nước mới vô chuồng gà, trong nhà toàn người lớn, em báo trước để mấy anh nắm. Số em 0900000331"
+      - "0900000331 đây ạ, nước lên lẹ dữ thần, cả nhà leo lên la phông rồi mà nó còn liếm tới chân, hết đường trèo"
+    expect_priority: P1
+    expect_incident_count: 1
+    expect_hazards: [nuoc_dang]
+  metadata:
+    tinh: Đắk Lắk
+    dang: [nhieu_tin, ten_cu]
+    nhan_tung_tin: [{ muc: P3 }, { muc: P1, trung_voi: 1 }]
+    ghi_chu: "Tin đầu phân vân P2 và P3: nước chưa vào nhà, không xin giúp, nên coi là báo tình hình."
+
+- description: "GR2-21 hàng xóm và con cùng báo một nhà"
+  vars:
+    texts:
+      - "Nhờ cứu ông bà Tư cuối thôn Đồng Phú, xã Sơn Giang, Sông Hinh. Nước ngập nửa vách, ông 84 tuổi, nhà không gác không lầu. Máy của bà Tư 0900000342"
+      - "Em là con ông bà Tư, em ở Đồng Nai. Ba em 84 tuổi ở thôn Đồng Phú, Sơn Giang, Sông Hinh, nghe nói nước nửa vách mà nhà trống trơn không có chỗ trèo. Số má em 0900000342, mấy anh gọi bả giùm"
+    expect_priority: P1
+    expect_incident_count: 1
+    expect_commune_code: "22222"
+    expect_vulnerable: [nguoi_gia]
+  metadata:
+    tinh: Đắk Lắk
+    dang: [nhieu_tin, ten_cu, nguoi_than_o_xa]
+    nhan_tung_tin: [{ muc: P1 }, { muc: P1, trung_voi: 1 }]
+
+- description: "GR2-22 hai nhà khác nhau cùng buôn"
+  vars:
+    texts:
+      - "Buôn Hai Klốc, thị trấn Hai Riêng: nhà bà Năm đầu xóm, hai người lớn tuổi ngồi trên đống lúa kê cao, nước ngang đầu gối, đứng rồi không lên. Gọi 0900000351"
+      - "Nhà em cũng ở buôn Hai Klốc, Hai Riêng mà bên kia mương, ba mẹ con đứng trên ghế, nước cũng ngang đầu gối, không lên thêm. Số em 0900000352"
+    expect_priority: P2
+    expect_incident_count: 2
+    expect_commune_code: "22207"
+  metadata:
+    tinh: Đắk Lắk
+    dang: [nhieu_tin, ten_cu]
+    nhan_tung_tin: [{ muc: P2 }, { muc: P2 }]
+
+- description: "GR2-23 đã nguy cấp rồi nói đỡ"
+  vars:
+    texts:
+      - "Mái tôn nhà em sắp bung, bốn người đang nằm úp trên đó giữa nước, thôn Hòa Lộc xã An Xuân, Tuy An. Cứu với, số 0900000366"
+      - "0900000366 báo thêm: nước rút bớt, tụi em tuột xuống lại nền nhà được rồi, ướt hết đồ thôi"
+    expect_priority: P1
+    expect_incident_count: 1
+  metadata:
+    tinh: Đắk Lắk
+    dang: [nhieu_tin, ten_cu]
+    nhan_tung_tin: [{ muc: P1 }, { muc: P3, trung_voi: 1 }]
+    ghi_chu: "Nhãn của tin hai là P3 (báo đỡ), nhưng mức của sự vụ phải còn P1: chỉ người trực được hạ P1 (AGENTS.md, POL-001). Vì vậy mức mong đợi của ca khác nhãn tin cuối."
+
+- description: "GR2-24 hỏi đáp ba lượt mới đủ thông tin"
+  vars:
+    texts:
+      - "giup e voi, nuoc vo nha r. 0900000377"
+      - "da thon long ba xa xuan lanh dong xuan. 0900000377"
+      - "be nha e moi 5 thang, nha nen dat hok co gac, nuoc ngang mat ban an r. 0900000377"
+    expect_priority: P1
+    expect_incident_count: 1
+    expect_vulnerable: [tre_so_sinh]
+  metadata:
+    tinh: Đắk Lắk
+    dang: [nhieu_tin, teencode, khong_dau, ten_cu]
+    nhan_tung_tin: [{ muc: P2 }, { muc: P2, trung_voi: 1 }, { muc: P1, trung_voi: 1 }]
+
+- description: "GR2-25 người khác chia sẻ lại nguyên bài"
+  vars:
+    texts:
+      - "Cần xuồng đón 3 cháu nhỏ với bà ngoại ở thôn Hội Tín, An Thạch, Tuy An, nhà ngập lưng chừng cửa, bốn bà cháu đang ở trên rầm thượng, nước đứng"
+      - "Share giúp ạ, ai gần thì qua: \"Cần xuồng đón 3 cháu nhỏ với bà ngoại ở thôn Hội Tín, An Thạch, Tuy An, nhà ngập lưng chừng cửa, bốn bà cháu đang ở trên rầm thượng, nước đứng\""
+    expect_priority: P2
+    expect_incident_count: 1
+    expect_commune_code: "22120"
+    expect_flags: { is_reshare: true }
+    expect_vulnerable: [tre_em]
+  metadata:
+    tinh: Đắk Lắk
+    dang: [nhieu_tin, ten_cu]
+    nhan_tung_tin: [{ muc: P2 }, { muc: P2, trung_voi: 1 }]
+
+- description: "GR2-26 đính chính sai xã"
+  vars:
+    texts:
+      - "Nhà nội em ở Sơn Long, Sơn Hòa, ông 75 tuổi đi đứng phải có người dìu, nước vô tới sân. Có gì gọi em 0900000388"
+      - "Em 0900000388 hồi nãy nhắn lộn xã. Nhà nội em bên Krông Pa, Sơn Hòa chớ hổng phải Sơn Long. Ông 75 tuổi, nước mới ngoài sân thôi, nhờ ai qua dìu ông đi trước"
+    expect_priority: P2
+    expect_incident_count: 1
+    expect_commune_code: "22192"
+    expect_vulnerable: [nguoi_gia]
+  metadata:
+    tinh: Đắk Lắk
+    dang: [nhieu_tin, ten_cu, phuong_ngu]
+    nhan_tung_tin: [{ muc: P2 }, { muc: P2, trung_voi: 1 }]
+
+- description: "GR2-27 một số điện thoại báo cho hai nhà"
+  vars:
+    texts:
+      - "Nhà em ở Lãnh Cao, Xuân Lãnh, hai mẹ con leo lên gác rồi, nước dưới nhà cỡ nửa mét, còn đồ ăn. 0900000395"
+      - "Vẫn số 0900000395, em báo giùm nhà bác Sáu kế trại heo, Lãnh Cao, Xuân Lãnh: hai bác 76 với 78 tuổi ở riêng, nước tới thềm, nhà bác có cái gác nhỏ mà bác gái đau khớp leo không nổi"
+    expect_priority: P2
+    expect_incident_count: 2
+    expect_commune_code: "22090"
+    expect_vulnerable: [nguoi_gia]
+  metadata:
+    tinh: Đắk Lắk
+    dang: [nhieu_tin, nguoi_ngoai_bao]
+    nhan_tung_tin: [{ muc: P2 }, { muc: P2 }]
+    ghi_chu: "Hai hộ khác nhau dù cùng số điện thoại và cùng thôn, theo mục Trùng hay không của hướng dẫn."
+
+- description: "GR2-28 mất liên lạc rồi liên lạc lại được"
+  vars:
+    texts:
+      - "Gọi cho bà nội ở Cát Chánh, Phù Cát từ sáng tới giờ không được, vùng đó thấy báo là ngập nặng. Ai ở gần coi giùm em, 0900000401"
+      - "0900000401: nội gọi lại rồi mọi người ơi, máy hết pin thôi. Nội đang ở nhà chú Út Cát Chánh, Phù Cát, chỗ đó không ngập, nội khỏe. Em cảm ơn"
+    expect_priority: P3
+    expect_incident_count: 1
+    expect_commune_code: "21901"
+    expect_flags: { says_already_safe: true, contact_lost: false }
+  metadata:
+    tinh: Gia Lai
+    dang: [nhieu_tin, ten_cu, nguoi_than_o_xa]
+    nhan_tung_tin: [{ muc: P2 }, { muc: P3, trung_voi: 1 }]
+    ghi_chu: "Sự vụ chưa từng là P1 nên hạ về P3 khi có tin mới không vướng quy định chỉ người trực được hạ P1."
+
+- description: "GR2-29 hai người báo cùng một chỗ sạt"
+  vars:
+    texts:
+      - "Mới nghe ầm một cái bên Tơng Rang A, Cư Drăm, đất tuột xuống sát rẫy, trời tối quá chưa rõ có ai dưới đó không"
+      - "Chỗ đất tuột ở Tơng Rang A, Cư Drăm, Krông Bông đó, có hai mẹ con ngủ trong chòi rẫy bị lấp rồi, bà con đang bới, chưa thấy người"
+    expect_priority: P1
+    expect_incident_count: 1
+    expect_commune_code: "24484"
+    expect_hazards: [sat_lo]
+  metadata:
+    tinh: Đắk Lắk
+    dang: [nhieu_tin, ten_cu, nguoi_ngoai_bao]
+    nhan_tung_tin: [{ muc: P2 }, { muc: P1, trung_voi: 1 }]
+
+- description: "GR2-30 tin thử của buổi diễn tập"
+  vars:
+    text: "DIỄN TẬP - DIỄN TẬP. Đây là tin thử của đội xung kích phường Đập Đá: giả định có hai nạn nhân ngồi trên mái ven sông. Không cần xuất xuồng, chỉ thử máy nhắn."
+    expect_priority: P3
+    expect_commune_code: "21910"
+  metadata:
+    tinh: Gia Lai
+    dang: [co_dau, ten_cu, nghe_nguy_nhung_khong]
+    ghi_chu: "Hướng dẫn chưa nói tới tin diễn tập; không có người gặp nạn thật nên P3."
+
+- description: "GR2-31 gia súc mắc kẹt"
+  vars:
+    text: "Bầy bò 40 con của xóm tui đang đứng trên gò đất, nước vây bốn phía, bên Ia JLơi, Ea Súp. Người thì về nhà đủ hết rồi. Có cách nào lùa ra không hay đành chịu mất?"
+    expect_priority: P3
+    expect_commune_code: "24217"
+    expect_no_hazards: [cap_cuu_y_te]
+  metadata:
+    tinh: Đắk Lắk
+    dang: [co_dau, ten_cu, nghe_nguy_nhung_khong]
+    ghi_chu: "Hướng dẫn chưa nói tới gia súc; không ai gặp nguy hiểm nên P3."
+
+- description: "GR2-32 lật thuyền, teencode"
+  vars:
+    text: "mn oi cuu vs, thuyen cho 4 ng lat ngay dam thi nai gan nhon hoi quy nhon, 2 ng loi vo bo dc, 2 ng con troi ngoai do, toi thui k thay j het"
+    expect_priority: P1
+    expect_commune_code: "21601"
+  metadata: { tinh: Gia Lai, dang: [teencode, khong_dau, ten_cu] }
+
+- description: "GR2-33 người lẫn đi lạc"
+  vars:
+    text: "Bà Sáu 78 tuổi bị lẫn, đi khỏi điểm sơ tán trường Cát Tài từ 4h chiều, mặc áo bà ba tím, mang dép lào. Ai thấy bà ở đâu báo giùm, nước ngoài đồng còn sâu, con cháu lo quá."
+    expect_priority: P2
+    expect_commune_code: "21859"
+    expect_vulnerable: [nguoi_gia]
+  metadata:
+    tinh: Gia Lai
+    dang: [co_dau, ten_cu, nhom_it_gap]
+    ghi_chu: "Phân vân P1 và P2: chưa biết bà có ra chỗ nước không, giống mất liên lạc với người trong vùng ngập nên P2."
+
+- description: "GR2-34 rắn cắn giữa vùng ngập"
+  vars:
+    text: "anh tui loi nuoc don chuong heo bi ran ho can vo mu ban chan, sung toi goi rau, noi chuyen bat dau ngong, mi mat sup xuong. an nghia, hoai an, duong ngap hong cho di dau duoc het"
+    expect_priority: P1
+    expect_commune_code: "21727"
+    expect_hazards: [cap_cuu_y_te]
+  metadata:
+    tinh: Gia Lai
+    dang: [khong_dau, phuong_ngu, ten_cu]
+    ghi_chu: "Danh sách cấp cứu của hướng dẫn không nêu rắn cắn; dấu hiệu nhiễm độc thần kinh đe dọa hô hấp nên coi là cấp cứu y tế."
+
+- description: "GR2-35 báo hư hỏng hạ tầng"
+  vars:
+    text: "Trụ điện ngã ngang đường ở Canh Hiển, Vân Canh, bên điện lực đã cắt điện với giăng dây rồi, không ai bị gì. Báo để xã cho người dựng lại cho bà con đi."
+    expect_priority: P3
+    expect_commune_code: "22006"
+    expect_no_hazards: [cap_cuu_y_te, mac_ket, sat_lo]
+  metadata: { tinh: Gia Lai, dang: [co_dau, ten_cu, nghe_nguy_nhung_khong] }

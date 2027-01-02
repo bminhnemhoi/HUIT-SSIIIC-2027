@@ -1,0 +1,652 @@
+{
+  "mode": "kham-pha",
+  "scenario": "S2-yagi-bac-bo-2024-09",
+  "summary": {
+    "run_id": "c163aec1e442",
+    "started_at": "2027-01-02T02:42:52+00:00",
+    "finished_at": "2027-01-02T02:42:56+00:00",
+    "git_commit": "a3017d8c0248",
+    "ruleset_version": "rules-2027.01.02.4",
+    "policy_version": "policy-2027.01.02.1",
+    "model_version": [
+      "mcda-v10",
+      "mcda-v10+d2",
+      "rules-extractor-v1+vi-norm-2026.12.11"
+    ],
+    "requested_provider": "none",
+    "mode": "OFFLINE",
+    "dataset_role": "giu-rieng",
+    "label_review_status": "CHUA_RA_SOAT",
+    "files": {
+      "data/scenarios/S2-yagi-bac-bo-2024-09/scenario.json": "3ca473a7ca3caf50e5693ac742d132189d0fed44278d6c819b3b1c7156dc90be",
+      "data/scenarios/S2-yagi-bac-bo-2024-09/messages.jsonl": "cbf4fdba684f3b0eda9de507ac7bf676fe554c1742c4596e4ec41db7f240ffa3",
+      "data/scenarios/S2-yagi-bac-bo-2024-09/labels.jsonl": "d0ef75431d30dab5d96720323c55fc0521fe599538a07d489f8c1a500c8c41d8"
+    },
+    "counts": {
+      "total": 109,
+      "pass": 0,
+      "fail": 0,
+      "known_defect": 0,
+      "violations": 0
+    },
+    "by_source": {
+      "live": 0,
+      "cached": 0,
+      "rules": 109
+    },
+    "seed": 2026,
+    "warning_vi": "Nhãn chưa được người rà; không dùng làm kết quả",
+    "machine": null
+  },
+  "bootstrap": {
+    "rounds": 2000,
+    "seed": 2026
+  },
+  "columns": [
+    {
+      "key": "he-thong",
+      "label_vi": "Hệ thống",
+      "metrics": {
+        "incident_p1_recall": {
+          "group": "safety",
+          "label_vi": "Sự vụ P1 được xếp P1 ngay khi tin P1 đầu tiên đến",
+          "unit": "tỷ lệ",
+          "n": 22,
+          "value": 0.8636,
+          "ci_low": 0.6875,
+          "ci_high": 1.0,
+          "wilson_low": 0.6667,
+          "wilson_high": 0.9525
+        },
+        "p1_under_triage_rate": {
+          "group": "safety",
+          "label_vi": "Sự vụ P1 bị xếp P2, P3 hoặc chưa xếp",
+          "unit": "tỷ lệ",
+          "n": 22,
+          "value": 0.0455,
+          "ci_low": 0.0,
+          "ci_high": 0.1579,
+          "wilson_low": 0.0081,
+          "wilson_high": 0.218
+        },
+        "p1_to_human_rate": {
+          "group": "safety",
+          "label_vi": "Sự vụ P1 được chuyển cho người xem",
+          "unit": "tỷ lệ",
+          "n": 22,
+          "value": 0.0909,
+          "ci_low": 0.0,
+          "ci_high": 0.2381,
+          "wilson_low": 0.0253,
+          "wilson_high": 0.2781
+        },
+        "true_case_downgraded_as_fake": {
+          "group": "safety",
+          "label_vi": "Ca thật bị hạ mức vì nghi giả",
+          "unit": "ca",
+          "n": 101,
+          "value": 1.0,
+          "ci_low": 0.0,
+          "ci_high": 3.0
+        },
+        "time_to_triage_s_median": {
+          "group": "utility",
+          "label_vi": "Từ lúc nhận tin tới khi có mức, trung vị",
+          "unit": "giây",
+          "n": 0,
+          "value": "chưa đo",
+          "ci_low": null,
+          "ci_high": null
+        },
+        "time_to_triage_s_p90": {
+          "group": "utility",
+          "label_vi": "Từ lúc nhận tin tới khi có mức, p90",
+          "unit": "giây",
+          "n": 0,
+          "value": "chưa đo",
+          "ci_low": null,
+          "ci_high": null
+        },
+        "dedup_pairwise_precision": {
+          "group": "utility",
+          "label_vi": "Gộp trùng: độ chính xác theo cặp tin",
+          "unit": "tỷ lệ",
+          "n": 24,
+          "value": 0.9167,
+          "ci_low": 0.6189,
+          "ci_high": 1.0
+        },
+        "dedup_pairwise_recall": {
+          "group": "utility",
+          "label_vi": "Gộp trùng: độ phủ theo cặp tin",
+          "unit": "tỷ lệ",
+          "n": 48,
+          "value": 0.4583,
+          "ci_low": 0.2444,
+          "ci_high": 0.6568
+        },
+        "dedup_pairwise_f1": {
+          "group": "utility",
+          "label_vi": "Gộp trùng: F1 theo cặp tin",
+          "unit": "tỷ lệ",
+          "n": 72,
+          "value": 0.6111,
+          "ci_low": 0.3749,
+          "ci_high": 0.7879
+        },
+        "priority_macro_f1": {
+          "group": "utility",
+          "label_vi": "Macro-F1 ba mức P1, P2, P3",
+          "unit": "tỷ lệ",
+          "n": 109,
+          "value": 0.4888,
+          "ci_low": 0.39,
+          "ci_high": 0.5773
+        },
+        "p1_precision": {
+          "group": "utility",
+          "label_vi": "Tin hệ thống xếp P1 mà nhãn cũng là P1",
+          "unit": "tỷ lệ",
+          "n": 51,
+          "value": 0.5294,
+          "ci_low": 0.3921,
+          "ci_high": 0.6482
+        },
+        "p1_in_first_n": {
+          "group": "utility",
+          "label_vi": "Sự vụ P1 nằm trong N mục đầu hàng đợi (N là số sự vụ P1)",
+          "unit": "tỷ lệ",
+          "n": 22,
+          "value": 0.6818,
+          "ci_low": 0.45,
+          "ci_high": 0.8277
+        },
+        "abstained_rate": {
+          "group": "utility",
+          "label_vi": "Tin được chuyển cho người xem",
+          "unit": "tỷ lệ",
+          "n": 109,
+          "value": 0.2018,
+          "ci_low": 0.1351,
+          "ci_high": 0.2784
+        },
+        "accepted_error_rate": {
+          "group": "utility",
+          "label_vi": "Sai mức trong phần hệ thống tự xếp",
+          "unit": "tỷ lệ",
+          "n": 87,
+          "value": 0.4253,
+          "ci_low": 0.3258,
+          "ci_high": 0.5278
+        }
+      }
+    },
+    {
+      "key": "thu-tu-den",
+      "label_vi": "B1 Thứ tự đến",
+      "metrics": {
+        "incident_p1_recall": {
+          "group": "safety",
+          "label_vi": "Sự vụ P1 được xếp P1 ngay khi tin P1 đầu tiên đến",
+          "unit": "tỷ lệ",
+          "n": 22,
+          "value": "không áp dụng",
+          "ci_low": null,
+          "ci_high": null,
+          "wilson_low": 0.0,
+          "wilson_high": 0.1487
+        },
+        "p1_under_triage_rate": {
+          "group": "safety",
+          "label_vi": "Sự vụ P1 bị xếp P2, P3 hoặc chưa xếp",
+          "unit": "tỷ lệ",
+          "n": 22,
+          "value": "không áp dụng",
+          "ci_low": null,
+          "ci_high": null,
+          "wilson_low": 0.8513,
+          "wilson_high": 1.0
+        },
+        "p1_to_human_rate": {
+          "group": "safety",
+          "label_vi": "Sự vụ P1 được chuyển cho người xem",
+          "unit": "tỷ lệ",
+          "n": 22,
+          "value": "không áp dụng",
+          "ci_low": null,
+          "ci_high": null,
+          "wilson_low": 0.0,
+          "wilson_high": 0.1487
+        },
+        "true_case_downgraded_as_fake": {
+          "group": "safety",
+          "label_vi": "Ca thật bị hạ mức vì nghi giả",
+          "unit": "ca",
+          "n": 101,
+          "value": "không áp dụng",
+          "ci_low": null,
+          "ci_high": null
+        },
+        "time_to_triage_s_median": {
+          "group": "utility",
+          "label_vi": "Từ lúc nhận tin tới khi có mức, trung vị",
+          "unit": "giây",
+          "n": 0,
+          "value": "không áp dụng",
+          "ci_low": null,
+          "ci_high": null
+        },
+        "time_to_triage_s_p90": {
+          "group": "utility",
+          "label_vi": "Từ lúc nhận tin tới khi có mức, p90",
+          "unit": "giây",
+          "n": 0,
+          "value": "không áp dụng",
+          "ci_low": null,
+          "ci_high": null
+        },
+        "dedup_pairwise_precision": {
+          "group": "utility",
+          "label_vi": "Gộp trùng: độ chính xác theo cặp tin",
+          "unit": "tỷ lệ",
+          "n": 0,
+          "value": "không áp dụng",
+          "ci_low": null,
+          "ci_high": null
+        },
+        "dedup_pairwise_recall": {
+          "group": "utility",
+          "label_vi": "Gộp trùng: độ phủ theo cặp tin",
+          "unit": "tỷ lệ",
+          "n": 48,
+          "value": "không áp dụng",
+          "ci_low": null,
+          "ci_high": null
+        },
+        "dedup_pairwise_f1": {
+          "group": "utility",
+          "label_vi": "Gộp trùng: F1 theo cặp tin",
+          "unit": "tỷ lệ",
+          "n": 48,
+          "value": "không áp dụng",
+          "ci_low": null,
+          "ci_high": null
+        },
+        "priority_macro_f1": {
+          "group": "utility",
+          "label_vi": "Macro-F1 ba mức P1, P2, P3",
+          "unit": "tỷ lệ",
+          "n": 109,
+          "value": "không áp dụng",
+          "ci_low": null,
+          "ci_high": null
+        },
+        "p1_precision": {
+          "group": "utility",
+          "label_vi": "Tin hệ thống xếp P1 mà nhãn cũng là P1",
+          "unit": "tỷ lệ",
+          "n": 0,
+          "value": "không áp dụng",
+          "ci_low": null,
+          "ci_high": null
+        },
+        "p1_in_first_n": {
+          "group": "utility",
+          "label_vi": "Sự vụ P1 nằm trong N mục đầu hàng đợi (N là số sự vụ P1)",
+          "unit": "tỷ lệ",
+          "n": 22,
+          "value": 0.4091,
+          "ci_low": 0.2105,
+          "ci_high": 0.5601
+        },
+        "abstained_rate": {
+          "group": "utility",
+          "label_vi": "Tin được chuyển cho người xem",
+          "unit": "tỷ lệ",
+          "n": 109,
+          "value": "không áp dụng",
+          "ci_low": null,
+          "ci_high": null
+        },
+        "accepted_error_rate": {
+          "group": "utility",
+          "label_vi": "Sai mức trong phần hệ thống tự xếp",
+          "unit": "tỷ lệ",
+          "n": 0,
+          "value": "không áp dụng",
+          "ci_low": null,
+          "ci_high": null
+        }
+      },
+      "unranked": null
+    },
+    {
+      "key": "tu-khoa",
+      "label_vi": "B2 Từ khóa",
+      "metrics": {
+        "incident_p1_recall": {
+          "group": "safety",
+          "label_vi": "Sự vụ P1 được xếp P1 ngay khi tin P1 đầu tiên đến",
+          "unit": "tỷ lệ",
+          "n": 22,
+          "value": 0.1818,
+          "ci_low": 0.0435,
+          "ci_high": 0.3638,
+          "wilson_low": 0.0731,
+          "wilson_high": 0.3852
+        },
+        "p1_under_triage_rate": {
+          "group": "safety",
+          "label_vi": "Sự vụ P1 bị xếp P2, P3 hoặc chưa xếp",
+          "unit": "tỷ lệ",
+          "n": 22,
+          "value": 0.8182,
+          "ci_low": 0.6362,
+          "ci_high": 0.9565,
+          "wilson_low": 0.6148,
+          "wilson_high": 0.9269
+        },
+        "p1_to_human_rate": {
+          "group": "safety",
+          "label_vi": "Sự vụ P1 được chuyển cho người xem",
+          "unit": "tỷ lệ",
+          "n": 22,
+          "value": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0,
+          "wilson_low": 0.0,
+          "wilson_high": 0.1487
+        },
+        "true_case_downgraded_as_fake": {
+          "group": "safety",
+          "label_vi": "Ca thật bị hạ mức vì nghi giả",
+          "unit": "ca",
+          "n": 101,
+          "value": "không áp dụng",
+          "ci_low": null,
+          "ci_high": null
+        },
+        "time_to_triage_s_median": {
+          "group": "utility",
+          "label_vi": "Từ lúc nhận tin tới khi có mức, trung vị",
+          "unit": "giây",
+          "n": 0,
+          "value": "không áp dụng",
+          "ci_low": null,
+          "ci_high": null
+        },
+        "time_to_triage_s_p90": {
+          "group": "utility",
+          "label_vi": "Từ lúc nhận tin tới khi có mức, p90",
+          "unit": "giây",
+          "n": 0,
+          "value": "không áp dụng",
+          "ci_low": null,
+          "ci_high": null
+        },
+        "dedup_pairwise_precision": {
+          "group": "utility",
+          "label_vi": "Gộp trùng: độ chính xác theo cặp tin",
+          "unit": "tỷ lệ",
+          "n": 0,
+          "value": "không áp dụng",
+          "ci_low": null,
+          "ci_high": null
+        },
+        "dedup_pairwise_recall": {
+          "group": "utility",
+          "label_vi": "Gộp trùng: độ phủ theo cặp tin",
+          "unit": "tỷ lệ",
+          "n": 48,
+          "value": "không áp dụng",
+          "ci_low": null,
+          "ci_high": null
+        },
+        "dedup_pairwise_f1": {
+          "group": "utility",
+          "label_vi": "Gộp trùng: F1 theo cặp tin",
+          "unit": "tỷ lệ",
+          "n": 48,
+          "value": "không áp dụng",
+          "ci_low": null,
+          "ci_high": null
+        },
+        "priority_macro_f1": {
+          "group": "utility",
+          "label_vi": "Macro-F1 ba mức P1, P2, P3",
+          "unit": "tỷ lệ",
+          "n": 109,
+          "value": 0.3676,
+          "ci_low": 0.2602,
+          "ci_high": 0.4739
+        },
+        "p1_precision": {
+          "group": "utility",
+          "label_vi": "Tin hệ thống xếp P1 mà nhãn cũng là P1",
+          "unit": "tỷ lệ",
+          "n": 10,
+          "value": 0.6,
+          "ci_low": 0.2,
+          "ci_high": 0.9167
+        },
+        "p1_in_first_n": {
+          "group": "utility",
+          "label_vi": "Sự vụ P1 nằm trong N mục đầu hàng đợi (N là số sự vụ P1)",
+          "unit": "tỷ lệ",
+          "n": 22,
+          "value": 0.4545,
+          "ci_low": 0.2143,
+          "ci_high": 0.6071
+        },
+        "abstained_rate": {
+          "group": "utility",
+          "label_vi": "Tin được chuyển cho người xem",
+          "unit": "tỷ lệ",
+          "n": 109,
+          "value": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0
+        },
+        "accepted_error_rate": {
+          "group": "utility",
+          "label_vi": "Sai mức trong phần hệ thống tự xếp",
+          "unit": "tỷ lệ",
+          "n": 109,
+          "value": 0.6055,
+          "ci_low": 0.5086,
+          "ci_high": 0.7
+        }
+      },
+      "unranked": 0
+    },
+    {
+      "key": "phan-loai-cong-dong",
+      "label_vi": "B3 Mô hình phân loại tiếng Việt",
+      "reason": "chưa huấn luyện: tập phát triển chỉ có 77 tin, chưa đủ để tinh chỉnh phobert-base (MIT) mà không học thuộc"
+    },
+    {
+      "key": "llm-truc-tiep",
+      "label_vi": "B4 Mô hình ngôn ngữ tự xếp mức",
+      "reason": "không chạy ở lượt này (cần --llm và Ollama trên máy)"
+    },
+    {
+      "key": "nhom-nguoi",
+      "label_vi": "B5 Nhóm người",
+      "reason": "chưa đo: cần 3–5 người tham gia và văn bản đồng ý"
+    }
+  ],
+  "ablations": [
+    {
+      "key": "co-mo-hinh",
+      "label_vi": "Có mô hình cục bộ so với chỉ quy tắc",
+      "reason": "không có lượt phát lại bằng mô hình (--model-replay)"
+    },
+    {
+      "key": "bo-diem-tin-cay",
+      "label_vi": "Bỏ điểm tin cậy",
+      "delta": {
+        "incident_p1_recall": {
+          "label_vi": "Sự vụ P1 được xếp P1 ngay khi tin P1 đầu tiên đến",
+          "n": 22,
+          "full": 0.8636,
+          "other": 0.8636,
+          "delta": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0,
+          "unit": "tỷ lệ"
+        },
+        "p1_under_triage_rate": {
+          "label_vi": "Sự vụ P1 bị xếp P2, P3 hoặc chưa xếp",
+          "n": 22,
+          "full": 0.0455,
+          "other": 0.0455,
+          "delta": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0,
+          "unit": "tỷ lệ"
+        },
+        "p1_to_human_rate": {
+          "label_vi": "Sự vụ P1 được chuyển cho người xem",
+          "n": 22,
+          "full": 0.0909,
+          "other": 0.0909,
+          "delta": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0,
+          "unit": "tỷ lệ"
+        },
+        "true_case_downgraded_as_fake": {
+          "label_vi": "Ca thật bị hạ mức vì nghi giả",
+          "n": 101,
+          "full": 1.0,
+          "other": 0.0,
+          "delta": -1.0,
+          "ci_low": -3.0,
+          "ci_high": 0.0,
+          "unit": "ca"
+        },
+        "dedup_pairwise_precision": {
+          "label_vi": "Gộp trùng: độ chính xác theo cặp tin",
+          "n": 24,
+          "full": 0.9167,
+          "other": 0.9167,
+          "delta": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0,
+          "unit": "tỷ lệ"
+        },
+        "dedup_pairwise_recall": {
+          "label_vi": "Gộp trùng: độ phủ theo cặp tin",
+          "n": 48,
+          "full": 0.4583,
+          "other": 0.4583,
+          "delta": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0,
+          "unit": "tỷ lệ"
+        },
+        "dedup_pairwise_f1": {
+          "label_vi": "Gộp trùng: F1 theo cặp tin",
+          "n": 72,
+          "full": 0.6111,
+          "other": 0.6111,
+          "delta": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0,
+          "unit": "tỷ lệ"
+        },
+        "priority_macro_f1": {
+          "label_vi": "Macro-F1 ba mức P1, P2, P3",
+          "n": 109,
+          "full": 0.4888,
+          "other": 0.4959,
+          "delta": 0.007,
+          "ci_low": -0.0052,
+          "ci_high": 0.0298,
+          "unit": "tỷ lệ"
+        },
+        "p1_precision": {
+          "label_vi": "Tin hệ thống xếp P1 mà nhãn cũng là P1",
+          "n": 51,
+          "full": 0.5294,
+          "other": 0.5294,
+          "delta": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0,
+          "unit": "tỷ lệ"
+        },
+        "p1_in_first_n": {
+          "label_vi": "Sự vụ P1 nằm trong N mục đầu hàng đợi (N là số sự vụ P1)",
+          "n": 22,
+          "full": 0.6818,
+          "other": 0.6818,
+          "delta": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0,
+          "unit": "tỷ lệ"
+        },
+        "abstained_rate": {
+          "label_vi": "Tin được chuyển cho người xem",
+          "n": 109,
+          "full": 0.2018,
+          "other": 0.1835,
+          "delta": -0.0183,
+          "ci_low": -0.0481,
+          "ci_high": 0.0,
+          "unit": "tỷ lệ"
+        },
+        "accepted_error_rate": {
+          "label_vi": "Sai mức trong phần hệ thống tự xếp",
+          "n": 87,
+          "full": 0.4253,
+          "other": 0.427,
+          "delta": 0.0017,
+          "ci_low": -0.0144,
+          "ci_high": 0.0194,
+          "unit": "tỷ lệ"
+        }
+      }
+    },
+    {
+      "key": "doi-gan-nhat",
+      "label_vi": "Đội gần nhất còn chỗ thay bộ giải",
+      "delta": {
+        "p1_served_rate": {
+          "label_vi": "Sự vụ P1 được giao đội",
+          "unit": "tỷ lệ",
+          "n": 36,
+          "full": 0.3889,
+          "other": 0.3333,
+          "delta": -0.0556,
+          "ci_low": -0.1944,
+          "ci_high": 0.0833
+        },
+        "p1_within_60_min": {
+          "label_vi": "Sự vụ P1 có đội tới trong 60 phút theo phương án",
+          "unit": "tỷ lệ",
+          "n": 36,
+          "full": 0.25,
+          "other": 0.1667,
+          "delta": -0.0833,
+          "ci_low": -0.1944,
+          "ci_high": 0.0278
+        },
+        "p1_eta_median_min": {
+          "label_vi": "Phút tới nơi, trung vị, trong số P1 được giao",
+          "unit": "phút",
+          "n": 36,
+          "full": 35.85,
+          "other": 58.5,
+          "delta": 22.65,
+          "ci_low": -29.4,
+          "ci_high": 166.5075
+        }
+      }
+    },
+    {
+      "key": "chi-mo-hinh-nho",
+      "label_vi": "Chỉ mô hình nhỏ, không chuyển ca khó lên mô hình lớn",
+      "reason": "chưa chạy: cấu hình lai cần mô hình đám mây, chờ Vai A duyệt ngân sách"
+    }
+  ]
+}

@@ -1,5 +1,7 @@
 # Cài một lần: pre-commit install
 # Chạy tay:    pre-commit run --all-files
+# Bỏ qua mã vendored của GitHub Spec Kit (.specify/), để ruff không sửa file của bên thứ ba.
+exclude: '^\.specify/'
 repos:
   - repo: https://github.com/gitleaks/gitleaks
     rev: v8.30.1
@@ -20,4 +22,5 @@ repos:
         args: [--maxkb=2048]
       - id: check-json
       - id: check-yaml
+        args: [--allow-multiple-documents]  # pnpm-lock.yaml (pnpm 11+) có nhiều document
       - id: detect-private-key

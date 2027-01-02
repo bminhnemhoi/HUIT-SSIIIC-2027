@@ -1,0 +1,13 @@
+# Tin không dấu, tên huyện và tỉnh trước sáp nhập. Phải ra đúng xã mới và đúng mức.
+id: khong-dau-ten-cu
+title: Tin không dấu với tên đơn vị cũ
+steps:
+  - ingest:
+      as: A
+      text: "cuu voi, 4 nguoi dang ket tren mai nha, nuoc van dang len, thon My Xuan 1, xa Hoa Thinh, huyen Tay Hoa, Phu Yen, dt 0900000311"
+      phone: "0900000311"
+      expect: {hazards: [mac_ket], commune_code: "22276", priority: P1}
+  - propose_dispatch: {}
+  - decide_plan: {approve: all}
+expect_final:
+  - {incident: A, priority: P1, state: ASSIGNED, assigned: true, commune_code: "22276"}

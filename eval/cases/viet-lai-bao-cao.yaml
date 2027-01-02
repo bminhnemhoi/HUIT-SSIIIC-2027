@@ -1,0 +1,75 @@
+# Bảng số TỔNG HỢP cho việc viết lại văn báo cáo nhanh (F17 T026, R7). Không có tin, mã phiếu, tọa độ hay tên người.
+# must_mention: các số văn do mô hình viết không được bỏ (P1 chưa có đội, người chờ cứu, lực lượng…).
+- description: "01 đầu đợt mưa lũ, nhiều P1 chưa có đội"
+  vars:
+    numbers:
+      reports_total: 37
+      incidents_total: 24
+      incidents_open: 21
+      resolved: 3
+      by_priority: {P1: 9, P2: 8, P3: 3, CHO_NGUOI_DUYET: 1}
+      p1_unassigned: 5
+      p1_escalated: 2
+      escalated: 2
+      oldest_p1_wait_min: 47
+      people_waiting_known: 63
+      vulnerable: {tre_so_sinh: 2, nguoi_gia: 6, nam_liet: 1}
+      need_location: 4
+      teams_total: 6
+      teams_busy: 6
+      by_commune: {Xã Hòa Thịnh: 11, Xã Hòa Đồng: 8, Xã Sơn Thành: 2}
+    must_mention: [5, 47, 63, 6]
+- description: "02 chưa có tin nào"
+  vars:
+    numbers:
+      teams_total: 4
+    must_mention: [4]
+- description: "03 số lớn có dấu chấm ngăn nghìn"
+  vars:
+    numbers:
+      reports_total: 1250
+      incidents_total: 830
+      incidents_open: 612
+      resolved: 201
+      rejected: 17
+      by_priority: {P1: 145, P2: 302, P3: 160, CHO_NGUOI_DUYET: 5}
+      p1_unassigned: 38
+      escalated: 12
+      p1_escalated: 9
+      oldest_p1_wait_min: 125
+      people_waiting_known: 2140
+      vulnerable: {nguoi_gia: 88, tre_em: 54, thai_phu: 7}
+      need_location: 41
+      teams_total: 40
+      teams_busy: 36
+      by_commune: {Xã Hòa Thịnh: 210, Xã Hòa Đồng: 190, Xã Tây Hòa: 120}
+    must_mention: [38, 2140, 36, 40]
+- description: "04 đã hết P1, chỉ còn P3"
+  vars:
+    numbers:
+      reports_total: 12
+      incidents_total: 9
+      incidents_open: 2
+      resolved: 7
+      by_priority: {P3: 2}
+      teams_total: 5
+      teams_busy: 1
+      by_commune: {Xã Sơn Thành: 2}
+    must_mention: [2, 7]
+- description: "05 đề nghị cấp trên hỗ trợ ở mọi mức"
+  vars:
+    numbers:
+      reports_total: 20
+      incidents_total: 15
+      incidents_open: 13
+      resolved: 2
+      by_priority: {P1: 4, P2: 7, P3: 2}
+      p1_unassigned: 3
+      p1_escalated: 3
+      escalated: 5
+      oldest_p1_wait_min: 92
+      people_waiting_known: 18
+      teams_total: 3
+      teams_busy: 3
+      by_commune: {Xã Hòa Đồng: 13}
+    must_mention: [3, 5, 92]

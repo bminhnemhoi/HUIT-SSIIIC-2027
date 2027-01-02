@@ -1,0 +1,530 @@
+# Tập phát triển (không phải số giữ riêng): 103 cặp tin TỔNG HỢP từ hai số khác nhau, để đo gộp nhầm hai hộ (F09, AC-F09-02).
+# Nhãn đề xuất do AI, chưa rà. Viết ngày 24/12/2026, TRƯỚC khi sửa luật khóa hộ; người viết cặp cũng là người sửa luật.
+# same_household: KHONG = hai hộ khác nhau, CO = một hộ được báo hai lần. Tên người, số nhà là đặt ra; không có số điện thoại.
+# Chữ sau mã cặp: nhãn, kiểu cặp, cách gõ. Chạy bằng eval/household_pairs.py; không cặp nào chép từ kịch bản.
+- description: "CH-001 KHONG so_nha co_dau"
+  vars:
+    text_a: "Nhà số 8 thôn Phú Hữu xã Hòa Thịnh nước ngập quá bụng, hai ông bà già ngồi trên bàn thờ, ai có ghe vô giúp"
+    text_b: "Nhà số 21 thôn Phú Hữu xã Hòa Thịnh, nước ngập quá bụng rồi, hai ông bà già đang ngồi trên bàn, cần ghe vô giúp"
+    same_household: KHONG
+- description: "CH-002 KHONG so_nha co_dau"
+  vars:
+    text_a: "Số nhà 33 đường Nguyễn Huệ phường Tuy Hòa nước tràn vô nhà, 4 người leo lên gác, xin cứu hộ"
+    text_b: "52 đường Nguyễn Huệ, phường Tuy Hòa, nước tràn vô nhà, 4 người đang trên gác, xin cứu hộ giúp"
+    same_household: KHONG
+- description: "CH-003 KHONG so_nha khong_dau"
+  vars:
+    text_a: "so nha 118 duong Tran Hung Dao phuong Tuy Hoa, nuoc vo toi ban tho, nha 3 nguoi ket tren lau"
+    text_b: "so nha 181 duong Tran Hung Dao phuong Tuy Hoa, nuoc vo toi ban tho roi, 3 nguoi ket tren lau"
+    same_household: KHONG
+- description: "CH-004 KHONG hem co_dau"
+  vars:
+    text_a: "Hẻm 12/3 Lê Lợi, phường Tuy Hòa, nước sâu hơn 1 mét, nhà có bé nhỏ, cho xin cái xuồng"
+    text_b: "hẻm 12/7 Lê Lợi phường Tuy Hòa nước sâu hơn 1 mét, nhà có bé nhỏ cần xuồng gấp"
+    same_household: KHONG
+- description: "CH-005 KHONG hem chu_thuong"
+  vars:
+    text_a: "nhà trong ngõ 5 thôn mỹ lâm xã hòa thịnh, nước lên cửa sổ, mẹ con em chưa ra được"
+    text_b: "nhà trong ngõ 9 thôn mỹ lâm xã hòa thịnh, nước lên cửa sổ rồi, mẹ con em chưa ra được"
+    same_household: KHONG
+- description: "CH-006 KHONG hem khong_dau"
+  vars:
+    text_a: "kiet 41 duong Hung Vuong, phuong Tuy Hoa, nuoc len nhanh, trong nha co nguoi gia yeu"
+    text_b: "kiet 14 duong Hung Vuong phuong Tuy Hoa nuoc len nhanh lam, trong nha co nguoi gia yeu"
+    same_household: KHONG
+- description: "CH-007 KHONG so_nha co_dau"
+  vars:
+    text_a: "Nhà 14/2 đường Duy Tân, phường Tuy Hòa ngập gần hết tầng trệt, cả nhà dồn lên lầu, cúp điện"
+    text_b: "Nhà 14/9 đường Duy Tân phường Tuy Hòa ngập gần hết tầng trệt, cả nhà dồn lên lầu, cúp điện rồi"
+    same_household: KHONG
+- description: "CH-008 KHONG lo co_dau"
+  vars:
+    text_a: "Nhà em lô B3 khu tái định cư Phú Lạc, phường Hòa Hiệp, nước ngập nửa nhà, 5 người chưa đi được"
+    text_b: "Lô B11 khu tái định cư Phú Lạc phường Hòa Hiệp, nước ngập nửa nhà rồi, 5 người chưa đi được"
+    same_household: KHONG
+- description: "CH-009 KHONG o_dia_chi co_dau"
+  vars:
+    text_a: "Nước ngập lên tới cửa sổ rồi, cả nhà đang đứng trên bàn, cần xuồng vô đón"
+    text_b: "Nước lên tới cửa sổ, cả nhà đứng trên bàn, xin xuồng vô đón"
+    address_a: "Số 9, thôn Mỹ Xuân, xã Hòa Thịnh"
+    address_b: "Số 31, thôn Mỹ Xuân, xã Hòa Thịnh"
+    same_household: KHONG
+- description: "CH-010 KHONG so_nha teencode"
+  vars:
+    text_a: "nha e sn 8 thon Phuoc My xa Hoa Thinh, nc len toi co r, 5ng tren gac, cuu e vs"
+    text_b: "nha e sn 36 thon Phuoc My xa Hoa Thinh nc len toi co r, 5 ng dang tren gac, cuu vs"
+    same_household: KHONG
+- description: "CH-011 KHONG so_nha co_dau"
+  vars:
+    text_a: "Nhà 45A đường Lý Thường Kiệt, phường Tuy Hòa, nước ngập tới ổ điện, ba mẹ già không leo lầu được"
+    text_b: "Nhà 45C đường Lý Thường Kiệt phường Tuy Hòa, nước ngập tới ổ điện, ba mẹ già không leo lầu nổi"
+    same_household: KHONG
+- description: "CH-012 KHONG cung_so_khac_duong co_dau"
+  vars:
+    text_a: "14 đường Bà Triệu, phường Tuy Hòa, ngập hơn mét, 2 vợ chồng già trên lầu hết nước uống"
+    text_b: "14 đường Trần Phú, phường Tuy Hòa, ngập hơn mét, 2 vợ chồng già trên lầu hết nước uống"
+    same_household: KHONG
+- description: "CH-013 KHONG so_nha chu_thuong"
+  vars:
+    text_a: "nhà số 3 thôn 2 xã sơn thành, nước vô ngang giường, bà nằm một chỗ không đi được"
+    text_b: "nhà số 7 thôn 2 xã sơn thành, nước vô ngang giường rồi, bà nằm một chỗ không đi được"
+    same_household: KHONG
+- description: "CH-014 KHONG phong_tro co_dau"
+  vars:
+    text_a: "Phòng 5 dãy trọ sau chợ, khu phố 3 phường Hòa Hiệp, nước ngập giường, hai vợ chồng với đứa nhỏ"
+    text_b: "Phòng 8 dãy trọ sau chợ, khu phố 3 phường Hòa Hiệp, nước ngập giường rồi, hai vợ chồng với đứa nhỏ"
+    same_household: KHONG
+- description: "CH-015 KHONG thu_bac co_dau"
+  vars:
+    text_a: "Nhà ông Tư ở thôn Phú Hữu xã Hòa Thịnh nước tới mái, hai vợ chồng già chưa ra được"
+    text_b: "Nhà ông Ba ở thôn Phú Hữu xã Hòa Thịnh nước tới mái rồi, hai vợ chồng già chưa ra được"
+    same_household: KHONG
+- description: "CH-016 KHONG thu_bac co_dau"
+  vars:
+    text_a: "Bà Sáu thôn Mỹ Lâm, Hòa Thịnh, ở một mình, nước ngập giường, không ai vô được"
+    text_b: "Bà Bảy thôn Mỹ Lâm, Hòa Thịnh ở một mình, nước ngập giường rồi, không ai vô được"
+    same_household: KHONG
+- description: "CH-017 KHONG thu_bac chu_thuong"
+  vars:
+    text_a: "nhà ông tư thôn cảnh tịnh xã hòa thịnh nước ngập lút cửa, có 3 người trong nhà"
+    text_b: "nhà ông hai thôn cảnh tịnh xã hòa thịnh nước ngập lút cửa rồi, có 3 người trong nhà"
+    same_household: KHONG
+- description: "CH-018 KHONG thu_bac khong_dau"
+  vars:
+    text_a: "nha ong tu thon phu nhieu xa hoa my nuoc ngap toi noc, cuu gap"
+    text_b: "nha ong sau thon phu nhieu xa hoa my nuoc ngap toi noc roi, cuu gap"
+    same_household: KHONG
+- description: "CH-019 KHONG thu_bac khong_dau"
+  vars:
+    text_a: "nha chu sau thon phuoc thanh xa hoa thinh, nuoc chay xiet, ca nha tren gac lung"
+    text_b: "nha chu bay thon phuoc thanh xa hoa thinh, nuoc chay xiet lam, ca nha tren gac lung"
+    same_household: KHONG
+- description: "CH-020 KHONG thu_bac co_dau"
+  vars:
+    text_a: "Nhà cô Út thôn Phú Thứ, xã Hòa Thịnh, sập một bên vách, có 2 đứa nhỏ"
+    text_b: "Nhà cô Chín thôn Phú Thứ xã Hòa Thịnh sập một bên vách rồi, có 2 đứa nhỏ"
+    same_household: KHONG
+- description: "CH-021 KHONG thu_bac chu_hoa"
+  vars:
+    text_a: "NHA BA TAM THON MY LAM XA HOA THINH NUOC NGAP TOI MAI, CUU GAP"
+    text_b: "NHA BA MUOI THON MY LAM XA HOA THINH NUOC NGAP TOI MAI, CUU GAP"
+    same_household: KHONG
+- description: "CH-022 KHONG thu_bac co_dau"
+  vars:
+    text_a: "Bác Hai ở KP1 phường Phú Lâm bị nước vây, chân yếu không lội được, ai giúp với"
+    text_b: "Bác Năm ở KP1 phường Phú Lâm bị nước vây, chân đau không lội được, ai giúp với"
+    same_household: KHONG
+- description: "CH-023 KHONG thu_bac khong_dau"
+  vars:
+    text_a: "Nha ong Nam thon Phu Huu, Hoa Thinh, nuoc len toi nguc, ong bi tai bien nam giuong"
+    text_b: "Nha ong Chin thon Phu Huu, Hoa Thinh, nuoc len toi nguc roi, ong bi tai bien nam giuong"
+    same_household: KHONG
+- description: "CH-024 KHONG thu_bac co_dau"
+  vars:
+    text_a: "Nhà ông Ba Lành thôn Mỹ Xuân, Hòa Thịnh kẹt trên nóc chuồng bò, 2 người"
+    text_b: "Nhà ông Ba Đực thôn Mỹ Xuân, Hòa Thịnh kẹt trên nóc nhà, 2 người"
+    same_household: KHONG
+- description: "CH-025 KHONG thu_bac chu_thuong"
+  vars:
+    text_a: "dì tư ở thôn phước mỹ xã hòa thịnh gọi khóc quá, nước ngập nửa nhà rồi"
+    text_b: "dì bảy ở thôn phước mỹ xã hòa thịnh gọi khóc quá trời, nước ngập nửa nhà rồi"
+    same_household: KHONG
+- description: "CH-026 KHONG thu_bac teencode"
+  vars:
+    text_a: "nha ba 6 o thon My Dien xa Hoa Thinh nc ngap toi co, k ai cuu"
+    text_b: "nha ba 4 o thon My Dien xa Hoa Thinh nc ngap toi co r, k ai cuu"
+    same_household: KHONG
+- description: "CH-027 KHONG ten_tu_dung co_dau"
+  vars:
+    text_a: "Nhà anh Minh thôn Phú Hữu xã Hòa Thịnh nước vô tới bàn, vợ với 2 con nhỏ trên gác"
+    text_b: "Nhà anh Thành thôn Phú Hữu xã Hòa Thịnh nước vô tới bàn, vợ với 2 con nhỏ trên gác"
+    same_household: KHONG
+- description: "CH-028 KHONG ten_tu_dung co_dau"
+  vars:
+    text_a: "Chị Anh ở thôn Cảnh Tịnh, Hòa Thịnh đang ẵm con đứng trên bàn, nước còn lên"
+    text_b: "Chị Chi ở thôn Cảnh Tịnh, Hòa Thịnh đang ẵm con đứng trên bàn, nước còn đang lên"
+    same_household: KHONG
+- description: "CH-029 KHONG ten_tu_dung co_dau"
+  vars:
+    text_a: "Anh Cầu thôn Phú Thứ xã Hòa Thịnh bị gãy chân kẹt trong nhà, nước ngang hông"
+    text_b: "Anh Tính thôn Phú Thứ xã Hòa Thịnh bị đau chân kẹt trong nhà, nước ngang hông"
+    same_household: KHONG
+- description: "CH-030 KHONG ten_thuong co_dau"
+  vars:
+    text_a: "Nhà cô Hương thôn Phước Mỹ, Hòa Thịnh, nước ngập tủ lạnh, mấy bà cháu ngồi trên giường tầng"
+    text_b: "Nhà cô Lan thôn Phước Mỹ, Hòa Thịnh, nước ngập tủ lạnh, mấy bà cháu ngồi trên giường tầng"
+    same_household: KHONG
+- description: "CH-031 KHONG ten_tu_dung khong_dau"
+  vars:
+    text_a: "Nha anh Minh thon My Lam xa Hoa Thinh, nuoc ngap toi vai, 4 nguoi tren mai ton"
+    text_b: "Nha anh Thanh thon My Lam xa Hoa Thinh, nuoc ngap toi vai, 4 nguoi tren mai ton"
+    same_household: KHONG
+- description: "CH-032 KHONG ten_tu_dung co_dau"
+  vars:
+    text_a: "Nhà chị Nhã thôn Mỹ Xuân xã Hòa Thịnh có bé sốt cao, nước vây không ra trạm xá được"
+    text_b: "Nhà chị Vân thôn Mỹ Xuân xã Hòa Thịnh có bé sốt cao, nước vây không ra trạm xá được"
+    same_household: KHONG
+- description: "CH-033 KHONG ten_thuong chu_thuong"
+  vars:
+    text_a: "nhà anh dũng thôn phú nhiêu xã hòa mỹ, nước ngập máy bơm rồi, 6 người trong nhà"
+    text_b: "nhà anh sơn thôn phú nhiêu xã hòa mỹ, nước ngập máy bơm rồi, 6 người trong nhà"
+    same_household: KHONG
+- description: "CH-034 KHONG nguoi_xa co_dau"
+  vars:
+    text_a: "Ông bà ngoại em ở thôn Mỹ Xuân xã Hòa Thịnh kẹt trong nhà, nước lên nhanh lắm, em ở Sài Gòn gọi không được"
+    text_b: "Ông bà ngoại con ở thôn Mỹ Xuân, Hòa Thịnh bị kẹt trong nhà, nước lên nhanh, con ở Bình Dương gọi hoài không ai nghe máy"
+    same_household: KHONG
+- description: "CH-035 KHONG nguoi_xa co_dau"
+  vars:
+    text_a: "Bà nội em 78 tuổi ở thôn Phú Hữu, Hòa Thịnh, nước vô nhà mà bà ở có một mình"
+    text_b: "Bà nội tôi 88 tuổi ở thôn Phú Hữu, Hòa Thịnh, nước vô nhà, bà ở có một mình"
+    same_household: KHONG
+- description: "CH-036 KHONG nguoi_xa co_dau"
+  vars:
+    text_a: "Mẹ em 80 tuổi ở một mình thôn Phú Thứ xã Hòa Thịnh, nước tới giường rồi"
+    text_b: "Mẹ tôi 80 tuổi ở với đứa cháu nhỏ thôn Phú Thứ xã Hòa Thịnh, nước tới giường rồi"
+    same_household: KHONG
+- description: "CH-037 KHONG nguoi_xa khong_dau"
+  vars:
+    text_a: "Ba ma em o thon Phuoc My xa Hoa Thinh, 2 nguoi gia, nuoc ngap het san, em o Dong Nai khong ve duoc"
+    text_b: "Ba ma toi o thon Phuoc My Hoa Thinh, 2 nguoi gia, nuoc ngap het san roi, toi o Da Nang khong ve duoc"
+    same_household: KHONG
+- description: "CH-038 KHONG nguoi_xa teencode"
+  vars:
+    text_a: "vo con toi o thon My Dien xa Hoa Thinh, nc len ko ai giup, toi dang di lam xa"
+    text_b: "vo con e o thon My Dien xa Hoa Thinh nc len ma ko ai giup, e dang chay tau ngoai khoi"
+    same_household: KHONG
+- description: "CH-039 KHONG chi_canh_ngap co_dau"
+  vars:
+    text_a: "Thôn Phú Thứ xã Hòa Thịnh nước ngập tới mái, cả nhà đang ngồi trên nóc, cứu với"
+    text_b: "Cứu với, cả nhà em ngồi trên nóc rồi, thôn Phú Thứ xã Hòa Thịnh nước ngập tới mái"
+    same_household: KHONG
+- description: "CH-040 KHONG chi_canh_ngap khong_dau"
+  vars:
+    text_a: "thon Canh Tinh xa Hoa Thinh nuoc chay manh lam, nha em bi co lap tu trua"
+    text_b: "thon Canh Tinh xa Hoa Thinh nuoc chay manh lam, nha toi bi co lap tu chieu"
+    same_household: KHONG
+- description: "CH-041 KHONG chi_canh_ngap co_dau"
+  vars:
+    text_a: "Xã Hòa Mỹ nước lên nhanh quá, nhà em ngập ngang ngực, cần ghe"
+    text_b: "Xã Hòa Mỹ nước lên nhanh quá, nhà tôi ngập ngang ngực rồi, cần ghe gấp"
+    same_household: KHONG
+- description: "CH-042 KHONG cung_so_nguoi co_dau"
+  vars:
+    text_a: "KP2 phường Phú Lâm nhà em 4 người, nước ngập gần nóc tủ, không có gác"
+    text_b: "Nhà 4 người ở KP2 phường Phú Lâm, nước ngập gần nóc tủ rồi, không có gác leo"
+    same_household: KHONG
+- description: "CH-043 KHONG cung_so_nguoi co_dau"
+  vars:
+    text_a: "Nhà 5 người có 2 cháu nhỏ ở thôn Mỹ Lâm xã Hòa Thịnh, nước ngập bếp, đang ngồi trên giường"
+    text_b: "Thôn Mỹ Lâm xã Hòa Thịnh, nhà tôi 5 người trong đó 2 cháu nhỏ, nước ngập bếp, kê giường ngồi"
+    same_household: KHONG
+- description: "CH-044 KHONG khac_so_nguoi co_dau"
+  vars:
+    text_a: "Thôn Phước Thành xã Hòa Thịnh nước ngập tới cổ, nhà có 2 người kẹt trên gác"
+    text_b: "Thôn Phước Thành xã Hòa Thịnh nước ngập tới cổ, nhà có 7 người kẹt trên gác"
+    same_household: KHONG
+- description: "CH-045 KHONG cung_moc co_dau"
+  vars:
+    text_a: "Nhà gần chợ thôn Phú Hữu, xã Hòa Thịnh, nước tràn vô nhanh quá chạy không kịp"
+    text_b: "Nhà em gần chợ, thôn Phú Hữu xã Hòa Thịnh, nước tràn vô nhanh, đồ đạc chạy không kịp"
+    same_household: KHONG
+- description: "CH-046 KHONG cung_moc khong_dau"
+  vars:
+    text_a: "nha sat cau thon My Xuan xa Hoa Thinh, nuoc xoi lo het mong nha roi"
+    text_b: "nha sat cau thon My Xuan xa Hoa Thinh, nuoc xoi sap mat cai bep roi"
+    same_household: KHONG
+- description: "CH-047 KHONG chi_canh_ngap co_dau"
+  vars:
+    text_a: "Kẹt trên gác, thôn Phước Thành, Hòa Thịnh, hết đồ ăn từ sáng"
+    text_b: "Thôn Phước Thành, Hòa Thịnh, kẹt trên gác từ sáng, hết đồ ăn"
+    same_household: KHONG
+- description: "CH-048 KHONG hang_xom_bao co_dau"
+  vars:
+    text_a: "Em báo giùm nhà hàng xóm là nhà chị Hoa thôn Mỹ Điền, Hòa Thịnh, chị có 2 con nhỏ, nước ngập ngang ngực"
+    text_b: "Nhà em ở thôn Mỹ Điền Hòa Thịnh, nước ngập ngang ngực, em có 2 con nhỏ, nhà sát vách nhà chị Hoa"
+    same_household: KHONG
+- description: "CH-049 KHONG chi_canh_ngap chu_thuong"
+  vars:
+    text_a: "buôn ma vuông xã sơn thành nước dưới suối lên ngập nhà sàn rồi, mọi người giúp với"
+    text_b: "buôn ma vuông xã sơn thành, nước suối lên ngập nhà sàn, giúp với mọi người ơi"
+    same_household: KHONG
+- description: "CH-050 KHONG khong_ro_xa co_dau"
+  vars:
+    text_a: "Nước ngập tới mái rồi, cả nhà em đang ngồi trên nóc, cứu với"
+    text_b: "Cả nhà tôi đang ngồi trên nóc, nước ngập tới mái rồi, ai cứu với"
+    same_household: KHONG
+- description: "CH-051 KHONG ghim co_dau"
+  vars:
+    text_a: "Nước ngập nửa nhà rồi, cả nhà đang trên gác, cần xuồng"
+    text_b: "Nước ngập nửa nhà, cả nhà em đang trên gác, cần xuồng tới đón"
+    pin_a: [12.8912, 109.2551]
+    pin_b: [12.8939, 109.2551]
+    same_household: KHONG
+- description: "CH-052 KHONG ghim co_dau"
+  vars:
+    text_a: "Nhà em 3 người, nước ngập hết bếp, chưa có ai tới"
+    text_b: "Nhà tôi 6 người, nước ngập hết bếp rồi, chưa thấy ai tới"
+    pin_a: [12.8912, 109.2551]
+    pin_b: [12.89175, 109.2551]
+    same_household: KHONG
+- description: "CH-053 CO so_nha co_dau"
+  vars:
+    text_a: "Số nhà 14 đường Nguyễn Trãi, phường Tuy Hòa, nước ngập tới cổ, trong nhà 4 người"
+    text_b: "Nhà 14 Nguyễn Trãi, phường Tuy Hòa ngập sâu lắm, 4 người còn kẹt, em ở xa gọi không được"
+    same_household: CO
+- description: "CH-054 CO so_nha khong_dau"
+  vars:
+    text_a: "Nhà số 6 thôn Phú Hữu xã Hòa Thịnh có người đau tim, nước lên gần giường"
+    text_b: "nha so 6 thon Phu Huu Hoa Thinh co ong bi benh tim, nuoc vo nha roi, xin cho di gap"
+    same_household: CO
+- description: "CH-055 CO hem khong_dau"
+  vars:
+    text_a: "Hẻm 27/4 Lê Lợi, phường Tuy Hòa, bà cụ với cháu gái kẹt dưới trệt"
+    text_b: "27/4 Le Loi phuong Tuy Hoa co ba cu va chau gai bi ket, cua cuon khong mo duoc"
+    same_household: CO
+- description: "CH-056 CO hem chu_thuong"
+  vars:
+    text_a: "nhà trong kiệt 8 đường hùng vương phường tuy hòa, nước tràn, ông bị cao huyết áp"
+    text_b: "kiệt 8 hùng vương, phường tuy hòa, có ông cụ cao huyết áp cần đưa ra ngoài"
+    same_household: CO
+- description: "CH-057 CO lo khong_dau"
+  vars:
+    text_a: "Lô C5 khu tái định cư Phú Lạc, phường Hòa Hiệp, 3 mẹ con trên mái tôn"
+    text_b: "lo C5 khu tai dinh cu Phu Lac phuong Hoa Hiep, 3 me con dang ngoi tren mai ton"
+    same_household: CO
+- description: "CH-058 CO so_nha teencode"
+  vars:
+    text_a: "102 đường Trần Phú phường Tuy Hòa, nhà có người chạy thận, mất điện, nước vô hơn nửa mét"
+    text_b: "sn 102 Tran Phu p Tuy Hoa co ng chay than, mat dien tu chieu, can dua di bv"
+    same_household: CO
+- description: "CH-059 CO so_nha_mot_ben co_dau"
+  vars:
+    text_a: "Nhà số 19 thôn Mỹ Lâm xã Hòa Thịnh, mẹ tôi 76 tuổi bị liệt, nước vô tới giường"
+    text_b: "Mẹ em 76 tuổi liệt hai chân ở thôn Mỹ Lâm, Hòa Thịnh, không ai khiêng lên gác được"
+    same_household: CO
+- description: "CH-060 CO o_dia_chi chu_thuong"
+  vars:
+    text_a: "Nhà có 2 người già, nước ngập ngang bụng, cần người dìu ra"
+    text_b: "nhà số 12 thôn phước mỹ hòa thịnh có 2 ông bà già, nước ngang bụng rồi"
+    address_a: "Số 12, thôn Phước Mỹ, xã Hòa Thịnh"
+    same_household: CO
+- description: "CH-061 CO so_nha khong_dau"
+  vars:
+    text_a: "Nhà 45A Lý Thường Kiệt, phường Tuy Hòa, bé 2 tuổi sốt co giật, nước ngập đường"
+    text_b: "45a ly thuong kiet phuong tuy hoa co be 2 tuoi sot co giat can xuong cho di vien"
+    same_household: CO
+- description: "CH-062 CO so_nha co_dau"
+  vars:
+    text_a: "Nhà ông Tư số 11 thôn Cảnh Tịnh xã Hòa Thịnh ngập lút cửa sổ"
+    text_b: "Số 11 thôn Cảnh Tịnh, Hòa Thịnh, nhà ông Tư, nước lút cửa sổ mà không thấy ai lên tiếng"
+    same_household: CO
+- description: "CH-063 CO hem co_dau"
+  vars:
+    text_a: "Nhà số 5 hẻm 20 đường Trần Phú, phường Tuy Hòa, 2 cụ già kẹt trên giường"
+    text_b: "Hẻm 20 Trần Phú, nhà số 5, phường Tuy Hòa, hai cụ già không xuống giường được"
+    same_household: CO
+- description: "CH-064 CO so_nha chu_thuong"
+  vars:
+    text_a: "nhà số 40 đường nguyễn huệ phường tuy hòa, sập tường, có người bị thương ở tay"
+    text_b: "số 40 nguyễn huệ, phường tuy hòa bị sập tường, một người gãy tay"
+    same_household: CO
+- description: "CH-065 CO thu_bac khong_dau"
+  vars:
+    text_a: "Nhà ông Tư thôn Phú Hữu xã Hòa Thịnh nước tới mái, hai vợ chồng già chưa ra được"
+    text_b: "nha ong tu thon phu huu hoa thinh, hai ong ba gia con ket trong nha, nuoc toi mai"
+    same_household: CO
+- description: "CH-066 CO thu_bac co_dau"
+  vars:
+    text_a: "Bà Sáu ở thôn Mỹ Lâm xã Hòa Thịnh sống một mình, nước ngập giường"
+    text_b: "Có ai gần nhà bà Sáu thôn Mỹ Lâm, Hòa Thịnh không, bà ở một mình mà điện thoại tắt rồi"
+    same_household: CO
+- description: "CH-067 CO vo_chong co_dau"
+  vars:
+    text_a: "Nhà ông Tư thôn Mỹ Xuân, Hòa Thịnh, nước lên tới bàn thờ, hai ông bà đang trên gác"
+    text_b: "Bà Tư thôn Mỹ Xuân, Hòa Thịnh gọi nói hai ông bà đang trên gác, nước tới bàn thờ rồi"
+    same_household: CO
+- description: "CH-068 CO vo_chong co_dau"
+  vars:
+    text_a: "Nhà chị Lan thôn Phước Mỹ xã Hòa Thịnh, chị mới sanh được 5 ngày, nước vô nhà"
+    text_b: "Tôi báo cho nhà anh Hùng, chồng chị Lan, thôn Phước Mỹ, Hòa Thịnh, vợ mới sanh 5 ngày chưa đi được"
+    same_household: CO
+- description: "CH-069 CO thu_bac co_dau"
+  vars:
+    text_a: "Chú Bảy ở thôn Phú Thứ xã Hòa Thịnh bị nước vây ngoài chòi vịt"
+    text_b: "Ông Bảy giữ vịt ở thôn Phú Thứ, Hòa Thịnh còn kẹt ngoài chòi, nước tứ bề"
+    same_household: CO
+- description: "CH-070 CO ten_tu_dung chu_thuong"
+  vars:
+    text_a: "Nhà anh Minh thôn Cảnh Tịnh xã Hòa Thịnh, ghe lật, anh bị thương ở đầu"
+    text_b: "nhà anh minh thôn cảnh tịnh hòa thịnh, ảnh bị ghe lật đập đầu chảy máu"
+    same_household: CO
+- description: "CH-071 CO thu_bac co_dau"
+  vars:
+    text_a: "Nhà ông Ba Lành thôn Mỹ Xuân xã Hòa Thịnh kẹt trên nóc chuồng bò, 2 người"
+    text_b: "Ông Ba thôn Mỹ Xuân, Hòa Thịnh với thằng cháu kẹt trên nóc chuồng bò, 2 người"
+    same_household: CO
+- description: "CH-072 CO thu_bac co_dau"
+  vars:
+    text_a: "Nhà ông Ba Lành thôn Phú Hữu xã Hòa Thịnh nước ngập hết lúa, ông té trặc lưng"
+    text_b: "Ông Lành thôn Phú Hữu Hòa Thịnh té trặc lưng nằm một chỗ, nước ngập quanh nhà"
+    same_household: CO
+- description: "CH-073 CO viet_tat co_dau"
+  vars:
+    text_a: "Nhà bà T. thôn Phước Mỹ xã Hòa Thịnh, bà mù hai mắt, nước vô tới ngạch cửa"
+    text_b: "Bà Tám mù ở thôn Phước Mỹ, Hòa Thịnh chưa ai dắt đi, nước vô nhà rồi"
+    same_household: CO
+- description: "CH-074 CO thu_bac chu_thuong"
+  vars:
+    text_a: "Nhà cô Út thôn Mỹ Điền, Hòa Thịnh sập vách, có 2 đứa nhỏ"
+    text_b: "nha co ut thon my dien hoa thinh, sap vach roi, 2 dua nho dang khoc"
+    same_household: CO
+- description: "CH-075 CO vo_chong co_dau"
+  vars:
+    text_a: "Ông bà Hai ở thôn Phước Thành, Hòa Thịnh hết gạo, nước cô lập hai ngày rồi"
+    text_b: "Nhà ông Hai thôn Phước Thành xã Hòa Thịnh bị cô lập hai ngày, hết gạo, có hai ông bà"
+    same_household: CO
+- description: "CH-076 CO vo_chong co_dau"
+  vars:
+    text_a: "Vợ chồng anh Dũng chị Thu ở KP1 phường Phú Lâm đang ôm con trên nóc xe tải"
+    text_b: "Chị Thu KP1 phường Phú Lâm nhắn đang ở trên nóc xe tải với chồng và con, nước xiết"
+    same_household: CO
+- description: "CH-077 CO nguoi_xa co_dau"
+  vars:
+    text_a: "Mẹ em là bà Năm ở thôn Phú Nhiêu xã Hòa Mỹ, bà lãng tai nên gọi không nghe"
+    text_b: "Nhà bà Năm thôn Phú Nhiêu, Hòa Mỹ đóng cửa im ỉm, bà lãng tai, nước ngập sân rồi"
+    same_household: CO
+- description: "CH-078 CO vo_chong_khac_ten co_dau"
+  vars:
+    text_a: "Nhà anh Sơn thôn Mỹ Lâm xã Hòa Thịnh có hai bé 3 tuổi và 7 tuổi, nước ngập bàn học"
+    text_b: "Nhà chị Hiền thôn Mỹ Lâm, Hòa Thịnh có hai bé 3 tuổi và 7 tuổi, nước ngập hết bàn học của con"
+    same_household: CO
+- description: "CH-079 CO thu_bac chu_hoa"
+  vars:
+    text_a: "NHA ONG TU THON CANH TINH XA HOA THINH NUOC NGAP TOI MAI, ONG BI LIET"
+    text_b: "Nhà ông Tư thôn Cảnh Tịnh, Hòa Thịnh, ông bị liệt, nước gần tới mái"
+    same_household: CO
+- description: "CH-080 CO thu_bac chu_thuong"
+  vars:
+    text_a: "nhà bà mười thôn phú thứ xã hòa thịnh có con heo nái với đứa cháu, nước ngập chuồng"
+    text_b: "Bà Mười thôn Phú Thứ, Hòa Thịnh với đứa cháu đang ở trên gác bếp, chuồng heo ngập hết"
+    same_household: CO
+- description: "CH-081 CO nguoi_xa co_dau"
+  vars:
+    text_a: "Ông bà ngoại em, ông Sáu bà Sáu ở thôn Mỹ Xuân, Hòa Thịnh, em ở Sài Gòn gọi không được"
+    text_b: "Nhà ông Sáu thôn Mỹ Xuân xã Hòa Thịnh có hai ông bà già, nước quá cửa sổ"
+    same_household: CO
+- description: "CH-082 CO cung_tuoi teencode"
+  vars:
+    text_a: "Bà ngoại em 85 tuổi nằm liệt ở thôn Phú Hữu xã Hòa Thịnh, nước tới giường"
+    text_b: "ba ngoai 85t nam liet o thon Phu Huu Hoa Thinh, nc toi giuong r, e o xa ko ve dc"
+    same_household: CO
+- description: "CH-083 CO cung_tuoi khong_dau"
+  vars:
+    text_a: "Ba má em 72 với 70 tuổi ở thôn Phước Mỹ xã Hòa Thịnh, kẹt trên gác lửng"
+    text_b: "hai vo chong gia 72 va 70 tuoi o thon Phuoc My Hoa Thinh dang ket tren gac lung"
+    same_household: CO
+- description: "CH-084 CO cung_tuoi co_dau"
+  vars:
+    text_a: "Mẹ tôi 81 tuổi ở một mình cuối thôn Mỹ Điền xã Hòa Thịnh, nước vô rồi"
+    text_b: "Có cụ bà 81 tuổi sống một mình ở thôn Mỹ Điền, Hòa Thịnh, đèn đóm tắt hết, gọi không thưa"
+    same_household: CO
+- description: "CH-085 CO cung_tuoi co_dau"
+  vars:
+    text_a: "Vợ con tôi ở thôn Phú Thứ, Hòa Thịnh, bé mới 4 tháng, hết sữa"
+    text_b: "Hai mẹ con ở thôn Phú Thứ, Hòa Thịnh, em bé 4 tháng tuổi đang đói sữa, nước vây quanh nhà"
+    same_household: CO
+- description: "CH-086 CO cung_tuoi khong_dau"
+  vars:
+    text_a: "Chị dâu em bầu 8 tháng ở thôn Cảnh Tịnh xã Hòa Thịnh, đau bụng từ trưa"
+    text_b: "thon Canh Tinh Hoa Thinh co ba bau 8 thang dang dau bung, duong ngap khong di duoc"
+    same_household: CO
+- description: "CH-087 CO cung_tuoi khong_dau"
+  vars:
+    text_a: "Nhà 6 người ở thôn Phước Thành xã Hòa Thịnh, có ông cụ 90 tuổi thở oxy, sắp hết bình"
+    text_b: "nha 6 nguoi thon Phuoc Thanh Hoa Thinh co ong cu 90 tuoi dang tho oxy, can binh oxy gap"
+    same_household: CO
+- description: "CH-088 CO thu_bac co_dau"
+  vars:
+    text_a: "Bà Chín 77 tuổi thôn Mỹ Lâm xã Hòa Thịnh, trong nhà có hai bà cháu"
+    text_b: "Nhà bà Chín ở thôn Mỹ Lâm Hòa Thịnh có cháu 5 tuổi, hai bà cháu đang đứng trên phản"
+    same_household: CO
+- description: "CH-089 CO hang_xom_bao co_dau"
+  vars:
+    text_a: "Nhà kế bên em là bà Bảy bán bánh canh, thôn Phú Hữu, Hòa Thịnh, bà yếu lắm, nước vô hơn mét"
+    text_b: "Bà Bảy bánh canh ở thôn Phú Hữu Hòa Thịnh, tay chân run, nước quá mét rồi mà chưa ai cõng ra"
+    same_household: CO
+- description: "CH-090 CO hang_xom_bao co_dau"
+  vars:
+    text_a: "Tôi ở đối diện nhà anh Phước thôn Mỹ Xuân xã Hòa Thịnh, thấy ảnh vẫy áo trên mái"
+    text_b: "Tôi là Phước ở thôn Mỹ Xuân xã Hòa Thịnh, đang trên mái, máy còn 5% pin"
+    same_household: CO
+- description: "CH-091 CO hang_xom_bao co_dau"
+  vars:
+    text_a: "Đối diện nhà văn hóa thôn Phước Mỹ, Hòa Thịnh có cụ già 88 tuổi chưa đưa đi được"
+    text_b: "Cụ 88 tuổi ở thôn Phước Mỹ, Hòa Thịnh, nhà trước mặt nhà văn hóa, cần cáng"
+    same_household: CO
+- description: "CH-092 CO so_nha co_dau"
+  vars:
+    text_a: "Báo giúp nhà số 17 thôn Cảnh Tịnh xã Hòa Thịnh, nghe tiếng kêu mà nước xiết không qua được"
+    text_b: "Nhà em số 17 thôn Cảnh Tịnh xã Hòa Thịnh, kêu từ chiều chưa ai qua"
+    same_household: CO
+- description: "CH-093 CO hang_xom_bao khong_dau"
+  vars:
+    text_a: "Nhà chị Thắm gần chợ thôn Mỹ Điền xã Hòa Thịnh, chị ngồi xe lăn"
+    text_b: "chi Tham di xe lan nha gan cho thon My Dien Hoa Thinh chua ra duoc"
+    same_household: CO
+- description: "CH-094 CO chi_canh_ngap co_dau"
+  vars:
+    text_a: "Thôn Phú Thứ xã Hòa Thịnh, nước ngập tới mái, nhà em đang ngồi trên nóc, cứu với"
+    text_b: "Bạn em ở thôn Phú Thứ xã Hòa Thịnh, cả nhà đang ngồi trên nóc, nước ngập tới mái, cứu với"
+    same_household: CO
+- description: "CH-095 CO chi_canh_ngap khong_dau"
+  vars:
+    text_a: "Nhà em ở thôn Mỹ Lâm xã Hòa Thịnh nước chảy xiết, bị cô lập từ trưa"
+    text_b: "thon My Lam xa Hoa Thinh co nha bi co lap tu trua, nuoc chay xiet lam"
+    same_household: CO
+- description: "CH-096 CO cung_so_nguoi co_dau"
+  vars:
+    text_a: "KP2 phường Phú Lâm nhà em 4 người, nước ngập gần nóc tủ"
+    text_b: "Nhà chị gái em 4 người ở KP2 phường Phú Lâm, nước ngập gần nóc tủ rồi"
+    same_household: CO
+- description: "CH-097 CO cung_so_nguoi co_dau"
+  vars:
+    text_a: "Nhà 5 người có ông cụ và 2 đứa nhỏ ở thôn Phước Thành xã Hòa Thịnh, nước ngập bếp"
+    text_b: "Thôn Phước Thành xã Hòa Thịnh có nhà 5 người, một ông cụ với 2 đứa nhỏ, nước ngập hết bếp"
+    same_household: CO
+- description: "CH-098 CO chia_se co_dau"
+  vars:
+    text_a: "Cứu với bà con ơi, thôn Phú Hữu xã Hòa Thịnh, cả nhà kẹt trên mái từ 3 giờ chiều, sóng đánh rung cả nhà, điện thoại gần hết pin"
+    text_b: "Mọi người share giúp: Cứu với bà con ơi, thôn Phú Hữu xã Hòa Thịnh, cả nhà kẹt trên mái từ 3 giờ chiều, sóng đánh rung cả nhà, điện thoại gần hết pin"
+    same_household: CO
+- description: "CH-099 CO chia_se khong_dau"
+  vars:
+    text_a: "Ai co ghe cuu gium nha em voi, thon Phuoc My xa Hoa Thinh, nuoc dang vo cua so, ca nha tren tu quan ao, tuong nut roi"
+    text_b: "chia se gium: ai co ghe cuu gium nha em voi, thon Phuoc My xa Hoa Thinh, nuoc dang vo cua so, ca nha tren tu quan ao, tuong nut roi"
+    same_household: CO
+- description: "CH-100 CO khong_ro_xa co_dau"
+  vars:
+    text_a: "Nhà em đang trên nóc, nước ngập tới mái rồi, ai cứu với"
+    text_b: "Nước ngập tới mái, nhà bạn em đang ngồi trên nóc, ai cứu với"
+    same_household: CO
+- description: "CH-101 CO ghim co_dau"
+  vars:
+    text_a: "Nhà em ngập nửa nhà, cả nhà trên gác, cần xuồng"
+    text_b: "Bạn tôi đang kẹt trên gác, nước ngập nửa nhà, cần xuồng"
+    pin_a: [12.8875, 109.2602]
+    pin_b: [12.88765, 109.2603]
+    same_household: CO
+- description: "CH-102 CO ghim co_dau"
+  vars:
+    text_a: "Nước vô nhà mạnh lắm, có người già"
+    text_b: "Nhà này có bà cụ không đi được, xin người tới khiêng"
+    pin_a: [12.8851, 109.2633]
+    pin_b: [12.8852, 109.2634]
+    same_household: CO
+- description: "CH-103 CO cung_moc co_dau"
+  vars:
+    text_a: "Nhà sát trường mẫu giáo thôn Phú Nhiêu xã Hòa Mỹ bị sập mái hiên, có người mắc trong bếp"
+    text_b: "Có người mắc trong bếp nhà cạnh trường mẫu giáo thôn Phú Nhiêu, Hòa Mỹ, mái hiên sập chắn cửa"
+    same_household: CO

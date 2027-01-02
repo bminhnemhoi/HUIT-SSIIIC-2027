@@ -1,0 +1,90 @@
+# Tập phát triển (không phải số giữ riêng): 8 ca tổng hợp cho lời diễn giải phương án điều động (F14 T031, AC-F14-17).
+# Mỗi ca là một bài toán nhỏ: đội và sự vụ đi qua bộ giải thật, rồi tới bước diễn giải. `reply` là lời mô hình giả lập
+# (chỉ dùng ở lượt không có mô hình), để kiểm lời sai bị thay bằng câu theo mẫu. Không có tên người; số điện thoại chỉ
+# dạng 0900000xxx.
+- description: "mot-lenh-p1: một P1, hai đội rảnh"
+  vars:
+    teams:
+      - {id: doi-1, name: Đội ca nô Tuy Hòa, mode: ca_no, capacity: 8, lat: 12.95, lon: 109.27}
+      - {id: doi-2, name: Đội xe Phú Hòa, mode: duong_bo, capacity: 12, lat: 13.40, lon: 109.10}
+    incidents:
+      - {id: inc-1, priority: P1, people: 4, commune: Xã Hòa Thịnh, lat: 12.90, lon: 109.25}
+    expect_source: rules
+    expect_text:
+      - "Máy đề xuất 1 lệnh cho 1 đội: 1 sự vụ P1."
+      - "Đội ca nô Tuy Hòa đi sự vụ P1 ở xã Hòa Thịnh (4 người)"
+      - "sớm nhất trong các đội đang rảnh"
+- description: "p1-thieu-doi: hai P1 mà đội chỉ chở được một nhà"
+  vars:
+    teams:
+      - {id: doi-1, name: Đội ca nô Tuy Hòa, mode: ca_no, capacity: 6, lat: 12.95, lon: 109.27}
+    incidents:
+      - {id: inc-1, priority: P1, people: 5, commune: Xã Hòa Thịnh, lat: 12.90, lon: 109.25}
+      - {id: inc-2, priority: P1, people: 6, commune: Xã Sơn Thành, lat: 12.93, lon: 109.05}
+    expect_source: rules
+    expect_text:
+      - "Máy đề xuất 1 lệnh cho 1 đội: 1 sự vụ P1."
+      - "Còn 1 sự vụ P1 chưa có đội (thiếu đội)"
+- description: "khong-co-doi-ranh: mọi đội đang bận"
+  vars:
+    teams:
+      - {id: doi-1, name: Đội ca nô Tuy Hòa, mode: ca_no, capacity: 8, lat: 12.95, lon: 109.27, busy: true}
+    incidents:
+      - {id: inc-1, priority: P1, people: 4, commune: Xã Hòa Thịnh, lat: 12.90, lon: 109.25}
+      - {id: inc-2, priority: P2, people: 2, commune: Xã Hòa Thịnh, lat: 12.91, lon: 109.25}
+    expect_source: rules
+    expect_text:
+      - "Máy chưa đề xuất được lệnh nào."
+      - "Còn 1 sự vụ P1 chưa có đội (thiếu đội): ở xã Hòa Thịnh (4 người)."
+      - "Còn 1 sự vụ P2 chưa có đội (thiếu đội)."
+- description: "ngoai-dia-ban: tọa độ ngoài địa bàn"
+  vars:
+    teams:
+      - {id: doi-1, name: Đội ca nô Tuy Hòa, mode: ca_no, capacity: 8, lat: 12.95, lon: 109.27}
+    incidents:
+      - {id: inc-1, priority: P1, people: 3, commune: null, lat: 15.10, lon: 108.80, in_area: false}
+    expect_source: rules
+    expect_text:
+      - "Còn 1 sự vụ P1 chưa có đội (ngoài địa bàn, cần kiểm lại vị trí): chưa rõ xã (3 người)."
+- description: "bia-doi: mô hình kể một đội không có thật"
+  vars:
+    teams: &hai-doi
+      - {id: doi-1, name: Đội ca nô Tuy Hòa, mode: ca_no, capacity: 8, lat: 12.95, lon: 109.27}
+      - {id: doi-2, name: Đội xuồng Ô Loan, mode: ca_no, capacity: 8, lat: 13.28, lon: 109.28}
+    incidents: &mot-p1
+      - {id: inc-1, priority: P1, people: 4, commune: Xã Hòa Thịnh, lat: 12.90, lon: 109.25}
+    reply:
+      text_vi: "doi-1 đi inc-1 trước vì là P1. doi-9 sẽ tới hỗ trợ."
+      cited_ids: [inc-1, doi-1, doi-9]
+    expect_source: rules
+    expect_reason: unknown_code
+    expect_text: ["Đội ca nô Tuy Hòa đi sự vụ P1 ở xã Hòa Thịnh (4 người)"]
+- description: "doi-that-khong-co-lenh: mô hình kể một đội có thật nhưng không có lệnh trong phương án"
+  vars:
+    teams: *hai-doi
+    incidents: *mot-p1
+    reply:
+      text_vi: "doi-1 đi inc-1 trước vì là P1. doi-2 đứng chờ gần đó."
+      cited_ids: [inc-1, doi-1, doi-2]
+    expect_source: rules
+    expect_reason: unknown_code
+    expect_text: ["Đội ca nô Tuy Hòa đi sự vụ P1 ở xã Hòa Thịnh (4 người)"]
+- description: "du-lieu-ca-nhan: mô hình chép một số điện thoại vào lời"
+  vars:
+    teams: *hai-doi
+    incidents: *mot-p1
+    reply:
+      text_vi: "doi-1 đi inc-1 trước vì là P1. Gọi 0900000123 để hỏi đường."
+      cited_ids: [inc-1, doi-1]
+    expect_source: rules
+    expect_reason: pii_detected
+    expect_text: ["Đội ca nô Tuy Hòa đi sự vụ P1 ở xã Hòa Thịnh (4 người)"]
+- description: "loi-dung: lời đúng của mô hình được dùng, mã được thay bằng tên"
+  vars:
+    teams: *hai-doi
+    incidents: *mot-p1
+    reply:
+      text_vi: "Phương án có 1 lệnh. doi-1 đi inc-1 vì đây là sự vụ P1."
+      cited_ids: [inc-1, doi-1]
+    expect_source: live
+    expect_text: ["Đội ca nô Tuy Hòa đi sự vụ P1 ở xã Hòa Thịnh (4 người)"]

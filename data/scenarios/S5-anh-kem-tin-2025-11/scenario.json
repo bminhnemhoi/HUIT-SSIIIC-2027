@@ -1,0 +1,119 @@
+{
+  "scenario_id": "S5-anh-kem-tin-2025-11",
+  "title": "Tin kèm ảnh (hình vẽ tổng hợp), địa bàn S1, tập phát triển",
+  "synthetic": true,
+  "base_time": "2025-11-19T18:00:00+07:00",
+  "timezone": "Asia/Ho_Chi_Minh",
+  "duration_s": 129600,
+  "end_time": "2025-11-21T06:00:00+07:00",
+  "message_count": 24,
+  "incident_count": 16,
+  "target_message_count": [
+    20,
+    28
+  ],
+  "seed": 20251224,
+  "jitter_km_max": 1.2,
+  "label_review_status": "CHUA_RA_SOAT",
+  "dataset_role": "phat_trien",
+  "communes": [
+    {
+      "admin_old": "xã Hòa Thịnh, huyện Tây Hòa, tỉnh Phú Yên",
+      "old_ward_code": "22294",
+      "admin_new": "xã Hòa Thịnh, tỉnh Đắk Lắk",
+      "ward_code": "22276",
+      "old_centroid": [
+        12.877373,
+        109.259364
+      ],
+      "new_centroid": [
+        12.8896,
+        109.257
+      ]
+    },
+    {
+      "admin_old": "xã Hòa Mỹ Đông, huyện Tây Hòa, tỉnh Phú Yên",
+      "old_ward_code": "22285",
+      "admin_new": "xã Hòa Mỹ, tỉnh Đắk Lắk",
+      "ward_code": "22285",
+      "old_centroid": [
+        12.898827,
+        109.193951
+      ],
+      "new_centroid": [
+        12.8858,
+        109.158
+      ]
+    },
+    {
+      "admin_old": "xã Hòa An, huyện Phú Hòa, tỉnh Phú Yên",
+      "old_ward_code": "22315",
+      "admin_new": "phường Tuy Hòa, tỉnh Đắk Lắk",
+      "ward_code": "22015",
+      "old_centroid": [
+        13.055008,
+        109.274232
+      ],
+      "new_centroid": [
+        13.0799,
+        109.289
+      ]
+    },
+    {
+      "admin_old": "phường Phú Lâm, thành phố Tuy Hòa, tỉnh Phú Yên",
+      "old_ward_code": "22240",
+      "admin_new": "phường Phú Yên, tỉnh Đắk Lắk",
+      "ward_code": "22240",
+      "old_centroid": [
+        13.048735,
+        109.310605
+      ],
+      "new_centroid": [
+        13.044,
+        109.315
+      ]
+    },
+    {
+      "admin_old": "phường Hòa Hiệp Trung, thị xã Đông Hòa, tỉnh Phú Yên",
+      "old_ward_code": "22261",
+      "admin_new": "phường Hòa Hiệp, tỉnh Đắk Lắk",
+      "ward_code": "22261",
+      "old_centroid": [
+        12.995182,
+        109.372372
+      ],
+      "new_centroid": [
+        12.9917,
+        109.372
+      ]
+    },
+    {
+      "admin_old": "xã Xuân Phước, huyện Đồng Xuân, tỉnh Phú Yên",
+      "old_ward_code": "22111",
+      "admin_new": "xã Xuân Phước, tỉnh Đắk Lắk",
+      "ward_code": "22111",
+      "old_centroid": [
+        13.288596,
+        109.069098
+      ],
+      "new_centroid": [
+        13.2968,
+        109.066
+      ]
+    }
+  ],
+  "files": {
+    "messages": "messages.jsonl",
+    "labels": "labels.jsonl",
+    "image_labels": "image_labels.jsonl",
+    "images": "images/",
+    "datasheet": "datasheet.md"
+  },
+  "reference": {
+    "teams": "../../reference/teams.json",
+    "flood_zones": "../../reference/flood_zones.geojson",
+    "admin_aliases": "../../reference/admin_aliases.csv"
+  },
+  "generator": "data/tools/build_s5.py",
+  "license": "CC BY 4.0"
+}

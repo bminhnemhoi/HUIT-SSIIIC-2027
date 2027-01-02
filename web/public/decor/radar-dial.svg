@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" fill="none" stroke="#808080" aria-label="Vòng radar giám sát Desk">
+  <!-- Hai trục chữ thập -->
+  <line x1="16" y1="160" x2="304" y2="160" stroke-width="0.75" stroke-opacity="0.24"/>
+  <line x1="160" y1="16" x2="160" y2="304" stroke-width="0.75" stroke-opacity="0.24"/>
+
+  <!-- 4 vòng đồng tâm nét mảnh -->
+  <circle cx="160" cy="160" r="35" stroke-width="0.75" stroke-opacity="0.3" stroke-dasharray="2 3"/>
+  <circle cx="160" cy="160" r="70" stroke-width="0.75" stroke-opacity="0.34"/>
+  <circle cx="160" cy="160" r="105" stroke-width="0.75" stroke-opacity="0.38"/>
+  <circle cx="160" cy="160" r="140" stroke-width="1" stroke-opacity="0.65"/>
+
+  <!-- Vạch chia độ quanh vòng ngoài (mỗi 10°, đậm mỗi 30°) -->
+  <g>
+    <line x1="160.0" y1="28.0" x2="160.0" y2="20.0" stroke-width="1.2" stroke-opacity="0.72"/>
+    <line x1="183.6" y1="26.1" x2="184.3" y2="22.1" stroke-width="0.7" stroke-opacity="0.38"/>
+    <line x1="206.5" y1="32.2" x2="207.9" y2="28.4" stroke-width="0.7" stroke-opacity="0.38"/>
+    <line x1="226.0" y1="45.7" x2="230.0" y2="38.8" stroke-width="1.2" stroke-opacity="0.72"/>
+    <line x1="247.4" y1="55.8" x2="250.0" y2="52.8" stroke-width="0.7" stroke-opacity="0.38"/>
+    <line x1="264.2" y1="72.6" x2="267.2" y2="70.0" stroke-width="0.7" stroke-opacity="0.38"/>
+    <line x1="274.3" y1="94.0" x2="281.2" y2="90.0" stroke-width="1.2" stroke-opacity="0.72"/>
+    <line x1="287.8" y1="113.5" x2="291.6" y2="112.1" stroke-width="0.7" stroke-opacity="0.38"/>
+    <line x1="293.9" y1="136.4" x2="297.9" y2="135.7" stroke-width="0.7" stroke-opacity="0.38"/>
+    <line x1="292.0" y1="160.0" x2="300.0" y2="160.0" stroke-width="1.2" stroke-opacity="0.72"/>
+    <line x1="293.9" y1="183.6" x2="297.9" y2="184.3" stroke-width="0.7" stroke-opacity="0.38"/>
+    <line x1="287.8" y1="206.5" x2="291.6" y2="207.9" stroke-width="0.7" stroke-opacity="0.38"/>
+    <line x1="274.3" y1="226.0" x2="281.2" y2="230.0" stroke-width="1.2" stroke-opacity="0.72"/>
+    <line x1="264.2" y1="247.4" x2="267.2" y2="250.0" stroke-width="0.7" stroke-opacity="0.38"/>
+    <line x1="247.4" y1="264.2" x2="250.0" y2="267.2" stroke-width="0.7" stroke-opacity="0.38"/>
+    <line x1="226.0" y1="274.3" x2="230.0" y2="281.2" stroke-width="1.2" stroke-opacity="0.72"/>
+    <line x1="206.5" y1="287.8" x2="207.9" y2="291.6" stroke-width="0.7" stroke-opacity="0.38"/>
+    <line x1="183.6" y1="293.9" x2="184.3" y2="297.9" stroke-width="0.7" stroke-opacity="0.38"/>
+    <line x1="160.0" y1="292.0" x2="160.0" y2="300.0" stroke-width="1.2" stroke-opacity="0.72"/>
+    <line x1="136.4" y1="293.9" x2="135.7" y2="297.9" stroke-width="0.7" stroke-opacity="0.38"/>
+    <line x1="113.5" y1="287.8" x2="112.1" y2="291.6" stroke-width="0.7" stroke-opacity="0.38"/>
+    <line x1="94.0" y1="274.3" x2="90.0" y2="281.2" stroke-width="1.2" stroke-opacity="0.72"/>
+    <line x1="72.6" y1="264.2" x2="70.0" y2="267.2" stroke-width="0.7" stroke-opacity="0.38"/>
+    <line x1="55.8" y1="247.4" x2="52.8" y2="250.0" stroke-width="0.7" stroke-opacity="0.38"/>
+    <line x1="45.7" y1="226.0" x2="38.8" y2="230.0" stroke-width="1.2" stroke-opacity="0.72"/>
+    <line x1="32.2" y1="206.5" x2="28.4" y2="207.9" stroke-width="0.7" stroke-opacity="0.38"/>
+    <line x1="26.1" y1="183.6" x2="22.1" y2="184.3" stroke-width="0.7" stroke-opacity="0.38"/>
+    <line x1="28.0" y1="160.0" x2="20.0" y2="160.0" stroke-width="1.2" stroke-opacity="0.72"/>
+    <line x1="26.1" y1="136.4" x2="22.1" y2="135.7" stroke-width="0.7" stroke-opacity="0.38"/>
+    <line x1="32.2" y1="113.5" x2="28.4" y2="112.1" stroke-width="0.7" stroke-opacity="0.38"/>
+    <line x1="45.7" y1="94.0" x2="38.8" y2="90.0" stroke-width="1.2" stroke-opacity="0.72"/>
+    <line x1="55.8" y1="72.6" x2="52.8" y2="70.0" stroke-width="0.7" stroke-opacity="0.38"/>
+    <line x1="72.6" y1="55.8" x2="70.0" y2="52.8" stroke-width="0.7" stroke-opacity="0.38"/>
+    <line x1="94.0" y1="45.7" x2="90.0" y2="38.8" stroke-width="1.2" stroke-opacity="0.72"/>
+    <line x1="113.5" y1="32.2" x2="112.1" y2="28.4" stroke-width="0.7" stroke-opacity="0.38"/>
+    <line x1="136.4" y1="26.1" x2="135.7" y2="22.1" stroke-width="0.7" stroke-opacity="0.38"/>
+  </g>
+
+  <!-- Nhãn thời gian trên 4 vòng -->
+  <g fill="#808080" stroke="#F6F2E9" stroke-width="3" style="paint-order:stroke;font-variant-numeric:tabular-nums"
+     font-family="'IBM Plex Mono', monospace" font-size="9.5" font-weight="500" opacity="0.82">
+    <text x="164" y="156">0</text>
+    <text x="164" y="122">3 giờ</text>
+    <text x="164" y="87">6 giờ</text>
+    <text x="164" y="52">12 giờ</text>
+  </g>
+
+  <!-- Chấm mục tiêu có quầng -->
+  <g class="radar-blips" stroke="none">
+    <g transform="translate(198 118)">
+      <circle r="11" fill="#A3262B" fill-opacity="0.16"/>
+      <circle r="6.5" fill="none" stroke="#A3262B" stroke-width="0.9" stroke-opacity="0.55"/>
+      <circle r="3" fill="#A3262B"/>
+    </g>
+    <g transform="translate(106 196)">
+      <circle r="9" fill="#3F3A8F" fill-opacity="0.16"/>
+      <circle r="5.5" fill="none" stroke="#3F3A8F" stroke-width="0.8" stroke-opacity="0.5"/>
+      <circle r="2.5" fill="#3F3A8F"/>
+    </g>
+    <g transform="translate(226 218)">
+      <circle r="8" fill="#CF6A1F" fill-opacity="0.16"/>
+      <circle r="2.4" fill="#CF6A1F"/>
+    </g>
+  </g>
+</svg>

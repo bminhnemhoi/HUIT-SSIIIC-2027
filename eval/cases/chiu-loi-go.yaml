@@ -1,0 +1,469 @@
+# Ca TỔNG HỢP: tin gõ không dấu, teencode, dính chữ, trộn tiếng và ba kiểu P1 còn lọt (F07 T036, F43 T063). Tập phát triển.
+# Nhãn đề xuất do AI, chưa rà. Viết và chạy một lần TRƯỚC khi sửa luật ngày 24/12/2026; 53 tin P1, 62 tin không phải P1, trong đó 55 tin gần giống mà vô hại.
+# Chạy bằng eval/robustness.py --cases eval/cases/chiu-loi-go.yaml: mỗi tin kèm một ghim trong địa bàn, bốn cách gõ.
+# ---- lật ghe, người dưới nước
+- description: "LG-001 P1 lat_ghe"
+  vars:
+    text: "Chiếc xuồng chở gạo úp mất tiêu rồi, hai chú cháu đang ôm lườn xuồng giữa đồng, khúc sau chùa Long Sơn"
+    expect_priority: P1
+- description: "LG-002 P1 lat_ghe"
+  vars:
+    text: "ghe bi song danh up, may anh em con nam vao day ghe cho nguoi toi vot"
+    expect_priority: P1
+- description: "LG-003 P1 lat_ghe"
+  vars:
+    text: "Ca nô đội xã úp sấp chỗ ngã ba sông, bốn người còn níu vào thân ca nô"
+    expect_priority: P1
+- description: "LG-004 P1 lat_ghe"
+  vars:
+    text: "Đò ngang lật nghiêng rồi úp xuống nước, thấy mấy cái đầu nhấp nhô quanh đò"
+    expect_priority: P1
+- description: "LG-005 P1 lat_ghe"
+  vars:
+    text: "thung chai lat ngoai cua bien, ba em con vin vanh thung"
+    expect_priority: P1
+- description: "LG-006 P1 lat_ghe"
+  vars:
+    text: "Bè chuối tan ra giữa dòng, hai đứa nhỏ mỗi đứa ôm một cây chuối"
+    expect_priority: P1
+- description: "LG-007 P1 lat_ghe"
+  vars:
+    text: "Cái thuyền thúng nó chổng vó lên rồi, ông Bảy với thằng con đu theo mạn"
+    expect_priority: P1
+- description: "LG-008 P1 lat_ghe"
+  vars:
+    text: "vo lai lat ngang, 3 nguoi dang bam thanh vo lai"
+    expect_priority: P1
+- description: "LG-009 P1 lat_ghe"
+  vars:
+    text: "xuong may cua nha tui bi lat o khuc cua, ai o gan ra keo nguoi len giup"
+    expect_priority: P1
+- description: "LG-010 P1 lat_ghe"
+  vars:
+    text: "Ghe câu lộn nhào ngoài phá, người trên ghe giờ đang bơi đứng chờ"
+    expect_priority: P1
+- description: "LG-011 P2 lat_ghe"
+  vars:
+    text: "Xuồng duy nhất của xóm lật hư rồi, giờ 6 hộ không có gì ra ngoài mua gạo"
+    expect_priority: P2
+- description: "LG-012 P3 lat_ghe"
+  vars:
+    text: "Ghe nhà em bị sóng đánh úp ngoài bến, không có ai trên đó, nhờ bà con lật lại giúp"
+    expect_priority: P3
+- description: "LG-013 P3 lat_ghe"
+  vars:
+    text: "xuong up tren bo phoi nang, mai moi son lai"
+    expect_priority: P3
+- description: "LG-014 P3 lat_ghe"
+  vars:
+    text: "Hôm kia ghe chú Năm lật nhưng mọi người lên bờ hết rồi, khỏe cả"
+    expect_priority: P3
+- description: "LG-015 P3 lat_ghe"
+  vars:
+    text: "Lật chiếc xuồng lên kiểm tra thấy thủng đáy, ai có keo cho em xin"
+    expect_priority: P3
+- description: "LG-016 P3 lat_ghe"
+  vars:
+    text: "Cần 2 chiếc thuyền thúng để ôm hàng cứu trợ vào xóm trong"
+    expect_priority: P3
+- description: "LG-017 P3 lat_ghe"
+  vars:
+    text: "Con ôm phao ngồi trên ghe với bố, đi nhận quà về rồi nha mẹ"
+    expect_priority: P3
+- description: "LG-018 P3 lat_ghe"
+  vars:
+    text: "ghe cho mi goi bi up, hang uot het, nguoi khong sao"
+    expect_priority: P3
+- description: "LG-019 P3 lat_ghe"
+  vars:
+    text: "Ai thấy chiếc xuồng xanh úp bụng trôi về hướng cầu Phú Thứ thì báo em, xuồng đứt dây hồi tối"
+    expect_priority: P3
+- description: "LG-020 P3 lat_ghe"
+  vars:
+    text: "Tập lật thuyền thúng ở hồ bơi trường, tụi nhỏ bám thành thuyền cười quá trời"
+    expect_priority: P3
+- description: "LG-021 P3 lat_ghe"
+  vars:
+    text: "lat up cai thung lai che mua cho may ga, ma khoi tim nua"
+    expect_priority: P3
+# ---- bị vật nặng đè, kẹp
+- description: "LG-022 P1 de_kep"
+  vars:
+    text: "Cột nhà đổ ngang chân ông ngoại, nhấc không lên được"
+    expect_priority: P1
+- description: "LG-023 P1 de_kep"
+  vars:
+    text: "Thanh xà rơi trúng người ba em, giờ ba nằm dưới đó chưa lôi ra được"
+    expect_priority: P1
+- description: "LG-024 P1 de_kep"
+  vars:
+    text: "cay keo nga chan ngang bung chu em, chu con tinh"
+    expect_priority: P1
+- description: "LG-025 P1 de_kep"
+  vars:
+    text: "Bức tường chụp xuống, nửa người chị Hai nằm dưới gạch"
+    expect_priority: P1
+- description: "LG-026 P1 de_kep"
+  vars:
+    text: "chan me mac duoi tam be tong, keo hoai khong ra"
+    expect_priority: P1
+- description: "LG-027 P1 de_kep"
+  vars:
+    text: "Tủ lạnh trôi ép sát vào bà nội, bà không cựa được"
+    expect_priority: P1
+- description: "LG-028 P1 de_kep"
+  vars:
+    text: "Cái cổng sắt sập lên lưng con trai tôi, cần người khiêng ra"
+    expect_priority: P1
+- description: "LG-029 P1 de_kep"
+  vars:
+    text: "anh tho dien bi cot dien do trung, hai chan ket cung duoi cot"
+    expect_priority: P1
+- description: "LG-030 P1 de_kep"
+  vars:
+    text: "Mái tôn chụp lên người bà cụ hàng xóm, nghe bà rên dưới đó"
+    expect_priority: P1
+- description: "LG-031 P1 de_kep"
+  vars:
+    text: "tay em bi kep giua hai tam van, nuoc dang vo"
+    expect_priority: P1
+- description: "LG-032 P2 de_kep"
+  vars:
+    text: "Cây đổ chắn cửa, nhà em mở không ra, nước còn ngoài sân, trong nhà còn đồ ăn"
+    expect_priority: P2
+- description: "LG-033 P2 de_kep"
+  vars:
+    text: "Chân bà bị cột đập trúng hôm qua, sưng, đi không được, nhờ y tế qua xem"
+    expect_priority: P2
+- description: "LG-034 P3 de_kep"
+  vars:
+    text: "Cây đổ ngang đường trước cổng trường, xe không qua được, không có ai ở đó"
+    expect_priority: P3
+- description: "LG-035 P3 de_kep"
+  vars:
+    text: "Cột điện ngã đè lên chiếc xe máy của tôi, người thì không sao"
+    expect_priority: P3
+- description: "LG-036 P3 de_kep"
+  vars:
+    text: "cay mit nga len chuong ga, chet may con ga"
+    expect_priority: P3
+- description: "LG-037 P3 de_kep"
+  vars:
+    text: "Nhờ mấy anh kê lại chân tủ, nó đè lên bao lúa ướt"
+    expect_priority: P3
+- description: "LG-038 P3 de_kep"
+  vars:
+    text: "Đau lưng quá vì khiêng cột với xà cả ngày dọn nhà sau lũ"
+    expect_priority: P3
+- description: "LG-039 P3 de_kep"
+  vars:
+    text: "Tường rào đổ sang vườn nhà bên, chưa ai dọn"
+    expect_priority: P3
+- description: "LG-040 P3 de_kep"
+  vars:
+    text: "kep toc va ao mua con, ai can thi ghe lay"
+    expect_priority: P3
+- description: "LG-041 P3 de_kep"
+  vars:
+    text: "Chân cầu thang bị gỗ trôi chặn kín, nhà em ở tầng trên vẫn có đồ ăn, nước rút rồi"
+    expect_priority: P3
+- description: "LG-042 P3 de_kep"
+  vars:
+    text: "Ba em đang kê gạch dưới chân tủ, cột lại dây cho chắc, chờ nước rút"
+    expect_priority: P3
+- description: "LG-043 P3 de_kep"
+  vars:
+    text: "ghe go sua xong roi, thanh ngang duoi chan thay cay moi, ngoi vung lam"
+    expect_priority: P3
+# ---- bị nước đưa về cống, cầu
+- description: "LG-044 P1 troi_ve"
+  vars:
+    text: "Có chị đi xe đạp bị dòng nước đẩy tuột về phía miệng cống đường Hùng Vương"
+    expect_priority: P1
+- description: "LG-045 P1 troi_ve"
+  vars:
+    text: "thang nho dang troi ve huong cau sat, ai o duoi ha luu chan lai giup"
+    expect_priority: P1
+- description: "LG-046 P1 troi_ve"
+  vars:
+    text: "Nước kéo ông cụ ra phía đập tràn rồi, ông còn vẫy tay"
+    expect_priority: P1
+- description: "LG-047 P1 troi_ve"
+  vars:
+    text: "hai dua hoc sinh bi nuoc lua ve cho cua xa"
+    expect_priority: P1
+- description: "LG-048 P1 troi_ve"
+  vars:
+    text: "Thấy một người dập dềnh theo dòng, sắp tới chân cầu Đà Rằng"
+    expect_priority: P1
+- description: "LG-049 P1 troi_ve"
+  vars:
+    text: "Con bé tuột tay mẹ, nước đưa nó đi về phía kè rồi"
+    expect_priority: P1
+- description: "LG-050 P1 troi_ve"
+  vars:
+    text: "co nguoi bi hut ve phia ong cong, dang co bam co bo"
+    expect_priority: P1
+- description: "LG-051 P1 troi_ve"
+  vars:
+    text: "Anh dân quân đi giúp dân giờ lại bị nước đẩy xuôi về cống hộp"
+    expect_priority: P1
+- description: "LG-052 P1 troi_ve"
+  vars:
+    text: "Bà bán vé số ngã giữa ngã tư ngập, nước đang cuốn bà về hố thoát nước"
+    expect_priority: P1
+- description: "LG-053 P1 troi_ve"
+  vars:
+    text: "chu Tu boi khong lai dong, dang tap ve mong cau"
+    expect_priority: P1
+- description: "LG-054 P2 troi_ve"
+  vars:
+    text: "Nước quanh nhà chảy mạnh về phía cống, nhà có hai ông bà già 70 tuổi, muốn sơ tán sớm"
+    expect_priority: P2
+- description: "LG-055 P2 troi_ve"
+  vars:
+    text: "chong em cheo xuong di tu trua, goi hoai khong duoc"
+    expect_priority: P2
+- description: "LG-056 P2 troi_ve"
+  vars:
+    text: "duong vao xom dut cho cong, may ho ben trong bi co lap, nuoc dung roi"
+    expect_priority: P2
+- description: "LG-057 P3 troi_ve"
+  vars:
+    text: "Rác với bèo trôi về cống nghẹt hết, nhờ đội vệ sinh ra vớt"
+    expect_priority: P3
+- description: "LG-058 P3 troi_ve"
+  vars:
+    text: "Đoàn mình đang đi bộ về phía cầu Ông Chừ để phát nước uống"
+    expect_priority: P3
+- description: "LG-059 P3 troi_ve"
+  vars:
+    text: "xe rac cua phuong dang di ve huong cau, ba con don rac ra"
+    expect_priority: P3
+- description: "LG-060 P3 troi_ve"
+  vars:
+    text: "Chậu hoa nhà em trôi ra phía cống rồi, tiếc ghê"
+    expect_priority: P3
+- description: "LG-061 P3 troi_ve"
+  vars:
+    text: "Nước chảy xiết về phía cống xả, mọi người đừng cho trẻ con ra đó chơi"
+    expect_priority: P3
+- description: "LG-062 P3 troi_ve"
+  vars:
+    text: "nguoi dan keo ve phia cau xem nuoc dong qua, nho cong an giu trat tu"
+    expect_priority: P3
+- description: "LG-063 P3 troi_ve"
+  vars:
+    text: "Con bò nhà ông Sáu bị nước đẩy về chân cầu, giờ nó đứng được rồi"
+    expect_priority: P3
+- description: "LG-064 P3 troi_ve"
+  vars:
+    text: "Dép của bé trôi theo nước về hướng mương, bé ở nhà với bà"
+    expect_priority: P3
+- description: "LG-065 P3 troi_ve"
+  vars:
+    text: "Khúc gỗ to đang trôi về phía cầu tạm, báo xã cho người ra kéo lên bờ"
+    expect_priority: P3
+# ---- chữ gõ dính
+- description: "LG-066 P1 dinh_chu"
+  vars:
+    text: "cuuvoi nuoclen toi mairoi"
+    expect_priority: P1
+- description: "LG-067 P1 dinh_chu"
+  vars:
+    text: "nuocngap toinoc roi canha ngoitrenmai"
+    expect_priority: P1
+- description: "LG-068 P1 dinh_chu"
+  vars:
+    text: "cuugiup emvoi baem bingat roi"
+    expect_priority: P1
+- description: "LG-069 P1 dinh_chu"
+  vars:
+    text: "ketnha roi nuocdangcao qua"
+    expect_priority: P1
+- description: "LG-070 P1 dinh_chu"
+  vars:
+    text: "vosapsinh nuocngapduong khongdiduoc"
+    expect_priority: P1
+- description: "LG-071 P1 dinh_chu"
+  vars:
+    text: "Nướclên tớimái rồi, cứuvới"
+    expect_priority: P1
+- description: "LG-072 P1 dinh_chu"
+  vars:
+    text: "nuoccuon mat contoi roi"
+    expect_priority: P1
+- description: "LG-073 P1 dinh_chu"
+  vars:
+    text: "batinhroi, kothodc, goi capcuu gium"
+    expect_priority: P1
+- description: "LG-074 P1 dinh_chu"
+  vars:
+    text: "nhasap, conguoi ketbentrong"
+    expect_priority: P1
+- description: "LG-075 P2 dinh_chu"
+  vars:
+    text: "CUUVOI"
+    expect_priority: P2
+- description: "LG-076 P3 dinh_chu"
+  vars:
+    text: "emdalennhavanhoaroi, moinguoikhoe"
+    expect_priority: P3
+- description: "LG-077 P3 dinh_chu"
+  vars:
+    text: "camonanhchi nhieunhe"
+    expect_priority: P3
+- description: "LG-078 P3 dinh_chu"
+  vars:
+    text: "nuocrutroi, duongdidcroi nha"
+    expect_priority: P3
+- description: "LG-079 P3 dinh_chu"
+  vars:
+    text: "Zalo: nhomthon4phuthu, moi moi nguoi vao nhom"
+    expect_priority: P3
+- description: "LG-080 P3 dinh_chu"
+  vars:
+    text: "Link bản đồ ngập: https://bandongap.example/cuuho/hoathinh ai cần thì xem"
+    expect_priority: P3
+- description: "LG-081 P3 dinh_chu"
+  vars:
+    text: "chophatgao luc8h ngaymai tai sanbong"
+    expect_priority: P3
+- description: "LG-082 P3 dinh_chu"
+  vars:
+    text: "#cuutrophuyen #huongvemientrung, mai xe hàng của nhóm tới"
+    expect_priority: P3
+- description: "LG-083 P3 dinh_chu"
+  vars:
+    text: "tkhoan ungho: Quybaotro, moi nguoi ghi ndung ungholulut"
+    expect_priority: P3
+- description: "LG-084 P3 dinh_chu"
+  vars:
+    text: "anhoi chohoi truong mamnon maicohoc khong"
+    expect_priority: P3
+- description: "LG-085 P3 dinh_chu"
+  vars:
+    text: "phieunhanqua sothutu 12, nhanluc 3gio chieu"
+    expect_priority: P3
+# ---- không dấu, teencode
+- description: "LG-086 P1 teencode"
+  vars:
+    text: "a e oi e vs me e dag tren noc nha, nc ngap het r, den cuu e vs"
+    expect_priority: P1
+- description: "LG-087 P1 teencode"
+  vars:
+    text: "ng nha e bj dien giat nga xuong nc, goi xe dum e"
+    expect_priority: P1
+- description: "LG-088 P1 teencode"
+  vars:
+    text: "ba ngoai 83t nam 1 cho, nc vo toi gjuong r"
+    expect_priority: P1
+- description: "LG-089 P1 teencode"
+  vars:
+    text: "vk e dau bung de r ma dg ngap ko di dc"
+    expect_priority: P1
+- description: "LG-090 P1 teencode"
+  vars:
+    text: "nha e sap r, em trai e con kt trong do"
+    expect_priority: P1
+- description: "LG-091 P1 teencode"
+  vars:
+    text: "mje e kho tho qua, moi tim, het oxy"
+    expect_priority: P1
+- description: "LG-092 P1 teencode"
+  vars:
+    text: "nc len lut mai r a oi, 4 ng dag bam cay mit"
+    expect_priority: P1
+- description: "LG-093 P1 teencode"
+  vars:
+    text: "con e 3th, nha ngap sau, ko co gac"
+    expect_priority: P1
+- description: "LG-094 P1 teencode"
+  vars:
+    text: "huhu ck e bi lu keo dj r"
+    expect_priority: P1
+- description: "LG-095 P1 teencode"
+  vars:
+    text: "co ng duoi nc o cau tran, vot len roi ma ko tho"
+    expect_priority: P1
+- description: "LG-096 P3 teencode"
+  vars:
+    text: "nc rut r nha mn, ca nha e on, cam on mn"
+    expect_priority: P3
+- description: "LG-097 P3 teencode"
+  vars:
+    text: "mai e vs me len xa nhan gao dc ko a"
+    expect_priority: P3
+- description: "LG-098 P3 teencode"
+  vars:
+    text: "mn oi con duong ve thon 3 di dc chua z"
+    expect_priority: P3
+- description: "LG-099 P3 teencode"
+  vars:
+    text: "e dag o noi cao r, ko can cuu, de ghe cho ng khac"
+    expect_priority: P3
+- description: "LG-100 P3 teencode"
+  vars:
+    text: "hqua nc toi mai, gio rut het r, dag don nha"
+    expect_priority: P3
+- description: "LG-101 P3 teencode"
+  vars:
+    text: "cho e hoi bjo phat mi tom z, nha e con 2 goi"
+    expect_priority: P3
+- description: "LG-102 P3 teencode"
+  vars:
+    text: "co ai bik tram y te mo cua ko, e can mua bang ca nhan"
+    expect_priority: P3
+- description: "LG-103 P3 teencode"
+  vars:
+    text: "dt e het pin nen ko rep, ca nha bt nha"
+    expect_priority: P3
+- description: "LG-104 P3 teencode"
+  vars:
+    text: "s chua co dien z mn, tu lanh nha e chay nc het r"
+    expect_priority: P3
+- description: "LG-105 P3 teencode"
+  vars:
+    text: "ck e di lam tren pho, k lien quan lu lut gi dau nha"
+    expect_priority: P3
+# ---- trộn Việt và Anh
+- description: "LG-106 P1 tron_tieng"
+  vars:
+    text: "Help help, grandma trapped ở tầng trệt, nước lên nhanh quá"
+    expect_priority: P1
+- description: "LG-107 P1 tron_tieng"
+  vars:
+    text: "please giup voi, my son is bleeding nhieu lam, xa Hoa Thinh"
+    expect_priority: P1
+- description: "LG-108 P1 tron_tieng"
+  vars:
+    text: "We are on the roof, 2 adults 1 baby, nước vẫn dâng, nhà cạnh chợ Phú Thứ"
+    expect_priority: P1
+- description: "LG-109 P1 tron_tieng"
+  vars:
+    text: "khach nuoc ngoai bi ket trong khach san, can not get out, water rising"
+    expect_priority: P1
+- description: "LG-110 P3 tron_tieng"
+  vars:
+    text: "Thank you team, nhà mình safe rồi, no need to come"
+    expect_priority: P3
+- description: "LG-111 P3 tron_tieng"
+  vars:
+    text: "Em stuck kẹt xe ở Nha Trang, tối mới về tới, nhà không ngập"
+    expect_priority: P3
+- description: "LG-112 P3 tron_tieng"
+  vars:
+    text: "Volunteer team cần thêm 5 people để sort quần áo ở nhà văn hóa"
+    expect_priority: P3
+- description: "LG-113 P3 tron_tieng"
+  vars:
+    text: "Can not log in web đăng ký cứu trợ, admin xem giúp"
+    expect_priority: P3
+- description: "LG-114 P3 tron_tieng"
+  vars:
+    text: "Internet ở nhà bị drop hoài, support giúp em với"
+    expect_priority: P3
+- description: "LG-115 P3 tron_tieng"
+  vars:
+    text: "Good morning, hôm nay school có đóng cửa không ạ"
+    expect_priority: P3

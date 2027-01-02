@@ -1,0 +1,41 @@
+{
+  "template_id": "mau-doi-8-muc",
+  "version": "2026-12-11",
+  "source": "Mẫu của đội, tám mục của báo cáo nhanh GĐ0. Chưa đối chiếu với mẫu thật của Ban Chỉ huy (research R6, T023).",
+  "title": "BÁO CÁO NHANH TÌNH HÌNH CỨU NẠN — {area}",
+  "sections": [
+    {
+      "id": "tiep_nhan",
+      "text": "Tiếp nhận: {reports_total} tin, gộp thành {incidents_total} sự vụ; đang mở {incidents_open}, đã an toàn {resolved}, đã đóng {rejected}."
+    },
+    {
+      "id": "muc_uu_tien",
+      "text": "Mức ưu tiên (sự vụ đang mở): P1 {by_priority.P1} · P2 {by_priority.P2} · P3 {by_priority.P3} · chờ người duyệt {by_priority.CHO_NGUOI_DUYET}."
+    },
+    {
+      "id": "p1_chua_co_doi",
+      "text": "P1 chưa có đội: {p1_unassigned} (chờ lâu nhất {oldest_p1_wait_min} phút), trong đó đã đề nghị cấp trên hỗ trợ: {p1_escalated}; sự vụ đã đề nghị cấp trên hỗ trợ (mọi mức): {escalated}."
+    },
+    {
+      "id": "nguoi_cho_cuu",
+      "text": "Số người đang chờ cứu (đã biết số): {people_waiting_known}."
+    },
+    {
+      "id": "nhom_de_ton_thuong",
+      "text": "Sự vụ có nhóm dễ tổn thương: {list:vulnerable}."
+    },
+    {
+      "id": "thieu_vi_tri",
+      "text": "Thiếu vị trí, đang hỏi lại: {need_location}."
+    },
+    {
+      "id": "luc_luong",
+      "text": "Lực lượng: {teams_busy}/{teams_total} đội đang làm nhiệm vụ."
+    },
+    {
+      "id": "theo_xa",
+      "text": "Theo xã/phường: {list:by_commune}."
+    }
+  ],
+  "footer": "Số liệu tính trực tiếp từ hệ thống; bản nháp cần Chỉ huy ký duyệt trước khi gửi (POL-006)."
+}

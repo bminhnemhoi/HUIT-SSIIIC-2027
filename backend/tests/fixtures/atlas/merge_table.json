@@ -1,0 +1,4 @@
+{
+  "M1": { "name": "Tỉnh Gộp Một (tổng hợp)", "from": ["P1", "P2"] },
+  "M2": { "name": "Tỉnh Gộp Hai (tổng hợp)", "from": ["P3", "P4"] }
+}

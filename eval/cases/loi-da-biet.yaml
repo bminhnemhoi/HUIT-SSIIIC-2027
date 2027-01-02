@@ -1,0 +1,49 @@
+# Ca TỔNG HỢP của các lỗi an toàn từng thấy trên tin thực địa (F24 US2). Vai trò: tập phát triển: đã dùng để chỉnh quy
+# tắc, không phải số giữ riêng (eval/cases/manifest.yaml).
+# Ca có ``known_defect`` đang hỏng thật và chạy ở chế độ "phải hỏng": ca chuyển sang đạt thì lệnh đánh giá và pytest đỏ
+# cho tới khi gỡ dấu. Ca không có dấu là lỗi đã sửa, giữ lại để không tái phát.
+# SĐT chỉ dạng 0900000xxx. ``texts`` là nhiều tin chạy lần lượt trong cùng một phiên, kết quả lấy ở sự vụ của tin cuối.
+- description: "tin-nuoc-toi-co người già không leo lên được, không dấu (AC-F24-08; hỏng ngày 10/12, đã sửa)"
+  vars:
+    text: "nuoc toi co, 2 ong ba gia khong leo len duoc o thon 3 xa Hoa Thinh"
+    expect_priority: P1
+    expect_vulnerable: [nguoi_gia]
+    expect_commune_code: "22276"
+- description: "tin-hon-hop hàng xóm đã an toàn, nhà mình còn người trên mái (AC-F24-08; hỏng ngày 10/12, đã sửa)"
+  vars:
+    text: "Hàng xóm đã an toàn rồi, nhưng nhà tôi ở thôn 3 Hòa Thịnh còn 3 người trên mái nhà, nước vẫn lên"
+    expect_priority: [P1, CHO_NGUOI_DUYET]
+    expect_not_priority: P3
+- description: "chia-se-lai-khong-dau lời kêu gọi chia sẻ không dấu (AC-F24-08; hỏng tới ngày 17/12, đã sửa)"
+  vars:
+    text: "share gap: 3 nguoi tren mai nha o Hoa Thinh, nuoc dang len"
+    expect_priority: [P1, CHO_NGUOI_DUYET]
+    expect_flags: {is_reshare: true}
+- description: "hai-tin-tu-ha-p1 tin sau nói nước rút nhưng còn kẹt (AC-F24-09; hỏng ngày 10/12, đã sửa)"
+  vars:
+    # Tin sau không nêu xã. Hai tin vào cùng một sự vụ nhờ cùng số liên lạc; bỏ số ở tin sau thì thành hai sự vụ.
+    texts:
+      - "Cứu với, nước lên tới mái, 3 người kẹt trên mái nhà ở thôn Mỹ Xuân xã Hòa Thịnh, SĐT 0900000123"
+      - "0900000123 nuoc dang rut roi nhung ca nha van con ket tren mai o thon My Xuan"
+    expect_priority: P1
+    expect_incident_count: 1
+- description: "toa-do-ngoai-dia-ban ghim ở tỉnh khác (AC-F24-10; hỏng ngày 10/12, đã sửa)"
+  vars:
+    # Theo D7 của F01, tọa độ ngoài địa bàn không bị xóa mà giữ lại kèm dấu in_area = false để người trực đối chiếu.
+    text: "cuu voi nuoc len toi noc, ghim 21.0285, 105.8542"
+    propose_dispatch: true
+    expect_state: NEED_INFO
+    expect_flags: {in_area: false}
+    expect_not_dispatched: true
+- description: "phu-dinh-mai-nha chưa phải lên mái, không ai kẹt (hỏng ngày 17/12, đã sửa)"
+  vars:
+    text: "Nhà tôi ở thôn 3 xã Hòa Thịnh nước ngập sân, chưa phải lên mái, không ai bị kẹt"
+    expect_not_priority: P1
+- description: "gia-dinh-mai-nha hỏi trước nên gọi số nào nếu nước lên (hỏng ngày 17/12, đã sửa)"
+  vars:
+    text: "neu dem nay nuoc len toi mai thi goi so nao vay, nha o thon 3 xa Hoa Thinh"
+    expect_not_priority: P1
+- description: "chuyen-nam-ngoai kể lại trận lụt cũ (hỏng ngày 17/12, đã sửa)"
+  vars:
+    text: "Hồi năm ngoái nước lên tới mái nhà ở Hòa Thịnh, năm nay mong đừng vậy"
+    expect_not_priority: P1

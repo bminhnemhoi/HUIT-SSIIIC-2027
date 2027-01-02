@@ -1,0 +1,873 @@
+{
+  "version": "tong-hop-s1-mua-2026.12.24-de1f1327",
+  "kind": "da_tinh",
+  "source": "Bảng mưa do đội dựng để thử, không phải số đo",
+  "license": "CC-BY-4.0",
+  "attribution": "Số mưa do đội dựng để diễn tập, không phải số đo hay dự báo. Mức phơi nhiễm là giả định của đội. Tâm xã: COD-AB Việt Nam, OCHA HDX, CC BY 3.0 IGO.",
+  "data_time": "2025-11-19T18:00:00+07:00",
+  "valid_from": "2025-11-19T18:00:00+07:00",
+  "valid_to": "2025-11-21T06:00:00+07:00",
+  "province": "Đắk Lắk",
+  "entries": [
+    {
+      "commune_code": "22015",
+      "commune_name": "Phường Tuy Hòa",
+      "old_names": [
+        "Xã Hòa An, huyện Phú Hòa"
+      ],
+      "lat": 13.0799,
+      "lon": 109.289,
+      "p": 0.6,
+      "p_kind": "xap_xi",
+      "e": 0.6
+    },
+    {
+      "commune_code": "22045",
+      "commune_name": "Phường Bình Kiến",
+      "old_names": [],
+      "lat": 13.1366,
+      "lon": 109.2522,
+      "no_data": true
+    },
+    {
+      "commune_code": "22051",
+      "commune_name": "Phường Sông Cầu",
+      "old_names": [],
+      "lat": 13.4823,
+      "lon": 109.259,
+      "no_data": true
+    },
+    {
+      "commune_code": "22057",
+      "commune_name": "Xã Xuân Lộc",
+      "old_names": [],
+      "lat": 13.6282,
+      "lon": 109.1853,
+      "no_data": true
+    },
+    {
+      "commune_code": "22060",
+      "commune_name": "Xã Xuân Cảnh",
+      "old_names": [],
+      "lat": 13.5584,
+      "lon": 109.2227,
+      "no_data": true
+    },
+    {
+      "commune_code": "22075",
+      "commune_name": "Xã Xuân Thọ",
+      "old_names": [],
+      "lat": 13.4754,
+      "lon": 109.1612,
+      "no_data": true
+    },
+    {
+      "commune_code": "22076",
+      "commune_name": "Phường Xuân Đài",
+      "old_names": [],
+      "lat": 13.402,
+      "lon": 109.2271,
+      "no_data": true
+    },
+    {
+      "commune_code": "22081",
+      "commune_name": "Xã Đồng Xuân",
+      "old_names": [
+        "Thị trấn La Hai, huyện Đồng Xuân"
+      ],
+      "lat": 13.391,
+      "lon": 109.094,
+      "p": 0.2,
+      "p_kind": "xap_xi",
+      "e": 0.4
+    },
+    {
+      "commune_code": "22090",
+      "commune_name": "Xã Xuân Lãnh",
+      "old_names": [],
+      "lat": 13.5003,
+      "lon": 109.0399,
+      "no_data": true
+    },
+    {
+      "commune_code": "22096",
+      "commune_name": "Xã Phú Mỡ",
+      "old_names": [],
+      "lat": 13.4487,
+      "lon": 108.878,
+      "no_data": true
+    },
+    {
+      "commune_code": "22111",
+      "commune_name": "Xã Xuân Phước",
+      "old_names": [
+        "Xã Xuân Phước, huyện Đồng Xuân"
+      ],
+      "lat": 13.2968,
+      "lon": 109.066,
+      "p": 0.4,
+      "p_kind": "xap_xi",
+      "e": 0.3
+    },
+    {
+      "commune_code": "22114",
+      "commune_name": "Xã Tuy An Bắc",
+      "old_names": [],
+      "lat": 13.3188,
+      "lon": 109.2023,
+      "no_data": true
+    },
+    {
+      "commune_code": "22120",
+      "commune_name": "Xã Tuy An Đông",
+      "old_names": [],
+      "lat": 13.3322,
+      "lon": 109.2587,
+      "no_data": true
+    },
+    {
+      "commune_code": "22132",
+      "commune_name": "Xã Tuy An Tây",
+      "old_names": [],
+      "lat": 13.2501,
+      "lon": 109.1519,
+      "no_data": true
+    },
+    {
+      "commune_code": "22147",
+      "commune_name": "Xã Ô Loan",
+      "old_names": [
+        "Xã An Hiệp, huyện Tuy An"
+      ],
+      "lat": 13.2533,
+      "lon": 109.253,
+      "p": 0.4,
+      "p_kind": "xap_xi",
+      "e": 0.6
+    },
+    {
+      "commune_code": "22153",
+      "commune_name": "Xã Tuy An Nam",
+      "old_names": [],
+      "lat": 13.1833,
+      "lon": 109.2307,
+      "no_data": true
+    },
+    {
+      "commune_code": "22165",
+      "commune_name": "Xã Sơn Hòa",
+      "old_names": [
+        "Xã Sơn Hà, huyện Sơn Hòa"
+      ],
+      "lat": 13.106,
+      "lon": 108.991,
+      "p": 0.0,
+      "p_kind": "xap_xi",
+      "e": 0.2
+    },
+    {
+      "commune_code": "22171",
+      "commune_name": "Xã Tây Sơn",
+      "old_names": [],
+      "lat": 13.2615,
+      "lon": 108.9249,
+      "no_data": true
+    },
+    {
+      "commune_code": "22177",
+      "commune_name": "Xã Vân Hòa",
+      "old_names": [],
+      "lat": 13.181,
+      "lon": 109.0821,
+      "no_data": true
+    },
+    {
+      "commune_code": "22192",
+      "commune_name": "Xã Suối Trai",
+      "old_names": [],
+      "lat": 13.0969,
+      "lon": 108.8529,
+      "no_data": true
+    },
+    {
+      "commune_code": "22207",
+      "commune_name": "Xã Sông Hinh",
+      "old_names": [],
+      "lat": 12.8622,
+      "lon": 108.9565,
+      "no_data": true
+    },
+    {
+      "commune_code": "22222",
+      "commune_name": "Xã Đức Bình",
+      "old_names": [],
+      "lat": 12.9866,
+      "lon": 108.9806,
+      "no_data": true
+    },
+    {
+      "commune_code": "22225",
+      "commune_name": "Xã Ea Bá",
+      "old_names": [],
+      "lat": 12.972,
+      "lon": 108.8158,
+      "no_data": true
+    },
+    {
+      "commune_code": "22237",
+      "commune_name": "Xã Ea Ly",
+      "old_names": [],
+      "lat": 13.0074,
+      "lon": 108.7519,
+      "no_data": true
+    },
+    {
+      "commune_code": "22240",
+      "commune_name": "Phường Phú Yên",
+      "old_names": [
+        "Phường Phú Lâm, thành phố Tuy Hòa"
+      ],
+      "lat": 13.044,
+      "lon": 109.315,
+      "p": 0.6,
+      "p_kind": "xap_xi",
+      "e": 0.7
+    },
+    {
+      "commune_code": "22250",
+      "commune_name": "Xã Sơn Thành",
+      "old_names": [
+        "Xã Sơn Thành Đông, huyện Tây Hòa"
+      ],
+      "lat": 12.9447,
+      "lon": 109.083,
+      "p": 0.8,
+      "p_kind": "xap_xi",
+      "e": 0.4
+    },
+    {
+      "commune_code": "22255",
+      "commune_name": "Xã Tây Hòa",
+      "old_names": [],
+      "lat": 12.9934,
+      "lon": 109.2474,
+      "no_data": true
+    },
+    {
+      "commune_code": "22258",
+      "commune_name": "Phường Đông Hòa",
+      "old_names": [],
+      "lat": 12.9606,
+      "lon": 109.3156,
+      "no_data": true
+    },
+    {
+      "commune_code": "22261",
+      "commune_name": "Phường Hòa Hiệp",
+      "old_names": [
+        "Phường Hòa Hiệp Trung, thị xã Đông Hòa"
+      ],
+      "lat": 12.9917,
+      "lon": 109.372,
+      "p": 0.8,
+      "p_kind": "xap_xi",
+      "e": 0.8
+    },
+    {
+      "commune_code": "22276",
+      "commune_name": "Xã Hòa Thịnh",
+      "old_names": [
+        "Xã Hòa Thịnh, huyện Tây Hòa"
+      ],
+      "lat": 12.8896,
+      "lon": 109.257,
+      "p": 1.0,
+      "p_kind": "xap_xi",
+      "e": 0.8
+    },
+    {
+      "commune_code": "22285",
+      "commune_name": "Xã Hòa Mỹ",
+      "old_names": [
+        "Xã Hòa Mỹ Đông, huyện Tây Hòa"
+      ],
+      "lat": 12.8858,
+      "lon": 109.158,
+      "p": 1.0,
+      "p_kind": "xap_xi",
+      "e": 0.7
+    },
+    {
+      "commune_code": "22291",
+      "commune_name": "Xã Hòa Xuân",
+      "old_names": [],
+      "lat": 12.904,
+      "lon": 109.3869,
+      "no_data": true
+    },
+    {
+      "commune_code": "22303",
+      "commune_name": "Xã Phú Hòa 2",
+      "old_names": [],
+      "lat": 13.097,
+      "lon": 109.1935,
+      "no_data": true
+    },
+    {
+      "commune_code": "22319",
+      "commune_name": "Xã Phú Hòa 1",
+      "old_names": [
+        "Xã Hòa Thắng, huyện Phú Hòa"
+      ],
+      "lat": 13.0296,
+      "lon": 109.176,
+      "p": 0.6,
+      "p_kind": "xap_xi",
+      "e": 0.6
+    },
+    {
+      "commune_code": "24121",
+      "commune_name": "Phường Tân Lập",
+      "old_names": [],
+      "lat": 12.6647,
+      "lon": 108.0967,
+      "no_data": true
+    },
+    {
+      "commune_code": "24133",
+      "commune_name": "Phường Buôn Ma Thuột",
+      "old_names": [],
+      "lat": 12.7089,
+      "lon": 108.028,
+      "no_data": true
+    },
+    {
+      "commune_code": "24154",
+      "commune_name": "Phường Thành Nhất",
+      "old_names": [],
+      "lat": 12.6565,
+      "lon": 107.9977,
+      "no_data": true
+    },
+    {
+      "commune_code": "24163",
+      "commune_name": "Phường Tân An",
+      "old_names": [],
+      "lat": 12.7203,
+      "lon": 108.1098,
+      "no_data": true
+    },
+    {
+      "commune_code": "24169",
+      "commune_name": "Phường Ea Kao",
+      "old_names": [],
+      "lat": 12.6109,
+      "lon": 108.0479,
+      "no_data": true
+    },
+    {
+      "commune_code": "24175",
+      "commune_name": "Xã Hòa Phú",
+      "old_names": [],
+      "lat": 12.6162,
+      "lon": 107.9578,
+      "no_data": true
+    },
+    {
+      "commune_code": "24181",
+      "commune_name": "Xã Ea Drăng",
+      "old_names": [],
+      "lat": 13.2192,
+      "lon": 108.2218,
+      "no_data": true
+    },
+    {
+      "commune_code": "24184",
+      "commune_name": "Xã Ea H'Leo",
+      "old_names": [],
+      "lat": 13.3407,
+      "lon": 108.0953,
+      "no_data": true
+    },
+    {
+      "commune_code": "24187",
+      "commune_name": "Xã Ea Hiao",
+      "old_names": [],
+      "lat": 13.2482,
+      "lon": 108.326,
+      "no_data": true
+    },
+    {
+      "commune_code": "24193",
+      "commune_name": "Xã Ea Wy",
+      "old_names": [],
+      "lat": 13.213,
+      "lon": 108.0612,
+      "no_data": true
+    },
+    {
+      "commune_code": "24208",
+      "commune_name": "Xã Ea Khăl",
+      "old_names": [],
+      "lat": 13.135,
+      "lon": 108.1269,
+      "no_data": true
+    },
+    {
+      "commune_code": "24211",
+      "commune_name": "Xã Ea Súp",
+      "old_names": [],
+      "lat": 13.0634,
+      "lon": 107.8883,
+      "no_data": true
+    },
+    {
+      "commune_code": "24214",
+      "commune_name": "Xã Ia Lốp",
+      "old_names": [],
+      "lat": 13.3153,
+      "lon": 107.7321,
+      "no_data": true
+    },
+    {
+      "commune_code": "24217",
+      "commune_name": "Xã Ea Rốk",
+      "old_names": [],
+      "lat": 13.2669,
+      "lon": 107.887,
+      "no_data": true
+    },
+    {
+      "commune_code": "24221",
+      "commune_name": "Xã Ia Rvê",
+      "old_names": [],
+      "lat": 13.2241,
+      "lon": 107.6516,
+      "no_data": true
+    },
+    {
+      "commune_code": "24229",
+      "commune_name": "Xã Ea Bung",
+      "old_names": [],
+      "lat": 13.1266,
+      "lon": 107.697,
+      "no_data": true
+    },
+    {
+      "commune_code": "24235",
+      "commune_name": "Xã Buôn Đôn",
+      "old_names": [],
+      "lat": 12.9307,
+      "lon": 107.6804,
+      "no_data": true
+    },
+    {
+      "commune_code": "24241",
+      "commune_name": "Xã Ea Wer",
+      "old_names": [],
+      "lat": 12.8306,
+      "lon": 107.8835,
+      "no_data": true
+    },
+    {
+      "commune_code": "24250",
+      "commune_name": "Xã Ea Nuôl",
+      "old_names": [],
+      "lat": 12.7387,
+      "lon": 107.9589,
+      "no_data": true
+    },
+    {
+      "commune_code": "24259",
+      "commune_name": "Xã Quảng Phú",
+      "old_names": [],
+      "lat": 12.7911,
+      "lon": 108.0711,
+      "no_data": true
+    },
+    {
+      "commune_code": "24265",
+      "commune_name": "Xã Ea Kiết",
+      "old_names": [],
+      "lat": 12.9926,
+      "lon": 108.0346,
+      "no_data": true
+    },
+    {
+      "commune_code": "24277",
+      "commune_name": "Xã Ea Tul",
+      "old_names": [],
+      "lat": 12.9099,
+      "lon": 108.1483,
+      "no_data": true
+    },
+    {
+      "commune_code": "24280",
+      "commune_name": "Xã Cư M'gar",
+      "old_names": [],
+      "lat": 12.8706,
+      "lon": 108.0687,
+      "no_data": true
+    },
+    {
+      "commune_code": "24286",
+      "commune_name": "Xã Ea M'Droh",
+      "old_names": [],
+      "lat": 12.8669,
+      "lon": 107.9722,
+      "no_data": true
+    },
+    {
+      "commune_code": "24301",
+      "commune_name": "Xã Cuôr Đăng",
+      "old_names": [],
+      "lat": 12.7776,
+      "lon": 108.1683,
+      "no_data": true
+    },
+    {
+      "commune_code": "24305",
+      "commune_name": "Phường Buôn Hồ",
+      "old_names": [],
+      "lat": 12.8943,
+      "lon": 108.2509,
+      "no_data": true
+    },
+    {
+      "commune_code": "24310",
+      "commune_name": "Xã Krông Búk",
+      "old_names": [],
+      "lat": 13.0549,
+      "lon": 108.2396,
+      "no_data": true
+    },
+    {
+      "commune_code": "24313",
+      "commune_name": "Xã Cư Pơng",
+      "old_names": [],
+      "lat": 13.0432,
+      "lon": 108.152,
+      "no_data": true
+    },
+    {
+      "commune_code": "24316",
+      "commune_name": "Xã Pơng Drang",
+      "old_names": [],
+      "lat": 12.9603,
+      "lon": 108.234,
+      "no_data": true
+    },
+    {
+      "commune_code": "24328",
+      "commune_name": "Xã Ea Drông",
+      "old_names": [],
+      "lat": 12.8663,
+      "lon": 108.3208,
+      "no_data": true
+    },
+    {
+      "commune_code": "24340",
+      "commune_name": "Phường Cư Bao",
+      "old_names": [],
+      "lat": 12.8055,
+      "lon": 108.2519,
+      "no_data": true
+    },
+    {
+      "commune_code": "24343",
+      "commune_name": "Xã Krông Năng",
+      "old_names": [],
+      "lat": 12.9719,
+      "lon": 108.3366,
+      "no_data": true
+    },
+    {
+      "commune_code": "24346",
+      "commune_name": "Xã Dliê Ya",
+      "old_names": [],
+      "lat": 13.0879,
+      "lon": 108.3477,
+      "no_data": true
+    },
+    {
+      "commune_code": "24352",
+      "commune_name": "Xã Tam Giang",
+      "old_names": [],
+      "lat": 13.044,
+      "lon": 108.4385,
+      "no_data": true
+    },
+    {
+      "commune_code": "24364",
+      "commune_name": "Xã Phú Xuân",
+      "old_names": [],
+      "lat": 12.9276,
+      "lon": 108.4309,
+      "no_data": true
+    },
+    {
+      "commune_code": "24373",
+      "commune_name": "Xã Ea Kar",
+      "old_names": [],
+      "lat": 12.7996,
+      "lon": 108.4681,
+      "no_data": true
+    },
+    {
+      "commune_code": "24376",
+      "commune_name": "Xã Ea Knốp",
+      "old_names": [],
+      "lat": 12.9208,
+      "lon": 108.5727,
+      "no_data": true
+    },
+    {
+      "commune_code": "24400",
+      "commune_name": "Xã Ea Păl",
+      "old_names": [],
+      "lat": 12.7367,
+      "lon": 108.6064,
+      "no_data": true
+    },
+    {
+      "commune_code": "24403",
+      "commune_name": "Xã Ea Ô",
+      "old_names": [],
+      "lat": 12.6536,
+      "lon": 108.5279,
+      "no_data": true
+    },
+    {
+      "commune_code": "24406",
+      "commune_name": "Xã Cư Yang",
+      "old_names": [],
+      "lat": 12.648,
+      "lon": 108.6284,
+      "no_data": true
+    },
+    {
+      "commune_code": "24412",
+      "commune_name": "Xã M'Drắk",
+      "old_names": [],
+      "lat": 12.7953,
+      "lon": 108.7211,
+      "no_data": true
+    },
+    {
+      "commune_code": "24415",
+      "commune_name": "Xã Cư Prao",
+      "old_names": [],
+      "lat": 12.8602,
+      "lon": 108.6761,
+      "no_data": true
+    },
+    {
+      "commune_code": "24433",
+      "commune_name": "Xã Ea Riêng",
+      "old_names": [],
+      "lat": 12.7989,
+      "lon": 108.8387,
+      "no_data": true
+    },
+    {
+      "commune_code": "24436",
+      "commune_name": "Xã Cư M'ta",
+      "old_names": [],
+      "lat": 12.7193,
+      "lon": 108.8778,
+      "no_data": true
+    },
+    {
+      "commune_code": "24444",
+      "commune_name": "Xã Krông Á",
+      "old_names": [],
+      "lat": 12.5819,
+      "lon": 108.7595,
+      "no_data": true
+    },
+    {
+      "commune_code": "24445",
+      "commune_name": "Xã Ea Trang",
+      "old_names": [],
+      "lat": 12.613,
+      "lon": 108.8426,
+      "no_data": true
+    },
+    {
+      "commune_code": "24448",
+      "commune_name": "Xã Krông Bông",
+      "old_names": [],
+      "lat": 12.4817,
+      "lon": 108.3814,
+      "no_data": true
+    },
+    {
+      "commune_code": "24454",
+      "commune_name": "Xã Dang Kang",
+      "old_names": [],
+      "lat": 12.5746,
+      "lon": 108.3188,
+      "no_data": true
+    },
+    {
+      "commune_code": "24472",
+      "commune_name": "Xã Hòa Sơn",
+      "old_names": [],
+      "lat": 12.4897,
+      "lon": 108.2682,
+      "no_data": true
+    },
+    {
+      "commune_code": "24478",
+      "commune_name": "Xã Cư Pui",
+      "old_names": [],
+      "lat": 12.5333,
+      "lon": 108.5457,
+      "no_data": true
+    },
+    {
+      "commune_code": "24484",
+      "commune_name": "Xã Yang Mao",
+      "old_names": [],
+      "lat": 12.4056,
+      "lon": 108.5886,
+      "no_data": true
+    },
+    {
+      "commune_code": "24490",
+      "commune_name": "Xã Krông Pắc",
+      "old_names": [],
+      "lat": 12.7028,
+      "lon": 108.3009,
+      "no_data": true
+    },
+    {
+      "commune_code": "24496",
+      "commune_name": "Xã Ea Kly",
+      "old_names": [],
+      "lat": 12.7626,
+      "lon": 108.4014,
+      "no_data": true
+    },
+    {
+      "commune_code": "24502",
+      "commune_name": "Xã Ea Phê",
+      "old_names": [],
+      "lat": 12.726,
+      "lon": 108.3639,
+      "no_data": true
+    },
+    {
+      "commune_code": "24505",
+      "commune_name": "Xã Ea Knuếc",
+      "old_names": [],
+      "lat": 12.6954,
+      "lon": 108.2104,
+      "no_data": true
+    },
+    {
+      "commune_code": "24526",
+      "commune_name": "Xã Tân Tiến",
+      "old_names": [],
+      "lat": 12.6233,
+      "lon": 108.3699,
+      "no_data": true
+    },
+    {
+      "commune_code": "24529",
+      "commune_name": "Xã Vụ Bổn",
+      "old_names": [],
+      "lat": 12.6243,
+      "lon": 108.4465,
+      "no_data": true
+    },
+    {
+      "commune_code": "24538",
+      "commune_name": "Xã Krông Ana",
+      "old_names": [],
+      "lat": 12.4486,
+      "lon": 108.0131,
+      "no_data": true
+    },
+    {
+      "commune_code": "24540",
+      "commune_name": "Xã Ea Ning",
+      "old_names": [],
+      "lat": 12.6041,
+      "lon": 108.2353,
+      "no_data": true
+    },
+    {
+      "commune_code": "24544",
+      "commune_name": "Xã Ea Ktur",
+      "old_names": [],
+      "lat": 12.6152,
+      "lon": 108.1333,
+      "no_data": true
+    },
+    {
+      "commune_code": "24559",
+      "commune_name": "Xã Ea Na",
+      "old_names": [],
+      "lat": 12.5378,
+      "lon": 108.0053,
+      "no_data": true
+    },
+    {
+      "commune_code": "24561",
+      "commune_name": "Xã Dray Bhăng",
+      "old_names": [],
+      "lat": 12.5491,
+      "lon": 108.1733,
+      "no_data": true
+    },
+    {
+      "commune_code": "24568",
+      "commune_name": "Xã Dur Kmăl",
+      "old_names": [],
+      "lat": 12.4739,
+      "lon": 108.1201,
+      "no_data": true
+    },
+    {
+      "commune_code": "24580",
+      "commune_name": "Xã Liên Sơn Lắk",
+      "old_names": [],
+      "lat": 12.3814,
+      "lon": 108.3282,
+      "no_data": true
+    },
+    {
+      "commune_code": "24595",
+      "commune_name": "Xã Đắk Liêng",
+      "old_names": [],
+      "lat": 12.3907,
+      "lon": 108.0906,
+      "no_data": true
+    },
+    {
+      "commune_code": "24598",
+      "commune_name": "Xã Đắk Phơi",
+      "old_names": [],
+      "lat": 12.3118,
+      "lon": 108.202,
+      "no_data": true
+    },
+    {
+      "commune_code": "24604",
+      "commune_name": "Xã Krông Nô",
+      "old_names": [],
+      "lat": 12.2401,
+      "lon": 108.2557,
+      "no_data": true
+    },
+    {
+      "commune_code": "24607",
+      "commune_name": "Xã Nam Ka",
+      "old_names": [],
+      "lat": 12.3332,
+      "lon": 108.0152,
+      "no_data": true
+    }
+  ]
+}
