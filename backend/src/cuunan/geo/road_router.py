@@ -239,9 +239,20 @@ class RoadNetwork:
         if not len(hit):
             return _Closed(flooded, zone, rim, blocked, {}, nothing.stub_edges, nothing.stubs)
         lines = self.lines[hit]
-        wet, owner = shapely.get_coordinates(shapely.intersection(lines, zone), return_index=True)
+        # Đoạn chìm hẳn thì không còn phần khô. Đoạn còn lại chỉ cắt với những mảnh ngập nó chạm, không với cả lớp: lớp vệ
+        # tinh có hàng trăm mảnh, cắt cả lớp mất cả phút. Các mảnh rời nhau nên điểm ướt thu được như nhau.
+        sunk = shapely.contains_properly(zone, lines)
+        part_wet = np.flatnonzero(~sunk)
+        pools = shapely.get_parts(zone)
+        pool_of, at_line = shapely.STRtree(lines[part_wet]).query(pools, predicate="intersects")
+        line_of = part_wet[at_line]
+        wet, pair = shapely.get_coordinates(
+            shapely.intersection(lines[line_of], pools[pool_of]), return_index=True
+        )
+        owner = line_of[pair]
         at = shapely.points(wet)
         head, tail = self.length[hit].copy(), self.length[hit].copy()
+        head[sunk] = tail[sunk] = 0.0
         np.minimum.at(head, owner, shapely.line_locate_point(lines[owner], at))
         np.minimum.at(tail, owner, shapely.line_locate_point(shapely.reverse(lines)[owner], at))
         dry: dict[int, tuple[float, float]] = {}

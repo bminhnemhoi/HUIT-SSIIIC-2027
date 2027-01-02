@@ -28,6 +28,7 @@ export function imagerySources(sharpId: string, minzoom = 0): StyleSpecification
 /** Địa hình, ảnh nền và ranh phường. Ảnh lưu sẵn luôn nằm dưới ảnh nét, nên mất mạng vẫn còn nền. */
 export function sceneStyle(meta: Meta3D, ward: GeoJSON.FeatureCollection, base: string): StyleSpecification {
   const [w, s, e, n] = meta.baseBounds;
+  const [pw, ps, pe, pn] = meta.patch;
   const rings = ward.features.flatMap((f) => (f.geometry.type === "MultiPolygon" ? f.geometry.coordinates.map((p) => p[0]) : f.geometry.type === "Polygon" ? [f.geometry.coordinates[0]] : []));
   const outside: GeoJSON.Feature = {
     type: "Feature",
@@ -55,6 +56,7 @@ export function sceneStyle(meta: Meta3D, ward: GeoJSON.FeatureCollection, base: 
     sources: {
       nen: { type: "image", url: `${base}${DATA_URL}/base.webp`, coordinates: [[w, n], [e, n], [e, s], [w, s]] },
       ...imagerySources(SHARP_SOURCE),
+      ...(ARCGIS_KEY && { "va-may": { type: "image" as const, url: `${base}${DATA_URL}/va-may.webp`, coordinates: [[pw, pn], [pe, pn], [pe, ps], [pw, ps]] as [[number, number], [number, number], [number, number], [number, number]] } }),
       dem,
       "dem-bong": dem,
       duong: { type: "geojson", data: `${base}${DATA_URL}/roads.geojson` },
@@ -75,7 +77,7 @@ export function sceneStyle(meta: Meta3D, ward: GeoJSON.FeatureCollection, base: 
     layers: [
       { id: "dat", type: "background", paint: { "background-color": t["map-paper"] } },
       { id: "nen", type: "raster", source: "nen", paint: tone },
-      ...(ARCGIS_KEY ? [ROUGH_SOURCE, SHARP_SOURCE].map((id) => ({ id, type: "raster" as const, source: id, paint: tone })) : []),
+      ...(ARCGIS_KEY ? [ROUGH_SOURCE, SHARP_SOURCE, "va-may"].map((id) => ({ id, type: "raster" as const, source: id, paint: tone })) : []),
       {
         id: "bong-nui",
         type: "hillshade",

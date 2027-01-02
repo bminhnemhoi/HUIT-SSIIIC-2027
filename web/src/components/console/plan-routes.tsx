@@ -20,7 +20,7 @@ export function usePlanMapRoutes(plan: DispatchPlan | null, routes: MapRoute[]):
  * Nguồn của từng loại tuyến và phiên bản lớp chặn phương án đã dùng (AC-F23-12), trên tờ lệnh. Không đọc được
  * tuyến thì bản đồ vẽ đường chim bay, và phải nói ra: lệnh vẫn ghi thời gian theo tuyến đường bộ.
  */
-export function PlanRouteKey({ plan, routes }: { plan: DispatchPlan; routes: readonly MapRoute[] }) {
+export function PlanRouteKey({ plan, routes, on3d = false }: { plan: DispatchPlan; routes: readonly MapRoute[]; on3d?: boolean }) {
   const identity = useIdentity();
   const { isError } = usePlanRoutes(plan.plan_id, CLOSURE_ROLES.includes(identity.role));
   if (routes.length === 0) return null;
@@ -28,9 +28,12 @@ export function PlanRouteKey({ plan, routes }: { plan: DispatchPlan; routes: rea
   return (
     <section aria-label="Tuyến trên bản đồ" className="space-y-1 pl-5.5 text-xs text-ink-soft">
       <h3 className="font-semibold text-ink">Tuyến trên bản đồ</h3>
-      <ul className="space-y-1">
-        <RouteKeyItems routes={routes} />
-      </ul>
+      {/* Bản đồ 3D có chú giải riêng ngay trên bản đồ: nét ở đó nói đã duyệt hay chưa. */}
+      {!on3d && (
+        <ul className="space-y-1">
+          <RouteKeyItems routes={routes} />
+        </ul>
+      )}
       {isError && <p className="font-medium text-ink">Chưa tải được tuyến của máy chủ, bản đồ đang vẽ đường chim bay.</p>}
       {version && (
         <p>

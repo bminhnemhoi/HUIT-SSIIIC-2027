@@ -441,15 +441,20 @@ uniform vec3 uEye;
 varying float vAlong;
 varying float vEdge;
 varying float vM;
+varying float vMetre;
+varying float vWidth;
 uniform float uLength;
+uniform float uWide; // phần dày thêm; lớp không đặt thì bằng 0
 void main() {
   float d = length(uEye - position);
-  float w = clamp(d * 0.0042, 2.6, 46.0);
+  float w = clamp(d * 0.0042, 2.6, 46.0) * (1.0 + uWide);
   vec3 p = position;
   p.xy += aSide * w;
   p.z += 0.8 + d * 0.0022;
   vAlong = aAlong;
   vM = aAlong * uLength / w;
+  vMetre = aAlong * uLength;
+  vWidth = w;
   vEdge = gl_VertexID % 2 == 0 ? -1.0 : 1.0;
   gl_Position = projectionMatrix * vec4(p, 1.0);
 }`;
@@ -459,18 +464,26 @@ uniform vec3 uTone;
 uniform float uDraw;
 uniform float uClock;
 uniform float uDashed;
+uniform float uWide;
 varying float vAlong;
 varying float vEdge;
 varying float vM;
+varying float vMetre;
+varying float vWidth;
 void main() {
   if (vAlong > uDraw) discard;
   float e = abs(vEdge);
   float core = smoothstep(0.52, 0.40, e);
   float glow = smoothstep(1.0, 0.35, e);
-  if (uDashed > 0.5 && fract(vM * 0.16) > 0.55) discard;
+  if (uWide > 0.0) {
+    // Tuyến điều động: nét dài theo mét, nhảy bậc gấp đôi theo khoảng nhìn. Chia theo bề rộng nội suy thì nét giãn ra và có
+    // đoạn trông như nét liền, tức là như đã duyệt. 1: nét ngắn. 2: nét dài, đã duyệt mà đường chỉ là ước lượng.
+    float period = exp2(floor(log2(vWidth * (uDashed > 1.5 ? 9.0 : 3.5)) + 0.5));
+    if (uDashed > 0.5 && fract(vMetre / period) > (uDashed > 1.5 ? 0.8 : 0.5)) discard;
+  } else if (uDashed > 0.5 && fract(vM * 0.16) > 0.55) discard;
   float flow = uDashed > 0.5 ? 0.0 : smoothstep(0.75, 1.0, fract(vM * 0.035 - uClock * 0.55));
   vec3 c = mix(uTone, vec3(1.0), core * (0.25 + flow * 0.6));
-  gl_FragColor = vec4(c, max(core * 0.96, glow * 0.34) * (uDashed > 0.5 ? 0.8 : 1.0));
+  gl_FragColor = vec4(c, max(core * 0.96, glow * 0.34) * (uDashed > 0.5 && uDashed < 1.5 ? 0.8 : 1.0));
 }`;
 
 /** Mặt biển: một tấm phẳng ở cao độ 0, cắt theo đường bờ của bản đồ. Che mây và vệt ghép ảnh có sẵn trong ảnh vệ tinh. */
@@ -488,18 +501,27 @@ precision highp float;
 ${COMMON}
 uniform sampler2D uSea;
 uniform vec3 uSeaBox; // mép tây, mép bắc, 1 / cạnh
+uniform sampler2D uSeaFar; // biển thô mà rộng, dùng ngoài khung uSea
+uniform vec3 uSeaFarBox;
 uniform float uClock;
 varying vec3 vWorld;
 ${WAVES}
+// Một điểm ảnh của uSeaFar rộng bằng chừng 10 điểm của uSea, nên đọc thấp hơn 3,4 mức cho mờ như nhau.
+float seaAt(vec2 uv, vec2 wide, float inner, float lod) {
+  return mix(textureLod(uSeaFar, wide, max(lod - 3.4, 0.0)).r, textureLod(uSea, uv, lod).r, inner);
+}
 void main() {
   vec2 q = vWorld.xy;
   vec2 uv = vec2(q.x - uSeaBox.x, uSeaBox.y - q.y) * uSeaBox.z;
-  float s = texture2D(uSea, uv).r + (vnoise(q * 0.05) - 0.5) * 0.18;
+  vec2 farUv = vec2(q.x - uSeaFarBox.x, uSeaFarBox.y - q.y) * uSeaFarBox.z;
+  vec2 e = min(uv, 1.0 - uv);
+  float inner = smoothstep(0.0, 0.04, min(e.x, e.y));
+  float s = mix(texture2D(uSeaFar, farUv).r, texture2D(uSea, uv).r, inner) + (vnoise(q * 0.05) - 0.5) * 0.18;
   float soft = clamp(fwidth(s), 0.05, 0.4);
   float body = smoothstep(0.5 - soft, 0.5 + soft, s);
-  // Ra gần mép khung thì tan vào ảnh nền.
-  vec2 e = min(uv, 1.0 - uv);
-  body *= smoothstep(0.0, 0.12, min(e.x + step(uv.x, 0.5), e.y));
+  // Hết khung xa thì tan vào ảnh nền; ở đó sương đã che gần kín.
+  vec2 rim = min(farUv, 1.0 - farUv);
+  body *= smoothstep(0.0, 0.10, min(rim.x, rim.y));
   if (body < 0.01) discard;
   vec3 v = normalize(uEye - vWorld);
   float dist = length(uEye - vWorld);
@@ -515,8 +537,8 @@ void main() {
              + ripple(g2, 2.4, vec2(0.30, -0.12), grain) * 0.044;
   vec3 n = normalize(vec3(slope * (0.7 + 0.8 * gust), 1.0));
   // Càng xa bờ càng sẫm: mức ảnh thu nhỏ của bản đồ biển cho biết gần hay xa bờ.
-  float off = smoothstep(0.5, 1.0, textureLod(uSea, uv, 6.0).r);
-  float shore = smoothstep(0.5, 0.98, textureLod(uSea, uv, 3.0).r);
+  float off = smoothstep(0.5, 1.0, seaAt(uv, farUv, inner, 6.0));
+  float shore = smoothstep(0.5, 0.98, seaAt(uv, farUv, inner, 3.0));
   vec3 col = mix(vec3(0.33, 0.33, 0.25), vec3(0.115, 0.215, 0.225), shore);
   col = mix(col, vec3(0.045, 0.125, 0.155), off * 0.85);
   col *= 0.94 + 0.12 * vnoise(q / 420.0);
@@ -529,7 +551,7 @@ void main() {
   // Sóng bạc đầu chạy vào bờ.
   float near = 1.0 - smoothstep(0.55, 0.95, textureLod(uSea, uv, 2.0).r);
   float line = sin(textureLod(uSea, uv, 3.0).r * 34.0 + uClock * 0.7 + vnoise(q * 0.02) * 5.0) * 0.5 + 0.5;
-  float foam = near * smoothstep(0.62, 0.95, line * 0.75 + vnoise(q * 0.16 + uClock * 0.1) * 0.4);
+  float foam = inner * near * smoothstep(0.62, 0.95, line * 0.75 + vnoise(q * 0.16 + uClock * 0.1) * 0.4);
   col = mix(col, vec3(0.86, 0.87, 0.84), foam * 0.75 * (1.0 - 0.5 * wide));
   gl_FragColor = vec4(haze(col, vWorld), body * 0.97);
 }`;

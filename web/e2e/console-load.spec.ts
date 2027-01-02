@@ -264,8 +264,11 @@ test("chon dong dau roi cuon xuong", async ({ page, request }) => {
   await first.click();
   await expect(first).toHaveAttribute("aria-selected", "true");
 
-  await queue.evaluate((el) => el.scrollTo({ top: 6_000 }));
-  await expect(queue.locator('[data-index="100"]')).toHaveCount(1);
+  // Cuộn tới giữa danh sách, không theo số pixel: chiều cao một dòng đổi theo nội dung thẻ.
+  await expect(async () => {
+    await queue.evaluate((el) => el.scrollTo({ top: (el.scrollHeight - el.clientHeight) / 2 }));
+    await expect(queue.locator('[data-index="100"]')).toHaveCount(1, { timeout: 1_000 });
+  }).toPass({ timeout: 15_000 });
   await expect(first, "Một sự vụ chỉ được là một dòng").toHaveCount(1);
 });
 

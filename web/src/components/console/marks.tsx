@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { Priority, ResultSource } from "@/lib/api/types";
 import { PRIORITY_LONG_VI, PRIORITY_VI } from "@/lib/vocab";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -54,6 +54,35 @@ export function PriorityGlyph({ priority, size = 12, className }: { priority: Pr
         </svg>
       );
   }
+}
+
+/** Trên ô đặc, ký hiệu lấy màu chữ của ô: cùng màu với nền thì không thấy hình. */
+const SOLID_GLYPH: Record<string, CSSProperties | undefined> = {
+  P1: { "--p1": "currentColor" } as CSSProperties,
+  P2: { "--p2": "currentColor" } as CSSProperties,
+};
+
+/** Ô mức đầu dòng: hình và chữ đủ to để đọc từ xa. Chờ người trực tự đánh giá thì ô trống, không lộ mức máy đề xuất. */
+export function LevelTile({ priority, blind }: { priority: Priority | null; blind: boolean }) {
+  if (blind) {
+    return (
+      <span aria-hidden className="grid size-11 place-items-center rounded-control border border-dashed border-rule-strong text-ui-md font-semibold text-ink">
+        ?
+      </span>
+    );
+  }
+  const short = priority === "P1" || priority === "P2" || priority === "P3";
+  return (
+    <span className={cn("grid size-11 content-center justify-items-center gap-1 rounded-control border", priority ? PRIORITY_STYLE[priority] : "border-rule-strong text-ink-soft")} style={SOLID_GLYPH[priority ?? "none"]}>
+      <PriorityGlyph priority={priority} size={short ? 13 : 16} />
+      {short && (
+        <span aria-hidden className="text-xs leading-none font-bold">
+          {PRIORITY_VI[priority]}
+        </span>
+      )}
+      <span className="sr-only">{priority ? `Mức ${PRIORITY_VI[priority]}` : "Chưa xếp mức"}, </span>
+    </span>
+  );
 }
 
 /** Nhãn mức ưu tiên dạng viên: ký hiệu hình + chữ. Màu chỉ dùng cho mức, không dùng trang trí. */

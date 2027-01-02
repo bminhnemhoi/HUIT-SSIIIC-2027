@@ -57,13 +57,13 @@ function HouseholdFooterButton({ onOpen }: { onOpen: () => void }) {
     <button
       type="button"
       onClick={onOpen}
-      className="flex min-h-10 shrink-0 items-center justify-between gap-2 border-t border-rule px-5 py-1 text-left text-xs text-ink-soft outline-offset-[-2px] transition-colors hover:bg-secondary hover:text-ink"
+      className="flex min-h-10 shrink-0 flex-col items-start justify-center gap-0.5 border-t border-rule px-5 py-2 text-left text-xs text-ink-soft outline-offset-[-2px] transition-colors hover:bg-secondary hover:text-ink"
     >
       <span className="shrink-0 whitespace-nowrap">
         <b className="font-semibold text-ink tabular">{total}</b> hộ chưa rõ tình trạng
       </span>
       {cov && cov.in_flood > 0 && (
-        <span className="min-w-0 text-right leading-tight">
+        <span className="min-w-0 leading-snug">
           <CoverageText coverage={cov} />
         </span>
       )}

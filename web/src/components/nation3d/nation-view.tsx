@@ -8,34 +8,27 @@ import { InfoIcon, LifeBuoyIcon, SearchIcon, Undo2Icon, XIcon } from "lucide-rea
 import type { Map as MLMap, Marker } from "maplibre-gl";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { drawsOnCpu, sharpRatio } from "@/components/province3d/gpu";
-import { floodShapes } from "@/components/nation3d/flood-mask";
 import { hazardRows, layerOf, rivers, type HazardKind } from "@/components/province3d/hazard-data";
 import { HazardLines } from "@/components/province3d/hazard-panel";
-import { imageryUrl } from "@/components/province3d/map-style";
-import { boxAround, cellsOf, useHazardCells, useHazardLayers, useHazards } from "@/components/province3d/use-hazards";
+import { boxAround, useHazards } from "@/components/province3d/use-hazards";
 import { DOCK_LEFT, DOCK_SHEET, NARROW_QUERY } from "@/components/shell/console-shell";
 import { Button } from "@/components/ui/button";
 import { TOKENS } from "@/design/tokens";
 import { useIncidents } from "@/lib/api/queries";
-import { E2E_HOOKS, PRESENT_MODE, VN_PROVINCES_URL } from "@/lib/config";
+import { E2E_HOOKS, PRESENT_MODE } from "@/lib/config";
 import { attachTestHook } from "@/lib/test-hook";
 import { useMedia } from "@/lib/use-media";
 import { cn } from "@/lib/utils";
 import { CLOSED_STATES } from "@/lib/vocab";
+import { VN, openNation } from "./boot";
 import { ARCHIPELAGOS, centre, communeAt, fold, heartOf, levelOf, provincesOf, search, shortName, type BBox4, type Commune, type Hit, type Level, type Province } from "./communes";
-import { HOUSE_MIN_ZOOM, NATION_LAYER_ID, createNationLayer, type NationLayer } from "./house-layer";
-import { skipIdlePairs } from "./terrain-pairs";
+import { HOUSE_MIN_ZOOM, type NationLayer } from "./house-layer";
 import { LANDMARK_DIR, landmarkZoom, searchLandmarks, type Landmark, type SightPhoto } from "./landmarks";
-import { VN_DATA, nationStyle } from "./nation-style";
 import { addPoints, hasPoints, pointAt, type RescuePoint } from "./points";
 import { SightCard } from "./sight-card";
-import { blend, clipTo, isFine, paintUnseen, shapeAt, shapesOf, softened, type Shape } from "./scope";
+import { blend, clipTo, paintUnseen, shapeAt, type Shape } from "./scope";
+import { useNationFlood } from "./use-nation-flood";
 
-/** Khung mở đầu phải thấy trọn đất liền, Hoàng Sa và Trường Sa. */
-const VN: BBox4 = [102.1, 7.2, 116.4, 23.4];
-/** Từ mức này một ô ngập 160 m đã to hơn 20 điểm ảnh: cần bản mịn. */
-const FINE_ZOOM = 12.8;
 const NATION: BBox4 = [102, 6.5, 117.5, 23.5];
 /** Khung tấm ảnh phủ mờ: trọn lãnh thổ. */
 const FOG: BBox4 = [102, 6, 118, 24];
@@ -65,8 +58,7 @@ function clearShift(card: number): number {
 
 export function NationView() {
   const box = useRef<HTMLDivElement>(null);
-  const layerRef = useRef<NationLayer | null>(null);
-  const [stage, setStage] = useState<{ map: MLMap; Ctor: typeof Marker } | null>(null);
+  const [stage, setStage] = useState<{ map: MLMap; Ctor: typeof Marker; layer: NationLayer } | null>(null);
   const [communes, setCommunes] = useState<Commune[]>([]);
   const [shapes, setShapes] = useState<Shape[]>([]);
   const [landmarks, setLandmarks] = useState<Landmark[]>([]);
@@ -83,8 +75,6 @@ export function NationView() {
   const [infoOpen, setInfoOpen] = useState(false);
   const [unseen, setUnseen] = useState(false);
   const [level, setLevel] = useState<Level>("nation");
-  /** Khung nửa độ đang nhìn khi đã phóng gần, để xin bản ngập 20 m dù người dùng chưa chọn xã nào. */
-  const [look, setLook] = useState("");
   /** Các chỗ đứng trước, để quay lại từng bước. */
   const [trail, setTrail] = useState<Pose[]>([]);
   const lastFlight = useRef(0);
@@ -166,74 +156,29 @@ export function NationView() {
 
   useEffect(() => {
     const ctrl = new AbortController();
-    let map: MLMap | null = null;
     let detach: () => void = () => {};
+    let drop: () => void = () => {};
     void (async () => {
       try {
-        const base = window.location.origin;
-        const [ml, pm, list, borders, sightList] = await Promise.all([
-          import("maplibre-gl"),
-          import("pmtiles"),
-          fetch(`${VN_DATA}/communes.json`, { signal: ctrl.signal }).then((r) => (r.ok ? (r.json() as Promise<{ communes: Commune[] }>) : null)),
-          fetch(VN_PROVINCES_URL, { signal: ctrl.signal }).then((r) => {
-            if (!r.ok) throw new Error("ranh giới tỉnh");
-            return r.json() as Promise<GeoJSON.FeatureCollection>;
-          }),
-          // Thiếu bảng này thì bản đồ vẫn chạy, chỉ không có danh thắng.
-          fetch(`${LANDMARK_DIR}/bang.json`, { signal: ctrl.signal }).then((r) => (r.ok ? (r.json() as Promise<Landmark[]>) : []), () => []),
-          document.fonts.load('600 13px "Be Vietnam Pro"'),
-        ]);
-        if (ctrl.signal.aborted || !box.current) return;
-        if (!list) {
-          setError("Máy chủ này chưa có dữ liệu bản đồ cả nước.");
-          return;
-        }
-        ml.setWorkerUrl("/vendor/maplibre-gl-worker.mjs");
-        const protocol = new pm.Protocol();
-        ml.addProtocol("pmtiles", protocol.tile);
-        const lite = drawsOnCpu();
-        const m = new ml.Map({
-          container: box.current,
-          style: nationStyle(list.communes, provincesOf(list.communes), base, sightList),
-          bounds: [[VN[0], VN[1]], [VN[2], VN[3]]],
-          fitBoundsOptions: { padding: padding() },
-          minZoom: 2.5,
-          maxZoom: 19.5,
-          maxPitch: 75,
-          // Rộng hơn lãnh thổ nhiều để điện thoại lùi ra vẫn thấy trọn đất nước phía trên tấm thông tin.
-          maxBounds: [[60, -35], [160, 55]],
-          attributionControl: false,
-          doubleClickZoom: false,
-          canvasContextAttributes: { antialias: !lite, powerPreference: "high-performance" },
-          pixelRatio: lite ? 0.5 : sharpRatio(),
+        const n = await openNation(() => box.current, ctrl.signal, {
+          view: { bounds: [[VN[0], VN[1]], [VN[2], VN[3]]], fitBoundsOptions: { padding: padding() } },
+          credit: "© OpenStreetMap",
+          onLost: () => setError("Máy này không dựng được cảnh 3D. Dùng bản đồ ở Bàn trực."),
+          onReady: ({ map: m, layer, Ctor, communes: list, sights: found, shapes: borders }) => {
+            setCommunes(list);
+            setLandmarks(found);
+            void fetch(`${LANDMARK_DIR}/anh.json`, { signal: ctrl.signal }).then(async (r) => r.ok && setPhotos(await r.json()), () => {});
+            setShapes(borders);
+            setStage({ map: m, Ctor, layer });
+            void hasPoints(ctrl.signal).then((ok) => !ctrl.signal.aborted && setPoints(ok || null));
+          },
         });
-        map = m;
-        m.addControl(new ml.AttributionControl({ compact: false, customAttribution: "© OpenStreetMap" }), "bottom-left");
-        const layer = createNationLayer(
-          ml,
-          { houses: new pm.PMTiles(`${base}${VN_DATA}/houses.pmtiles`), terrain: new pm.PMTiles(`${base}${VN_DATA}/terrain.pmtiles`), roads: new pm.PMTiles(`${base}${VN_DATA}/roads.pmtiles`), water: new pm.PMTiles(`${base}${VN_DATA}/water.pmtiles`), surface: new pm.PMTiles(`${base}${VN_DATA}/be-mat.pmtiles`) },
-          { lite, landmarks: sightList, imageryUrl: lite ? undefined : imageryUrl, onError: () => setError("Máy này không dựng được cảnh 3D. Dùng bản đồ ở Bàn trực.") },
-        );
-        layerRef.current = layer;
-        detach = attachTestHook(window, "__kairosVN", { map: m, layer }, E2E_HOOKS);
-        // Không chờ "load": sự kiện đó đợi đủ ảnh vệ tinh, mạng chậm thì cảnh 3D có sẵn cũng phải đứng chờ.
-        m.once("style.load", () => {
-          m.addLayer(layer, "ten-tinh");
-          skipIdlePairs(m.terrain);
-          setCommunes(list.communes);
-          setLandmarks(sightList);
-          void fetch(`${LANDMARK_DIR}/anh.json`, { signal: ctrl.signal }).then(async (r) => r.ok && setPhotos(await r.json()), () => {});
-          setShapes(shapesOf(borders));
-          setStage({ map: m, Ctor: ml.Marker });
-          void hasPoints(ctrl.signal).then((ok) => !ctrl.signal.aborted && setPoints(ok || null));
-        });
-        m.scrollZoom.setWheelZoomRate(1 / 320);
+        if (n === "missing") return setError("Máy chủ này chưa có dữ liệu bản đồ cả nước.");
+        if (!n) return;
+        const { map: m, layer, sights: sightList } = n;
+        drop = n.dispose;
+        detach = attachTestHook(window, "__kairosVN", { map: m, layer, waves: n.waves }, E2E_HOOKS);
         m.on("zoom", () => setLevel(levelOf(m.getZoom())));
-        m.on("moveend", () => {
-          const { lng, lat } = m.getCenter();
-          const inside = lng > VN[0] && lng < VN[2] && lat > VN[1] && lat < VN[3];
-          setLook(m.getZoom() >= FINE_ZOOM && inside ? boxAround([lng, lat]).join() : "");
-        });
         // Bấm đúp: bay tới đúng chỗ của cú bấm đầu, vì cú đầu có thể đã làm bản đồ trôi đi.
         let first: { at: [number, number]; zoom: number; t: number } | null = null;
         m.on("dblclick", (e) => {
@@ -255,7 +200,7 @@ export function NationView() {
           setSpot(s);
           if (s) return setHouse(null);
           if (z >= HOUSE_MIN_ZOOM + 0.5) {
-            const h = layer.houseAt(at, 4);
+            const h = layer.houseAt(at, 4, e.point);
             setHouse(h);
             if (h) return;
           }
@@ -272,7 +217,6 @@ export function NationView() {
           if (!c) return;
           pick({ kind: "commune", item: c }, z < 13);
         });
-        m.on("error", () => undefined);
       } catch {
         if (!ctrl.signal.aborted) setError("Chưa tải được bản đồ cả nước.");
       }
@@ -281,28 +225,11 @@ export function NationView() {
       ctrl.abort();
       detach();
       setStage(null);
-      map?.remove();
-      layerRef.current = null;
+      drop();
     };
   }, [attempt, padding]);
 
   useEffect(() => (stage && points ? addPoints(stage.map) : undefined), [stage, points]);
-
-  // Hai quần đảo luôn có tên, ở mọi mức nhìn xa.
-  useEffect(() => {
-    if (!stage) return;
-    const made = communes
-      .filter((c) => ARCHIPELAGOS.includes(c.name))
-      .map((c) => {
-        const el = document.createElement("div");
-        el.className = "pointer-events-none text-center text-ui-sm font-semibold whitespace-nowrap";
-        el.style.color = TOKENS.dark["map-label"];
-        el.style.textShadow = `0 0 3px ${TOKENS.dark["map-ink"]}, 0 0 6px ${TOKENS.dark["map-ink"]}`;
-        el.textContent = `Quần đảo ${shortName(c.name)} (Việt Nam)`;
-        return new stage.Ctor({ element: el }).setLngLat(centre(c.bbox)).addTo(stage.map);
-      });
-    return () => made.forEach((x) => x.remove());
-  }, [stage, communes]);
 
   // Nơi cần cứu ngay, gom theo tỉnh; tỉnh không có việc thì để trơn.
   const incidents = useIncidents();
@@ -372,23 +299,8 @@ export function NationView() {
       return r;
     });
   }, [chosen, zone, nation, local, shapes, at, day, fog]);
-  const lookBox = useMemo(() => (look ? (look.split(",").map(Number) as BBox4) : null), [look]);
-  const cells = useMemo(() => (lookBox ? cellsOf(lookBox) : []), [lookBox]);
-  const nearby = useHazardCells(cells);
-  // Nơi chưa có bản 20 m thì giữ nguyên bản cả nước, không vẽ lại lớp ngập cho khỏi chớp.
-  const fine = useMemo(() => (shapes.length ? cells.flatMap((box, i) => (isFine(nearby[i]) ? [{ box, data: clipTo(nearby[i], shapes) }] : [])) : []), [nearby, cells, shapes]);
-  const drawn = useMemo(() => {
-    const picked = nation && local && zone ? blend(nation, local, zone) : nation;
-    if (!picked || !lookBox) return picked;
-    // Nước ngoài khung nửa độ vẫn thấy ở chân trời, nên khung làm mềm rộng hơn một chút.
-    const [w, s, e, n] = lookBox;
-    const soft = softened(picked, [w - 0.1, s - 0.1, e + 0.1, n + 0.1]);
-    return fine.reduce((all, c) => blend(all, c.data, c.box), soft);
-  }, [nation, local, zone, fine, lookBox]);
-  useHazardLayers(stage?.map ?? null, stage?.Ctor ?? null, drawn, on, day, NATION_LAYER_ID, false);
-  useEffect(() => {
-    if (stage) layerRef.current?.setFlood(on.flood && drawn ? floodShapes(layerOf(drawn, "flood")?.data?.features ?? []) : []);
-  }, [stage, drawn, on.flood]);
+  const picked = useMemo(() => (nation && local && zone ? blend(nation, local, zone) : nation), [nation, local, zone]);
+  useNationFlood(stage, shapes, picked, on, day);
 
   // Phần vệ tinh chưa nhìn rõ phủ mờ theo đúng hình đất nước; lại gần thì tan đi, bảng bên trái nói thay.
   useEffect(() => {
@@ -618,9 +530,11 @@ export function NationView() {
             <dt className="font-semibold">Nhà</dt>
             <dd className="text-ink-soft">47,2 triệu nền nhà đúng vị trí và kích thước theo Overture, không phải số hộ. So với OpenStreetMap, tâm nhà thường lệch khoảng 4 m. Chiều cao hầu hết là ước tính.</dd>
             <dt className="font-semibold">Núi</dt>
-            <dd className="text-ink-soft">Độ cao Copernicus 30 m, đúng tỉ lệ thật.</dd>
+            <dd className="text-ink-soft">Độ cao Copernicus 30 m, đúng tỉ lệ thật. Vách núi đá vôi được làm dốc hơn số đo; vân đá, tảng đá, bụi cây và bờ ruộng bậc thang là minh họa.</dd>
+            <dt className="font-semibold">Biển, sông</dt>
+            <dd className="text-ink-soft">Màu biển theo độ sâu ETOPO 2022 và độ đục NOAA đo từ vệ tinh, không dùng để đi biển. Màu sông, hồ theo ảnh Sentinel-2 cả năm 2021, chỉnh sáng cho dễ nhìn, không phải màu hôm nay. Sóng, bọt và cây ven bãi là minh họa.</dd>
             <dt className="font-semibold">Mặt đất</dt>
-            <dd className="text-ink-soft">Ảnh vệ tinh Esri, Vantor. Kiểu nhà và màu tường khi nhìn gần là minh họa.</dd>
+            <dd className="text-ink-soft">Ảnh vệ tinh Esri, Vantor. Chỗ có mây thay bằng ảnh Copernicus Sentinel 2023–2026 đã chỉnh, mờ hơn. Kiểu nhà và màu tường khi nhìn gần là minh họa. Mái đỏ tươi được làm dịu để màu đỏ chỉ dành cho nơi cần cứu.</dd>
             <dt className="font-semibold">Cây, ruộng</dt>
             <dd className="text-ink-soft">Loại đất ESA WorldCover 2021, chiều cao cây Meta và WRI (ảnh gốc © 2016 Maxar). Khoảng 31% diện tích rừng không có số đo chiều cao; nơi trống cả vùng thì cây là minh họa.</dd>
             <dt className="font-semibold">Danh thắng</dt>

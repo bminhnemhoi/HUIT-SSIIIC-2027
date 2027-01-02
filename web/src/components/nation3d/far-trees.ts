@@ -4,7 +4,9 @@
  */
 import { CustomBlending, DoubleSide, InstancedBufferAttribute, InstancedBufferGeometry, BufferAttribute, OneFactor, ShaderMaterial, ZeroFactor, type IUniform } from "three";
 import { TREE_FRAG, TREE_VERT } from "@/components/province3d/trees-shader";
-import { LEAF_FAR_GLSL, PX, SUB, LAND, canopy, palmShare, sprouts, surfaceAt, thinRank, treeShape } from "./near-tiles";
+import { GROUND_GLSL } from "./ground-map";
+import { TONE_GLSL } from "./tone-map";
+import { LEAF_FAR_GLSL, LEAF_TINT, PX, SUB, LAND, canopy, palmShare, sprouts, surfaceAt, thinRank, treeShape } from "./near-tiles";
 
 /** Nhiều nhất từng này cây một ô z14 (rộng khoảng 2,4 km). */
 const CAP = 14000;
@@ -13,8 +15,20 @@ const FLOOR = 0.02;
 /** Quá mức này (m) một cây chỉ còn vài điểm ảnh, ảnh vệ tinh đã cho thấy rừng: thưa nhanh hơn, rồi tan hẳn vào ảnh. */
 const SPARSE_M = 3000;
 const MELT_M = [8000, 13000] as const;
-/** Mỗi lượt tính không giữ luồng chính lâu hơn mức này (ms), để kéo bản đồ không khựng. */
-const SLICE_MS = 4;
+/** Mỗi khung hình, mọi ô đang trồng cây chung nhau một suất (ms): đang kéo bản đồ thì nhỏ để không khựng, đứng yên thì lớn cho mau xong. */
+const SLICE_MS = { moving: 1, still: 12 };
+let until = 0;
+let turn: Promise<void> | null = null;
+const nextTurn = (ms: number) =>
+  (turn ??= new Promise((ok) =>
+    requestAnimationFrame(() =>
+      setTimeout(() => {
+        turn = null;
+        until = performance.now() + ms;
+        ok();
+      }),
+    ),
+  ));
 
 const swap = (src: string, from: string, to: string) => {
   if (!src.includes(from)) throw new Error(`shader đổi, không còn đoạn: ${from.slice(0, 40)}`);
@@ -22,10 +36,14 @@ const swap = (src: string, from: string, to: string) => {
 };
 
 const vert = [
-  ["attribute vec4 aShape; // bán kính, cao, góc, đậm nhạt", "attribute vec4 aShape; // bán kính, cao, góc, phần cây ô này giữ được\nuniform float uBorn;\nuniform float uReach;"],
+  ["attribute vec4 aShape; // bán kính, cao, góc, đậm nhạt", "attribute vec4 aShape; // bán kính, cao, góc, phần cây ô này giữ được\nuniform float uBorn;\nuniform float uReach;\nuniform vec3 uSun;\nflat varying vec3 vTone;\n" + GROUND_GLSL + TONE_GLSL],
   [
     "  float sz = aShape.y / BODY[k].x;\n  float sx = clamp(aShape.x / BODY[k].y, sz * 0.75, sz * 1.45);",
     `  vec3 root = (modelMatrix * vec4(aAt.xyz, 1.0)).xyz;
+  root.z = groundAt(root.xy, root.z);
+  vTone = leafTone(root.xy, root.z);
+  vec2 toSun = normalize(uSun.xy) * 22.0;
+  vTone *= reliefOf((groundAt(root.xy + toSun, root.z) - groundAt(root.xy - toSun, root.z)) / 44.0);
   float far = distance(root, uEye);
   float rank = fract(seed * 13.7);
   float keep = min(clamp(${THIN_M}.0 / far * min(${SPARSE_M}.0 / far, 1.0), ${FLOOR}, 1.0), aShape.w);
@@ -44,9 +62,11 @@ const vert = [
 ].reduce((s, [a, b]) => swap(s, a, b), TREE_VERT);
 /** Ngoài tầm tấm bóng đổ: coi như nắng đều, bớt nhẹ cho khớp cây gần vốn che bóng nhau. */
 const frag = [
+  ["flat varying vec3 vKind;", "flat varying vec3 vKind;\nflat varying vec3 vTone;"],
+  LEAF_TINT,
   ["  gl_FragColor = vec4(haze(lit, vWorld), clamp(a", `${LEAF_FAR_GLSL}  gl_FragColor = vec4(haze(lit, vWorld), clamp(a`],
   ["float sh = shade(p + n * 0.3);", "float sh = 0.82;"],
-  ["  // Nắng xuyên lá", "  lit += col * vec3(0.92, 1.0, 0.78) * leaf * 0.42;\n  // Nắng xuyên lá"],
+  ["  // Nắng xuyên lá", "  lit += col * vec3(0.92, 1.0, 0.78) * leaf * 0.72;\n  // Nắng xuyên lá"],
 ].reduce((s, [a, b]) => swap(s, a, b), TREE_FRAG);
 
 export function farTreeMaterial(uniforms: Record<string, IUniform>) {
@@ -61,16 +81,14 @@ const CARD = new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0,
 export type Grove = { geometry: InstancedBufferGeometry; n: number; share: number };
 
 /** Dựng cây của ô z14 (x, y) từ ảnh bề mặt. `side`: cạnh ô (m); `z`: độ cao tại vị trí 0–1 trong ô. */
-export async function plantTile(x: number, y: number, surf: ArrayLike<number>, side: number, lat: number, z: (fx: number, fy: number) => number, alive: () => boolean): Promise<Grove | null> {
+export async function plantTile(x: number, y: number, surf: ArrayLike<number>, side: number, lat: number, z: (fx: number, fy: number) => number, alive: () => boolean, moving: () => boolean): Promise<Grove | null> {
   const area = (side / 256) ** 2;
   const counts = new Float32Array(65536);
   let total = 0;
-  let begun = performance.now();
   const breathe = async () => {
-    if (performance.now() - begun < SLICE_MS) return;
-    await new Promise((r) => setTimeout(r));
-    begun = performance.now();
+    while (alive() && performance.now() >= until) await nextTurn(moving() ? SLICE_MS.moving : SLICE_MS.still);
   };
+  await breathe();
   for (let r = 0; r < 256; r++) {
     for (let c = 0; c < 256; c++) {
       const s = surfaceAt(surf, c, r);
@@ -92,7 +110,7 @@ export async function plantTile(x: number, y: number, surf: ArrayLike<number>, s
         if (rank > share) return;
         const [fx, fy] = [(c + t.fx) / 256, (r + t.fy) / 256];
         const ground = z(fx, fy);
-        const [kind, wide, high] = treeShape(t, s.height, canopy(s.cover, s.height, area).radius, palmShare(lat, ground, s.land));
+        const [kind, wide, high] = treeShape(t, s.height, canopy(s.cover, s.height, area).radius, palmShare(lat, ground, s.land, s.belt), s.belt);
         rows.push([rank, [(fx - 0.5) * side, (0.5 - fy) * side, ground, kind, wide, high, t.size * 6.28, share]]);
       });
     }

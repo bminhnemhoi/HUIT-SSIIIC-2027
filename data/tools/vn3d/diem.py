@@ -1,7 +1,8 @@
-"""Điểm hữu ích cho đội cứu hộ: Overture Places + OpenStreetMap -> diem.pmtiles (lớp diem, z8-z14) và diem.json (đếm theo tỉnh).
+"""Điểm hữu ích cho đội cứu hộ: Overture Places + OpenStreetMap -> diem-2.pmtiles (lớp diem, z8-z14) và diem.json (đếm theo tỉnh).
 
   python diem.py tai   tải nguồn vào src/places, src/osm (có rồi thì bỏ qua)
-  python diem.py       lọc, khử trùng, ghi ô (khoảng một phút)
+  python diem.py do    đo tỉ lệ điểm Overture đúng chỗ so với OpenStreetMap, trước và sau khi soát
+  python diem.py       lọc, soát vị trí, khử trùng, ghi ô (khoảng một phút)
 
 Trường: loai, ten, nguon (OSM | Overture | OSM+Overture), tin_cay (điểm tin cậy 0-1 của Overture; OSM không có điểm này nên bỏ trống).
 Đây chỉ là công trình có trong nguồn mở, CHƯA ai xác nhận là an toàn hay dùng để sơ tán được. Không lấy số điện thoại, email, tên người.
@@ -23,12 +24,16 @@ from functools import lru_cache
 import duckdb
 import numpy as np
 from common import BOXES, HALF, OUT, RELEASE, SRC, TileStore, merc
+from soat_diem import noi_khac
 
 PLACES, OSM = SRC / "places", SRC / "osm"
 PBF = "https://download.geofabrik.de/asia/vietnam-latest.osm.pbf"
 UA = {"User-Agent": "open-map-tiles-builder/1.0"}
 ISLES = 110.5  # phía đông kinh độ này là Hoàng Sa, Trường Sa
 GAN = 80  # mét, ngưỡng khử trùng của phiếu
+CHAC = 0.9  # tin cậy của Overture
+LAP = 5000  # mét: cùng tên, cùng loại trong khoảng này coi là một nơi bị ghim nhiều chỗ
+TEN = "diem-2"  # đổi số khi dựng lại để trình duyệt không dùng bản cũ trong bộ nhớ đệm
 MIN_CONF = 0.5  # dưới mức này Overture phần lớn là trang mạng xã hội cũ hoặc gắn sai loại
 MINZ = {"benh_vien": 8, "chuyen_khoa": 12, "cuu_hoa": 8, "ben_thuyen": 9, "ubnd": 10, "cong_an": 10, "tram_y_te": 11, "cau": 11, "tram_xang": 11, "cho": 12, "truong_hoc": 12}
 
@@ -261,6 +266,9 @@ def gop_cau(v):
 
 def doc_overture(c):
     out = []
+    # Nhiều nơi khác tên nằm đúng một tọa độ: ghim mặc định ở giữa phường, thành phố chứ không phải vị trí thật.
+    chong = {(a, b): n for a, b, n in c.execute(f"""select round(lon,5),round(lat,5),count(distinct ten) from '{PLACES.as_posix()}/part-*.parquet'
+        group by 1,2 having count(distinct ten)>1""").fetchall()}
     q = c.execute(f"""select ten,basic_category,confidence,lon,lat from '{PLACES.as_posix()}/part-*.parquet' where confidence>={MIN_CONF} and ten is not null
         and coalesce(operating_status,'open')='open' order by confidence desc,id""")
     while rows := q.fetchmany(100_000):
@@ -269,7 +277,7 @@ def doc_overture(c):
             for lo, (rx, nhom) in OVT.items():
                 if cat in nhom and re.match(rx, n):
                     if not (lo in SAI and re.search(SAI[lo], n)):
-                        out.append({"loai": tach_vien(lo, ten), "ten": ten.strip(), "lon": lon, "lat": lat, "src": "Overture", "tc": round(cf, 2), "uu": 2, "qs": False, "la": False})
+                        out.append({"loai": tach_vien(lo, ten), "ten": ten.strip(), "lon": lon, "lat": lat, "src": "Overture", "tc": round(cf, 2), "uu": 2, "qs": False, "la": False, "chong": chong.get((round(lon, 5), round(lat, 5)), 1)})
                     break
     return out
 
@@ -394,6 +402,60 @@ def khu_trung(pts):
     return keep
 
 
+def khoa_noi(p):
+    """Khóa để biết hai điểm cùng nói về một nơi; None nếu tên không đủ riêng."""
+    if not p["ten"]:
+        return None
+    c, s, r = khoa(p["ten"])
+    # Bệnh viện và trung tâm y tế cùng tên địa phương thường là hai cơ sở.
+    tt = bool(re.search(r"trung tâm y tế|ttyt", p["ten"].lower()))
+    return (p["tinh"], p["loai"], tt, frozenset(c), frozenset(s), r) if r else None
+
+
+def soat(ovt, osm, bo):
+    """Bỏ điểm Overture có dấu hiệu ghim sai chỗ. Điểm tin cậy cao xét trước, nên trong các điểm cùng tên luôn còn lại một."""
+    o, giu, keep = defaultdict(list), defaultdict(list), []
+    for q in osm:
+        o[khoa_noi(q)].append(q)
+    for p in sorted(ovt, key=lambda p: (-p["tc"], p["lon"], p["lat"])):
+        k = khoa_noi(p)
+        dao, d = p["lon"] > ISLES, min((cach(p, q) for q in o[k]), default=math.inf) if k else math.inf
+        if p["ten"] and not dao and d > GAN:
+            # Đo riêng từng nhóm: tin cậy từ CHAC trở lên thì tên lạ hay chồng đôi vẫn thường đúng chỗ; bệnh viện lớn còn có khoa, nhà thuốc dùng chung tọa độ.
+            chac = p["tc"] >= CHAC
+            if not chac and noi_khac(p):
+                ly = "Overture: tên nói về nơi khác chỗ ghim"
+            elif p["chong"] > 1 and not (chac and (p["chong"] == 2 or p["loai"] in ("benh_vien", "chuyen_khoa"))):
+                ly = "Overture: nhiều nơi chồng một tọa độ"
+            elif d <= LAP:
+                ly = "Overture: OpenStreetMap đã có nơi này ở chỗ khác"
+            elif k and any(cach(p, q) <= LAP for q in giu[k]):
+                ly = "Overture: cùng tên với điểm tin cậy hơn ở gần"
+            else:
+                ly = None
+            if ly:
+                bo[ly].append(p["ten"])
+                continue
+        giu[k].append(p)
+        keep.append(p)
+    return keep
+
+
+def do():
+    """Lấy các nơi mà OpenStreetMap chỉ có đúng một điểm cùng tên trong tỉnh làm chuẩn. Cách trên 5 km có thể là hai nơi trùng tên nên tỉ lệ sai là mức trần."""
+    c = ket_noi()
+    osm, mil = doc_osm(c)
+    tho = loc(osm + doc_overture(c), mil, defaultdict(list))
+    o = defaultdict(list)
+    for p in tho:
+        if p["src"] == "OSM" and p["lon"] < ISLES:
+            o[khoa_noi(p)].append(p)
+    ovt = [p for p in tho if p["src"] == "Overture"]
+    for ten, ds in (("trước khi soát", ovt), ("sau khi soát, chưa nhìn OpenStreetMap", soat(ovt, [], defaultdict(list)))):
+        d = np.array([cach(p, o[k][0]) for p in ds if (k := khoa_noi(p)) and len(o.get(k, ())) == 1])
+        print(f"{ten}: {len(ds)} điểm, đối chiếu được {len(d)}, trong 200 m {np.mean(d <= 200):.0%}, 200 m-5 km {np.mean((d > 200) & (d <= LAP)):.0%}, trên 5 km {np.mean(d > LAP):.0%}")
+
+
 def doi_chieu(chon, tho):
     """Mỗi điểm trong chon: nguồn còn lại có cùng nơi (cùng loại, tên giống) trong 500 m không, lệch bao nhiêu mét."""
     o = defaultdict(list)
@@ -417,7 +479,7 @@ def ghi(keep):
     from mapbox_vector_tile import encode
     from pmtiles.tile import Compression, TileType
 
-    store = TileStore(OUT / "diem.pmtiles")
+    store = TileStore(OUT / f"{TEN}.pmtiles")
     x, y = merc(np.array([p["lon"] for p in keep]), np.array([p["lat"] for p in keep]))
     minz = np.array([MINZ[p["loai"]] for p in keep])
     for z in range(8, 15):
@@ -447,7 +509,9 @@ def main():
     bo = defaultdict(list)
     tho = loc(osm + ovt, mil, bo)
     print("thô", Counter(p["src"] for p in tho), "bỏ", {k: len(v) for k, v in bo.items()}, flush=True)
-    keep = khu_trung([dict(p) for p in tho])
+    osm = [p for p in tho if p["src"] == "OSM"]
+    keep = khu_trung([dict(p) for p in osm + soat([p for p in tho if p["src"] == "Overture"], osm, bo)])
+    print("sau soát, khử trùng", len(keep), flush=True)
     ghi(keep)
     ten = gpd.read_parquet(SRC / "stage" / "provinces_ll.parquet").set_index("code")["name"]
     dem = defaultdict(Counter)
@@ -476,4 +540,4 @@ def main():
 
 
 if __name__ == "__main__":
-    tai() if sys.argv[1:] == ["tai"] else main()
+    {"tai": tai, "do": do}.get((sys.argv[1:] or [""])[0], main)()

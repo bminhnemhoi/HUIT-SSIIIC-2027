@@ -32,11 +32,11 @@ test("viec khac chi hien viec cua vai dang ngoi", async ({ page }) => {
     await expect(menu).toHaveCount(0);
     return links;
   };
-  expect(await seen()).toEqual(["Điểm danh an toàn", "Tổng quan theo xã", "Bàn 113 (mô phỏng)"]);
+  expect(await seen()).toEqual(["Điểm danh an toàn", "Tổng quan theo xã", "Bàn 113 (mô phỏng)", "Toàn cảnh 3D Đông Hòa"]);
   await chooseRole(page, "Người chỉ huy");
-  expect(await seen()).toEqual(["Điểm danh an toàn", "Tổng quan theo xã", "Bàn 113 (mô phỏng)", "Phản ánh về dữ liệu cá nhân"]);
+  expect(await seen()).toEqual(["Điểm danh an toàn", "Tổng quan theo xã", "Bàn 113 (mô phỏng)", "Toàn cảnh 3D Đông Hòa", "Phản ánh về dữ liệu cá nhân"]);
   await chooseRole(page, "Quản trị viên");
-  expect(await seen()).toEqual(["Tổng quan theo xã", "Phản ánh về dữ liệu cá nhân"]);
+  expect(await seen()).toEqual(["Tổng quan theo xã", "Toàn cảnh 3D Đông Hòa", "Phản ánh về dữ liệu cá nhân"]);
   await chooseRole(page, "Đội trưởng");
   await expect(page.getByRole("button", { name: "Việc khác" })).toHaveCount(0);
 

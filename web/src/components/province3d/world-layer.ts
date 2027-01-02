@@ -24,6 +24,7 @@ import {
   NormalBlending,
   RGBAFormat,
   RGFormat,
+  RedFormat,
   Scene,
   ShaderMaterial,
   Sphere,
@@ -58,6 +59,8 @@ export type WorldLayer = CustomLayerInterface & {
   setArea: (pts: [number, number][] | null) => void;
   /** Tô các đoạn đường không qua được; null để bỏ. */
   setBlocked: (lines: [number, number][][] | null) => void;
+  /** Tuyến của phương án điều động (mét cục bộ), vẽ nổi trên nhà và cây; mảng rỗng để bỏ. */
+  setPlanLines: (lines: { points: [number, number][]; color: string; stroke: "solid" | "long" | "short" }[]) => void;
   /** Chia đôi màn để so hai ngày: trái là ngày `a`, phải là ngày `b`, vạch ở phần `x` (0–1) bề ngang. */
   setSplit: (s: { a: number; b: number; x: number } | null) => void;
   /** Đặt xe hoặc xuồng tại phần `v` của tuyến; null để ẩn. */
@@ -85,7 +88,7 @@ export type WorldLayer = CustomLayerInterface & {
   toLngLat: (x: number, y: number) => [number, number];
   /** Cao độ mặt đất đã phóng cao (m) tại một điểm cục bộ. */
   groundAt: (x: number, y: number) => number;
-  stats: () => { calls: number; triangles: number; houses: number; flora: number; prepared: number };
+  stats: () => { calls: number; triangles: number; houses: number; flora: number; wood: number; prepared: number };
 };
 
 export const WORLD_LAYER_ID = "toan-canh-3d";
@@ -145,9 +148,16 @@ export function createWorldLayer(
   seaTex.minFilter = LinearMipmapLinearFilter;
   seaTex.generateMipmaps = true;
   seaTex.needsUpdate = true;
+  const seaFarTex = new DataTexture(world.seaFar.r as Uint8Array<ArrayBuffer>, world.seaFar.size, world.seaFar.size, RedFormat);
+  seaFarTex.magFilter = LinearFilter;
+  seaFarTex.minFilter = LinearMipmapLinearFilter;
+  seaFarTex.generateMipmaps = true;
+  seaFarTex.needsUpdate = true;
   const u = {
     uSea: { value: seaTex },
     uSeaBox: { value: new Vector3(seaLeft, seaTop, 1 / seaSide) },
+    uSeaFar: { value: seaFarTex },
+    uSeaFarBox: { value: new Vector3(meta.sea.far[0], meta.sea.far[1], 1 / meta.sea.far[2]) },
     uEye: { value: eye },
     uSun: { value: new Vector3(...SUN).normalize() },
     uFog: { value: new Color().setStyle(SKY.fog, "srgb-linear") },
@@ -325,13 +335,20 @@ export function createWorldLayer(
 
   // Chia lưới để phép kéo nhẹ về phía mắt đúng ở mọi chỗ, không bị nội suy qua cả tấm 40 km.
   const SEA_N = 160;
-  const seaPos = new Float32Array((SEA_N + 1) ** 2 * 3);
+  const [farLeft, farTop, farSide] = meta.sea.far;
+  const steps = (from: number, to: number, n: number) => Array.from({ length: n }, (_, i) => from + ((to - from) * i) / n);
+  /** Khung gần chia mịn, phần ngoài tới mép khung xa chia thưa. */
+  const lines = (a: number, b: number, c: number, d: number) => [...steps(a, b, 20), ...steps(b, c, SEA_N), ...steps(c, d, 20), d];
+  const seaX = lines(farLeft, seaLeft, seaLeft + seaSide, farLeft + farSide);
+  const seaY = lines(farTop, seaTop, seaTop - seaSide, farTop - farSide);
+  const seaPos = new Float32Array(seaX.length * seaY.length * 3);
   const seaIndex: number[] = [];
-  for (let r = 0; r <= SEA_N; r++)
-    for (let c = 0; c <= SEA_N; c++) {
-      const k = r * (SEA_N + 1) + c;
-      seaPos.set([seaLeft + (c / SEA_N) * seaSide, seaTop - (r / SEA_N) * seaSide, 0], k * 3);
-      if (r < SEA_N && c < SEA_N) seaIndex.push(k, k + SEA_N + 1, k + 1, k + 1, k + SEA_N + 1, k + SEA_N + 2);
+  const w = seaX.length;
+  for (let r = 0; r < seaY.length; r++)
+    for (let c = 0; c < w; c++) {
+      const k = r * w + c;
+      seaPos.set([seaX[c], seaY[r], 0], k * 3);
+      if (r < seaY.length - 1 && c < w - 1) seaIndex.push(k, k + w, k + 1, k + 1, k + w, k + w + 1);
     }
   const seaGeo = new BufferGeometry();
   seaGeo.setAttribute("position", new BufferAttribute(seaPos, 3));
@@ -486,6 +503,7 @@ export function createWorldLayer(
     area: null,
   };
   let blocked: { mesh: Mesh; g: BufferGeometry; m: ShaderMaterial } | null = null;
+  let planned: { mesh: Mesh; g: BufferGeometry; m: ShaderMaterial }[] = [];
   let split: { a: number; b: number; x: number } | null = null;
   const dropRoute = (r: { mesh: Mesh; g: BufferGeometry; m: ShaderMaterial } | null) => {
     if (!r) return;
@@ -505,6 +523,7 @@ export function createWorldLayer(
       c.house.visible = seen;
       c.shadow.visible = seen && shadowsOn && u.uGrow.value > 0.6 && eye.distanceTo(c.sphere.center) < SHADOW_FAR_M + CHUNK_M;
     }
+    detail.cull(frustum, eye);
   };
   /** Mặt tiền của căn: hướng, khoảng cách từ tâm ra tới tường trước, và nửa bề ngang (m). */
   const front = (i: number) => {
@@ -606,9 +625,11 @@ export function createWorldLayer(
       beamGeo.dispose();
       depthTex.dispose();
       seaTex.dispose();
+      seaFarTex.dispose();
       seaGeo.dispose();
       for (const r of Object.values(routes)) dropRoute(r);
       dropRoute(blocked);
+      planned.forEach(dropRoute);
       for (const m of [houseMat, shadowMat, waterMat, seaMat, beamMat]) m.dispose();
       renderer?.dispose();
       renderer = null;
@@ -651,6 +672,23 @@ export function createWorldLayer(
         scene.add(mesh);
         blocked = { mesh, g, m };
       }
+      map?.triggerRepaint();
+    },
+    setPlanLines(lines) {
+      planned.forEach(dropRoute);
+      planned = lines.flatMap(({ points, color, stroke }) => {
+        const line = densify(points);
+        const total = line.cum[line.cum.length - 1];
+        if (!(total > 0)) return [];
+        const g = ribbon([line], total);
+        const own = { uTone: { value: new Color().setStyle(color, "srgb-linear") }, uDraw: { value: 1 }, uLength: { value: total }, uDashed: { value: { solid: 0, short: 1, long: 2 }[stroke] }, uWide: { value: 0.7 } };
+        const m = new ShaderMaterial({ vertexShader: ROUTE_VERT, fragmentShader: ROUTE_FRAG, uniforms: { ...u, ...own }, transparent: true, depthWrite: false, depthTest: false, side: DoubleSide });
+        const mesh = new Mesh(g, m);
+        mesh.frustumCulled = false;
+        mesh.renderOrder = 5;
+        scene.add(mesh);
+        return [{ mesh, g, m }];
+      });
       map?.triggerRepaint();
     },
     setSplit(s) {
