@@ -12,7 +12,7 @@ Thể lệ Điều 4 khoản 4c đòi báo cáo ngắn, slide, rồi thuyết tr
 |---|---|---|---|---|
 | 1 | Báo cáo Word và PDF | `bao-cao/BaoCao_ChungKet_DT38.docx` | Bản nháp đủ nội dung, số đo ở commit `92343919`. Chưa có thành viên nào đọc lại | Đọc lại; đo và chụp lại sau đóng băng (`bao-cao/README.md` mục 3); điền bìa |
 | 2 | Slide | `trinh-bay/SlideChungKet_DT38.pptx` | Bản nháp: 10 slide nói và 4 slide phụ lục để trả lời câu hỏi. Chưa có thành viên nào đọc lại | Đọc lại; cập nhật số và ảnh (A3); điền bìa (A2) |
-| 3 | Kịch bản nói | `trinh-bay/kich-ban-noi-chung-ket.md` | 9:20 [Mục tiêu], trong đó demo 4:00. Người nói từng slide mới là đề xuất, chưa ai bấm giờ | Chốt người nói, tập ba lượt có bấm giờ |
+| 3 | Kịch bản nói | `trinh-bay/kich-ban-noi-chung-ket.md` | 9:25 [Mục tiêu], trong đó demo 4:00. Người nói từng slide mới là đề xuất, chưa ai bấm giờ | Chốt người nói, tập ba lượt có bấm giờ |
 | 4 | Liên kết mã nguồn | `{{LINK_REPO}}` | Nhánh mặc định `main` chưa có bản Chung kết | Gộp lên `main`, hoặc dùng liên kết `…/tree/<commit đóng băng>`; mở thử ở cửa sổ ẩn danh |
 | 5 | Video dự phòng | `demo-du-phong-08-01.webm` (ngoài Git) | Quay 30/12, giao diện trước bản ghép 31/12 | Quay lại sau đóng băng |
 | 6 | Runbook demo | `11-runbook-chung-ket.md` | Máy đã bấm hết đường chính và các đường ngắn; chưa người nào bấm tay | Tập trên đúng laptop demo, rút mạng thật |
