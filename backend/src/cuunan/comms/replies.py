@@ -23,9 +23,29 @@ ReplyKind = Literal["an_toan", "con_nguy_hiem", "pin", "chon_ma"]
 _PROMPT_TTL = timedelta(hours=24)
 # Ngưỡng cờ "pin yếu" trên bàn trực [Mục tiêu]; Vai A duyệt 20% ngày 19/12/2026 (F16 research.md Q2).
 LOW_BATTERY_PCT = 20
-_BATTERY = re.compile(r"(?:pin\s*)?([0-9]{1,3})\s*%?")
-_SAFE = frozenset({"an toan", "da an toan", "an toan roi"})
-_DANGER = frozenset({"con", "con nguy hiem", "van con"})
+# "còn 15" không có "pin" hay "%" có thể là số người, nên không nhận
+_BATTERY = re.compile(
+    r"(?:pin\s*(?:con\s*)?)?(?P<pct>[0-9]{1,3})\s*(?:%|phan tram)?|con\s*(?P<left>[0-9]{1,3})\s*(?:%|phan tram)"
+)
+# So nguyên câu đã bỏ dấu. Thêm từ theo Q5 (F16 research.md R-14). "ok", "cảm ơn", "ổn rồi", "hổng sao" cố ý không nhận:
+# không nói rõ người gặp nạn đã an toàn, nên đi tiếp như tin thường cho người trực đọc.
+_SAFE = frozenset({"an toan", "da an toan", "an toan roi", "da an toan roi"})
+_DANGER = frozenset(
+    {
+        "con",
+        "da con",  # "dạ còn"
+        "con nguy hiem",
+        "con nguy hiem lam",
+        "van con",
+        "van con nguy hiem",
+        "chua",
+        "chua ai toi",
+        "chua an toan",
+        "chua het nguy hiem",
+    }
+)
+# Một tiếng đệm cuối câu: "ạ", "nha", "nhé". Không có "hen", "nghe": bỏ dấu thì trùng "con [bị] hen", "con nghe"
+_TAIL = re.compile(r"\s+(?:a|nha|nhe)$")
 
 
 @dataclass(frozen=True, slots=True)
@@ -126,13 +146,14 @@ class ReplyRouter:
     def parse(self, text: str) -> ParsedReply | None:
         if len(text) > 40:
             return None
-        normalized = " ".join(fold(text).split())
+        # Giữ dấu "?": "an toàn không?" là câu hỏi
+        normalized = _TAIL.sub("", " ".join(fold(text).split()).rstrip(" .,!"))
         if normalized in _SAFE:
             return ParsedReply("an_toan")
         if normalized in _DANGER:
             return ParsedReply("con_nguy_hiem")
         if match := _BATTERY.fullmatch(normalized):
-            pct = int(match[1])
+            pct = int(match["pct"] or match["left"])
             return ParsedReply("pin", battery_pct=pct) if pct <= 100 else None
         code = text.strip().upper()
         if TICKET_CODE.fullmatch(code):
@@ -214,13 +235,12 @@ class ReplyRouter:
         self, parsed: ParsedReply, incident_id: str, contact_ref: str, channel: Channel, at: datetime
     ) -> CitizenReply:
         reply = self._make_reply(parsed, incident_id, contact_ref, channel, at)
-        state = self._state_for(incident_id)
         if parsed.battery_pct is not None:
             previous = self.last_seen.get(incident_id)
             if previous is None or previous.at <= at:
                 self.last_seen[incident_id] = LastSeen(incident_id, at, parsed.battery_pct)
                 self._apply_reply(reply)  # bên gọi báo bàn trực; không đổi trạng thái hay mức ưu tiên
-        elif parsed.kind == "an_toan" or state == IncidentState.STALE:
+        else:  # mọi trạng thái còn mở: lời "còn nguy hiểm" phải tới bàn trực như nút trên trang tra cứu
             self._apply_reply(reply)
         self.citizen_replies[reply.reply_id] = reply
         return reply
