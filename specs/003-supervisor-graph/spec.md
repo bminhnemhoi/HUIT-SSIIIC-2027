@@ -283,7 +283,7 @@ Các chuyển sau `ASSIGNED` thuộc F15. Phép kiểm I4 (cảnh báo P1 quá h
 | AC-F03-01 | Đạt | `backend/tests/test_center_flow.py::test_ledger_has_one_entry_per_transition`; `backend/tests/test_state_machine.py::test_i7_one_ledger_entry_per_transition`; `backend/src/cuunan/service/center.py:198` | — |
 | AC-F03-02 | Đạt | `backend/tests/test_needs_review.py::test_two_retries_then_needs_review`; `backend/tests/test_needs_review.py::test_p1_keeps_place_with_note` | — |
 | AC-F03-03 | Đạt | `backend/tests/test_restart_resume.py::test_resume_after_restart_side_effect_once`; `backend/tests/test_restart_resume.py::test_a_killed_process_is_resumed_by_the_next_one`; `backend/tests/test_restart_resume.py::test_restarts_during_s1_do_not_change_the_outcome`; cần `CUUNAN_STORE_BACKEND=sqlite` và `CUUNAN_CHECKPOINT_BACKEND=sqlite` | — |
-| AC-F03-04 | Chưa | — | T024, T025 đo ở buổi diễn tập rút mạng |
+| AC-F03-04 | Chưa | Máy phát triển: 77 tin trong 4,9 giây ở OFFLINE, `backend/tests/test_s1_timing.py` [Đã đo: 03/01/2027, `87f63ba7`]; laptop demo chưa đo | T025 đóng không đo (Hiếu Ngô, 03/01/2027) |
 | AC-F03-05 | Đạt | Cập nhật 25/12 (Claude, Minh chưa rà): `backend/tests/test_supervisor_flow.py::test_unaccented_message_merges_into_existing` (tin không dấu vào sự vụ có sẵn, đúng một bản ghi `MERGE`) | — |
 | AC-F03-06 | Đạt | `backend/tests/test_state_machine.py::test_illegal_transition_rejected`; `backend/src/cuunan/domain/state_machine.py:61` | — |
 | AC-F03-07 | Đạt | `backend/tests/test_center_flow.py::test_unlocated_life_case_is_need_info_but_still_p1` | — |
