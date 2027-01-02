@@ -74,8 +74,11 @@ ZONE_BASIS_RULES = frozenset({ILLUSTRATIVE_ZONE_RULE, APPROXIMATE_ZONE_RULE})
 
 
 def new_id(prefix: str) -> str:
-    """Mã ngắn dễ đọc trên giao diện, ví dụ ``inc-3f9a1c2b7d``."""
-    return f"{prefix}-{uuid4().hex[:10]}"
+    """Mã ngắn dễ đọc trên giao diện, ví dụ ``inc-cf9a1c2b7d``.
+
+    Ký tự đầu luôn là chữ cái: mười chữ số liền nhau sẽ bị nhật ký và các phép dò hiểu nhầm là số điện thoại."""
+    raw = uuid4().hex[:10]
+    return f"{prefix}-{'abcdef'[int(raw[0], 16) % 6]}{raw[1:]}"
 
 
 def in_vietnam(lat: float, lon: float) -> bool:
