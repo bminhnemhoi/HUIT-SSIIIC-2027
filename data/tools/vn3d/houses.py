@@ -1,4 +1,4 @@
-"""Nhà: src/buildings/*.parquet -> houses-2.pmtiles (ô z14 nhị phân, z6-z13 bảng đếm).
+"""Nhà: src/buildings/*.parquet -> houses-3.pmtiles (ô z14 nhị phân, z6-z13 bảng đếm).
 
   python houses.py stage [số tệp...]   đọc từng tệp nguồn, tính hình chữ nhật, ghi src/stage/houses/*.npy (chạy lại thì bỏ qua tệp đã xong)
   python houses.py tiles [vùng] [thư mục ra]
@@ -25,7 +25,7 @@ SIZE = 2 * HALF / N14
 DT = np.dtype([("t", "<u4"), ("x", "<u2"), ("y", "<u2"), ("l", "<u2"), ("w", "<u2"), ("a", "<u2"), ("h", "<u2"), ("s", "u1"), ("r", "u1")])
 STAGE = SRC / "stage" / "houses"
 ISLES = 110.5  # kinh độ: phía đông là Hoàng Sa, Trường Sa
-TEN = "houses-2"  # đổi số khi dựng lại để trình duyệt không dùng bản cũ trong bộ nhớ đệm
+TEN = "houses-3"  # đổi số khi dựng lại để trình duyệt không dùng bản cũ trong bộ nhớ đệm
 
 
 # Quanh hai cửa sông biên giới (Móng Cái, Hà Tiên) chỉ nhận nhà nằm hẳn trong ranh giới tỉnh, để không lấy nhà nước láng giềng.
@@ -71,6 +71,48 @@ def rects(g):
     return cx, cy, long * f, short * f, np.arctan2(e[:, 1], e[:, 0]) % math.pi, k
 
 
+KHU = 300_000  # m2: khung bao lớn hơn mức này mà nền chiếm chưa tới nửa thì là đường bao khu đất, đập, không phải một căn nhà
+
+
+def tach(g):
+    """Nhà lớn hình gãy khúc (chữ L, chữ U, nhiều cánh) -> nhiều mảnh gần chữ nhật, vì mỗi dòng chỉ vẽ được một khối chữ nhật.
+    -> (các hình, chỉ số căn gốc của từng hình); đường bao khu đất thì bỏ."""
+    import shapely
+
+    def cat(p, k2, sau):
+        ring = shapely.get_coordinates(shapely.oriented_envelope(p))
+        if len(ring) != 5:
+            return []
+        m2, khung = p.area * k2, np.hypot(*(ring[1] - ring[0])) * np.hypot(*(ring[2] - ring[1])) * k2
+        if m2 < 400 or m2 >= 0.75 * khung or sau == 6:
+            return [p]
+        a, b, c, d = ring[:4] if np.hypot(*(ring[1] - ring[0])) >= np.hypot(*(ring[2] - ring[1])) else ring[1:5]
+        u, v = (a + b) / 2, (c + d) / 2
+        half = [p.intersection(shapely.Polygon(h)) for h in ([a, u, v, d], [u, b, c, v])]
+        return [x for h in half for q in shapely.get_parts(h) if q.geom_type == "Polygon" and q.area * k2 > 40 for x in cat(q, k2, sau + 1)]
+
+    q = shapely.transform(g, lambda c: np.column_stack(merc(c[:, 0], c[:, 1])))
+    k2 = 1 / np.cosh(shapely.get_y(shapely.centroid(q)) / 6378137.0) ** 2
+    m2 = shapely.area(q) * k2
+    to = np.flatnonzero(m2 > 2000)
+    khung = shapely.area(shapely.oriented_envelope(q[to])) * k2[to]
+    bo = (khung > KHU) & (m2[to] < 0.5 * khung)
+    gay = to[~bo & (m2[to] < 0.7 * khung)]
+    giu = np.ones(len(g), bool)
+    giu[to[bo]] = giu[gay] = False
+    idx = np.flatnonzero(giu)
+    manh, chu = [], []
+    for i in gay:
+        for p in shapely.get_parts(shapely.make_valid(q[i])):
+            if p.geom_type == "Polygon":
+                ms = cat(p, k2[i], 0)
+                manh, chu = manh + ms, chu + [i] * len(ms)
+    if not manh:
+        return g[idx], idx
+    m = shapely.transform(np.array(manh), lambda c: np.column_stack(lonlat(c[:, 0], c[:, 1])))
+    return np.concatenate([g[idx], m]), np.concatenate([idx, np.array(chu)])
+
+
 def unique(r):
     """Xếp theo ô và bỏ nhà trùng hẳn tâm và kích thước (nguồn có vài căn ghi hai mã); giữ căn đứng trước trong tệp."""
     r = r[np.argsort(r["t"], kind="stable")]
@@ -105,6 +147,7 @@ def stage(path, touch, inside):
         g = g[ok]
         if not len(g):
             continue
+        g, can = tach(g)
         cx, cy, L, W, A, _k = rects(g)
         fx, fy = (cx + HALF) / SIZE, (HALF - cy) / SIZE
         tx, ty = fx.astype("i8"), fy.astype("i8")
@@ -120,9 +163,9 @@ def stage(path, touch, inside):
             sea = offshore(cx[edge], cy[edge])
             keep[edge[sea]] = True
             off += int(sea.sum())
-        h = b.column("height").to_numpy(zero_copy_only=False).astype("f8")[ok]
-        fl = b.column("num_floors").to_numpy(zero_copy_only=False).astype("f8")[ok]
-        seed = np.array([zlib.crc32(i.encode()) & 255 for i in b.column("id").to_pylist()], "u1")[ok]
+        h = b.column("height").to_numpy(zero_copy_only=False).astype("f8")[ok][can]
+        fl = b.column("num_floors").to_numpy(zero_copy_only=False).astype("f8")[ok][can]
+        seed = np.array([zlib.crc32(i.encode()) & 255 for i in b.column("id").to_pylist()], "u1")[ok][can]
         src = np.isfinite(h) & (h > 0)
         est = np.where(L * W > 110, 4.6, 3.1) + seed / 255 - 0.4
         est = np.where(np.isfinite(fl) & (fl > 0), fl * 3.3, est)

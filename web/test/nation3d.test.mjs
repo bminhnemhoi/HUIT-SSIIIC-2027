@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { isPatch, patchedUrl } from "../src/components/nation3d/cloud-patch.ts";
 import { communeAt, levelOf, provincesOf, search } from "../src/components/nation3d/communes.ts";
-import { canopy, lookOf, markBelt, netOf, palmShare, surfaceAt, roadRank, treeShape } from "../src/components/nation3d/near-tiles.ts";
+import { canopy, lookOf, markBelt, netOf, palmShare, surfaceAt, roadRank, treeShape, softEdge } from "../src/components/nation3d/near-tiles.ts";
 import { PATCH_LENGTH, paintsWater, patchCorner, patchTone, toneSpot } from "../src/components/nation3d/fresh-water.ts";
 import { withSea } from "../src/components/nation3d/sea-tiles.ts";
 import { shareTiles } from "../src/components/nation3d/shared-tiles.ts";
@@ -548,4 +548,16 @@ test("nguồn dữ liệu: rớt một lần thì đọc lại, đã hủy thì 
   const dropped = source(99);
   await assert.rejects(steady(dropped, 0).getBytes(0, 4, AbortSignal.abort()));
   assert.equal(dropped.n, 1);
+});
+
+test("ao 10 m: mép mềm đi nhưng bờ không dời và lòng ao vẫn đặc", () => {
+  const n = 16;
+  const a = new Uint8Array(n * n);
+  for (let y = 0; y < n; y++) for (let x = 8; x < n; x++) a[y * n + x] = 255;
+  const b = softEdge(a, n);
+  const row = [...b.slice(8 * n, 9 * n)];
+  assert.equal(row[0], 0);
+  assert.equal(row[15], 255);
+  assert.ok(row[7] < 128 && row[8] > 128, `bờ dời chỗ: ${row}`);
+  assert.ok(row.every((v, i) => i === 0 || v >= row[i - 1]), "mép phải chuyển dần");
 });

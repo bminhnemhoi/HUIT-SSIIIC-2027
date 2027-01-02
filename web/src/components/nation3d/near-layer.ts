@@ -50,7 +50,7 @@ import { createRoofImagery } from "@/components/province3d/roof-imagery";
 import { TREE_CAST_FRAG, TREE_FRAG, TREE_VERT } from "@/components/province3d/trees-shader";
 import { FLOOD_GLSL, createFloodMask, type FloodShape } from "./flood-mask";
 import { FRESH_NEAR_GLSL, PATCH_LENGTH, fillFresh, freshPath, patchCorner, patchTone, toneGrid, toneSpot, type ToneGrid } from "./fresh-water";
-import { LEAF_FAR_GLSL, LEAF_TINT, LAND, PX, SUB, canopy, lookOf, netOf, palmShare, roadRank, sprouts, surfaceAt, thinRank, treeShape, type HouseLook, type RoadLine } from "./near-tiles";
+import { LEAF_FAR_GLSL, LEAF_TINT, LAND, PX, SUB, canopy, lookOf, netOf, palmShare, roadRank, softEdge, sprouts, surfaceAt, thinRank, treeShape, type HouseLook, type RoadLine } from "./near-tiles";
 import { measureFooting } from "./footing";
 import { standOn, GROUND_GLSL, type GroundMap } from "./ground-map";
 import { depthRangeOf, knowUnpack } from "./no-stall";
@@ -111,7 +111,7 @@ type Tile = {
   wet: Uint8Array | null;
   /** Phần nước được kéo về màu của vùng (fresh-water.ts), cùng cỡ với `wet`. */
   fresh: Uint8Array | null;
-  /** Ô 10 m là nước thật chứ không phải nhiễu, 256 × 256. */
+  /** Ô 10 m là nước thật chứ không phải nhiễu, 256 × 256, mép đã làm mềm. */
   pond: Uint8Array | null;
   /** Theo ô nhỏ: thứ tự nhà; điểm đường (x, y, nửa bề rộng, hướng); cột điện (x, y, hướng). */
   houses: number[][];
@@ -132,7 +132,9 @@ const swap = (src: string, from: string, to: string) => {
 /** Cách mắt từng này (m) thì mặt đất tự vẽ bắt đầu nhường, rồi nhường hẳn cho ảnh vệ tinh. */
 const MELT_M = [700, 2600] as const;
 /** Nước: màu sâu theo ảnh, gợn nhỏ, phản chiếu trời mạnh dần khi nhìn xiên, vệt nắng; mép nông ngả màu bùn. */
-const WATER_GLSL = `float wet = max(smoothstep(0.42, 0.58, land.r), flood);
+const WATER_GLSL = `// Ao chỉ có trong lưới 10 m: ảnh phải tối như nước thì mới vẽ nước, ruộng khô hay bãi cát thì vẫn là đất.
+  float pond = smoothstep(0.42, 0.58, land.b) * smoothstep(0.40, 0.28, L) * (1.0 - smoothstep(0.3, 0.7, land.r));
+  float wet = max(max(smoothstep(0.42, 0.58, land.r), pond), flood);
   if (wet > 0.001) {
     vec2 w1 = q * 0.21 + vec2(uClock * 0.11, uClock * 0.05), w2 = q * 0.63 - vec2(uClock * 0.09, -uClock * 0.16);
     float calm = clamp(1.3 - px / 1.6, 0.12, 1.0);
@@ -145,11 +147,12 @@ const WATER_GLSL = `float wet = max(smoothstep(0.42, 0.58, land.r), flood);
     vec3 deep = mix(vec3(L) * vec3(0.92, 1.0, 0.98), ph, 0.75) * 0.82 + vec3(0.02, 0.035, 0.04);
     // Sông, hồ lớn lấy màu nước của vùng như ô nước phủ địa hình; ảnh chụp chỉ còn góp sáng tối nhẹ.
     if (uFreshAt.z > 0.0) deep = mix(deep, mix(freshTone(mix(freshNear(vWorld.xy, 0), freshNear(vWorld.xy, 1), lakeShare(land.a)), vnoise(q / 620.0), vnoise(q / 90.0)), ph, 0.1), freshCover(land.a));
+    if (pond > 0.0) deep = mix(deep, uFreshAt.z > 0.0 ? freshTone(freshNear(vWorld.xy, 1), vnoise(q / 620.0), vnoise(q / 90.0)) : vec3(0.17, 0.23, 0.18), 0.7 * pond);
     // Nước lũ đục phù sa, còn lờ mờ thấy bờ ruộng, sân bên dưới.
     deep = mix(deep, vec3(0.375, 0.290, 0.178) * (0.82 + 0.3 * vnoise(q / 140.0)) + (vec3(L) - 0.25) * 0.16, flood * 0.92);
     vec3 water = mix(deep * (0.72 + 0.28 * shade(vWorld + vec3(0.0, 0.0, 0.2))), sky, fres);
     water += vec3(1.0, 0.93, 0.8) * pow(max(dot(r, uSun), 0.0), 220.0) * 0.5 * calm;
-    water = mix(water * vec3(1.05, 0.96, 0.82), water, smoothstep(0.5, 0.95, max(land.r, flood)));
+    water = mix(water * vec3(1.05, 0.96, 0.82), water, smoothstep(0.5, 0.95, max(max(land.r, land.b * pond), flood)));
     lit = mix(lit, water, wet);
     // Vệt sáng xanh nhạt đúng mép ngập: nước nâu cạnh đất nâu vẫn nhận ra ngay.
     lit = mix(lit, vec3(0.71, 0.89, 0.92), 4.0 * flood * (1.0 - flood) * 0.75);
@@ -160,13 +163,9 @@ const WATER_GLSL = `float wet = max(smoothstep(0.42, 0.58, land.r), flood);
   float cover = 1.0 - dim * (1.0 - own);
   gl_FragColor = vec4(haze(lit, vWorld) * own / max(cover, 0.001), alpha * cover);`;
 
-/** Mặt đất: sông hồ có gợn và phản chiếu trời, ruộng có luống. Chỗ chỉ biết là nước theo lưới 10 m thì giữ nguyên ảnh. */
+/** Mặt đất: sông hồ có gợn và phản chiếu trời, ruộng có luống. */
 const LAND_FRAG = swap(
-  swap(
-    swap(swap(swap(GROUND_FRAG, "vec3 lit = sunlit(col, n, shade(vWorld + vec3(0.0, 0.0, 0.1)), skylight(vWorld + vec3(0.0, 0.0, 0.2)));", "float sun = shade(vWorld + vec3(0.0, 0.0, 0.1)), open = skylight(vWorld + vec3(0.0, 0.0, 0.2));\n  vec3 lit = sunlit(col, n, sun, open);"), "gl_FragColor = vec4(haze(lit, vWorld), alpha);", WATER_GLSL), "void main() {", `uniform sampler2D uSurf;\nuniform vec3 uSurfAt;\nuniform float uClock;\n${FRESH_NEAR_GLSL}\n${FLOOD_GLSL}\nvoid main() {\n  float flood = floodAt(vWorld.xy);\n  vec4 land = texture2D(uSurf, vec2(uSurfAt.x + vWorld.x * uSurfAt.z, uSurfAt.y - vWorld.y * uSurfAt.z));`),
-    "nearness(vWorld.xy) * have;",
-    "nearness(vWorld.xy) * have * max(smoothstep(0.62, 0.38, land.b), max(smoothstep(0.3, 0.7, land.r), flood));",
-  ),
+  swap(swap(swap(GROUND_FRAG, "vec3 lit = sunlit(col, n, shade(vWorld + vec3(0.0, 0.0, 0.1)), skylight(vWorld + vec3(0.0, 0.0, 0.2)));", "float sun = shade(vWorld + vec3(0.0, 0.0, 0.1)), open = skylight(vWorld + vec3(0.0, 0.0, 0.2));\n  vec3 lit = sunlit(col, n, sun, open);"), "gl_FragColor = vec4(haze(lit, vWorld), alpha);", WATER_GLSL), "void main() {", `uniform sampler2D uSurf;\nuniform vec3 uSurfAt;\nuniform float uClock;\n${FRESH_NEAR_GLSL}\n${FLOOD_GLSL}\nvoid main() {\n  float flood = floodAt(vWorld.xy);\n  vec4 land = texture2D(uSurf, vec2(uSurfAt.x + vWorld.x * uSurfAt.z, uSurfAt.y - vWorld.y * uSurfAt.z));`),
   "float bump = ",
   `// Khán đài, sân tennis sơn xanh: ảnh ngả lam mà dữ liệu không ghi là nước thì vẽ thành nền sơn, để nguyên màu ảnh trông như vũng nước.
   float painted = blue * smoothstep(0.05, 0.10, L) * (1.0 - max(land.r, land.b));
@@ -456,6 +455,8 @@ export function createNearLayer(src: NearSource, imageryUrl: ((z: number, x: num
         for (let c = 0; c < 256; c++) t.pond[r * 256 + c] = pond(t.surf, c, r) ? 255 : 0;
         if (r % 8 === 7) yield;
       }
+      if (t.pond.includes(255)) t.pond = softEdge(t.pond, 256);
+      yield;
     }
     for (let i = 0; i < (h?.n ?? 0); i++) t.houses[Math.min(Math.floor(h!.y[i] * SUB), SUB - 1) * SUB + Math.min(Math.floor(h!.x[i] * SUB), SUB - 1)].push(i);
     const net = netOf(readRoads(road, t));

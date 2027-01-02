@@ -173,3 +173,19 @@ export const LEAF_FAR_GLSL = `  float afar = smoothstep(700.0, 3600.0, length(uE
 `;
 /** Màu lá trong shader dùng chung, và bản thay: sáng tối lấy từ ảnh cây, sắc lấy từ tấm màu tại chỗ (tone-map.ts). */
 export const LEAF_TINT = ["mix(vec3(lum), col, 0.62) * fresh * mix(0.82, 1.12, vKind.y)", "vTone * clamp(lum / 0.31, 0.35, 1.32) * mix(vec3(0.90, 0.95, 0.92), vec3(1.10, 1.05, 1.0), fract(vKind.x * 7.3))"] as const;
+
+/** Làm mềm mép một tấm 0–255 cạnh `n`, để ao theo lưới 10 m không hiện thành bậc thang; ngưỡng giữa vẫn nằm đúng bờ cũ. */
+export function softEdge(a: Uint8Array, n: number): Uint8Array {
+  const w = [1, 2, 3, 2, 1];
+  const pass = (src: Uint8Array, dx: number, dy: number) => {
+    const out = new Uint8Array(src.length);
+    for (let y = 0; y < n; y++)
+      for (let x = 0; x < n; x++) {
+        let s = 0;
+        for (let k = -2; k <= 2; k++) s += w[k + 2] * src[Math.min(Math.max(y + k * dy, 0), n - 1) * n + Math.min(Math.max(x + k * dx, 0), n - 1)];
+        out[y * n + x] = Math.round(s / 9);
+      }
+    return out;
+  };
+  return pass(pass(a, 1, 0), 0, 1);
+}

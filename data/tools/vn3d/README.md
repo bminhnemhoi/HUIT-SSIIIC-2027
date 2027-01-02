@@ -21,7 +21,7 @@ python finalize.py                  # communes.json, check-points.csv, manifest.
 python check.py                     # kiểm, khoảng 20 giây
 ```
 
-Vùng là `ca-nuoc` (mặc định) hoặc mã tỉnh nối bằng dấu phẩy. Trên Windows đặt `PYTHONIOENCODING=utf-8`. Định dạng ô nhà: đầu tệp `houses.py`, cũng ghi trong siêu dữ liệu `houses-2.pmtiles`. `tiles` bỏ các căn máy dò nhầm trên mặt sân, hồ bơi, đường băng theo OpenStreetMap (`san_bai.py`), nên cần có `src/osm` và `be-mat.pmtiles` trước.
+Vùng là `ca-nuoc` (mặc định) hoặc mã tỉnh nối bằng dấu phẩy. Trên Windows đặt `PYTHONIOENCODING=utf-8`. Định dạng ô nhà: đầu tệp `houses.py`, cũng ghi trong siêu dữ liệu `houses-3.pmtiles`. `tiles` bỏ các căn máy dò nhầm trên mặt sân, hồ bơi, đường băng theo OpenStreetMap (`san_bai.py`), nên cần có `src/osm` và `be-mat.pmtiles` trước.
 
 ## Vách đá vôi và địa hình ngoài biên giới (`vach-3.pmtiles`, `vien.pmtiles`)
 
@@ -52,7 +52,7 @@ Thêm mã ô z9 (quadkey) sau `stage` hoặc `tiles` để làm một vùng; khi
 
 ## Điểm cứu hộ, ảnh thật, kiểm 1:1
 
-Cần có `src/stage` và `houses-2.pmtiles`, `roads-2.pmtiles` từ các bước trên.
+Cần có `src/stage` và `houses-3.pmtiles`, `roads-2.pmtiles` từ các bước trên.
 
 ```bash
 python diem.py tai                  # Overture Places, OSM (Geofabrik; Hoàng Sa và Trường Sa qua Overpass); có rồi thì bỏ qua

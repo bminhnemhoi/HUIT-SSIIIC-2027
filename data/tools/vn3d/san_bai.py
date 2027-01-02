@@ -5,6 +5,8 @@ Bỏ căn nằm gần trọn trong mặt sân, và căn lớn trùm lên cả s�
 bóng rổ...) thì không xét.
 """
 import io
+import json
+from pathlib import Path
 
 import numpy as np
 from common import HALF, OUT, SRC, merc
@@ -12,6 +14,7 @@ from common import HALF, OUT, SRC, merc
 TRUM = 0.6  # phần sân bóng bị một căn nhà che để coi căn đó là viền sân vận động
 SAN_LON, NHA_LON = 2500, 2000  # m2: sân bóng ngoài trời đủ lớn, và nhà đủ lớn để trùm lên nó
 LOP = 0.6  # phần căn nhà nằm trong mặt sân để coi là nhận nhầm
+MAI_NHAM = Path(__file__).with_name("mai_nham.json")  # mái lớn nguồn ghi sai, đã soi từng cái trên ảnh Sentinel-2 năm 2024
 TRONG_NHA = ("yes", "building", "indoor", "roof", "covered")
 
 
@@ -57,6 +60,8 @@ class SanBai:
         self.cay_lon = shapely.STRtree(self.lon)
         self.dat = Reader(MmapSource((OUT / "be-mat.pmtiles").open("rb")))
         self.bo = 0
+        nham = np.array([m[:2] for m in json.loads(MAI_NHAM.read_text(encoding="utf-8"))["mai"]], float).reshape(-1, 2)
+        self.cay_nham = shapely.STRtree(shapely.points(*merc(nham[:, 0], nham[:, 1])))
 
     def la_co(self, g, tx, ty, size):
         """Quá nửa căn nhà nằm trên điểm cỏ của ESA WorldCover."""
@@ -93,6 +98,8 @@ class SanBai:
             g = self.hinh(r[i], x[i], y[i])
             if any(g.intersection(self.lon[j]).area >= TRUM * self.lon[j].area for j in self.cay_lon.query(g, predicate="intersects")):
                 giu[i] = False
+        lon = np.flatnonzero(giu & (r["l"].astype(float) * r["w"] * 4e-4 > NHA_LON))
+        giu[lon[self.cay_nham.query(tam[lon], predicate="dwithin", distance=15)[0]]] = False
         self.bo += int((~giu).sum())
         return giu
 
