@@ -59,7 +59,7 @@ GĐ1 (Chung kết 08/01/2027) thêm:
   không được gộp vào đúng sự vụ theo quy tắc gộp của F09, rồi thành một sự vụ mới. Định tuyến câu trả lời qua bot và SMS
   là việc GĐ1.
 - H: Mẫu "đã giao đội" nói gì khi không còn giờ đến? → Đ: "Mã {ticket}: đã phân công đội cứu hộ. Hệ thống sẽ nhắn khi đội
-  lên đường. Ở nơi cao, giữ pin điện thoại." Giờ đến chỉ xuất hiện sau `EN_ROUTE`, ghi rõ là ước lượng (GĐ1). Luật chặn
+  lên đường. Giữ pin điện thoại." (bản 2, Vai A duyệt 02/01/2027; bản 1 có thêm "Ở nơi cao") Giờ đến chỉ xuất hiện sau `EN_ROUTE`, ghi rõ là ước lượng (GĐ1). Luật chặn
   giờ đến trước `EN_ROUTE` là POL-009 của F18; F16 chốt câu chữ, F18 chặn.
 - H: Tin "đã xác minh" gửi lúc nào? → Đ: GĐ1, khi sự vụ sang `CONFIRMED` (gọi lại thành công theo F10). Không gửi khi sự vụ
   chỉ có nhiều nguồn: "đã xác minh" phải đúng nghĩa đã có người kiểm.
