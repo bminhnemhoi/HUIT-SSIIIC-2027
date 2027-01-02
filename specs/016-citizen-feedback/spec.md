@@ -396,7 +396,7 @@ F16 không đổi trạng thái nào khác; mọi tin trạng thái khác chỉ 
 
 - Ngưỡng "pin yếu" mặc định 20%; Vai A chốt ở GĐ1.
 - Khung giờ chờ trả lời câu hỏi pin mặc định 10 phút; không hỏi lại lần hai.
-- Từ khóa trả lời: "CON", "con nguy hiem", "van con", "AN TOAN", "an toan", "da an toan", "an toan roi"; phần trăm pin dạng
+- Từ khóa trả lời: "CON", "con nguy hiem", "van con", "AN TOAN", "an toan", "da an toan", "an toan roi", thêm các câu Q5 ở research.md R-14; phần trăm pin dạng
   "15", "15%", "pin 15". Vai A duyệt danh sách ở GĐ1.
 - Bản tin SMS dùng chung mẫu với bản có dấu, sinh bằng cách bỏ dấu và rút gọn đã duyệt sẵn, không cắt giữa câu.
 - Tên sản phẩm trong dòng tin tự động đổi theo PR sửa hiến pháp (đổi tên); F16 không tự đổi.

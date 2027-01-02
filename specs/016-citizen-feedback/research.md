@@ -194,7 +194,7 @@ nêu 112; không câu nào nêu 115, kể cả cho ca cấp cứu.
 **Đã đóng 02/01/2027** (Vai A duyệt bản 2, xem R-13): bản 1 của `DA_GIAO_DOI` có đoạn "Ở nơi cao, giữ pin điện thoại" và đi cho mọi sự vụ được giao đội, không xét loại nguy hiểm.
 Lời đó có thể sai với ca sạt lở, nhà sập, và thừa với ca cấp cứu, ca xin nhu yếu phẩm. Bản 2 bỏ đoạn này.
 
-## R-13 Đề xuất cho T056 (31/12/2026): Vai A đã duyệt điểm 2 và 3 ngày 02/01/2027, điểm 1 chờ Vai C và Luân
+## R-13 Đề xuất cho T056 (31/12/2026): Vai A đã duyệt điểm 2 và 3 ngày 02/01/2027, điểm 1 Luân trả lời 02/01/2027, chờ Vai A duyệt
 
 Danh sách từ khóa **chưa đổi**; câu `DA_GIAO_DOI` đã lên bản 2. Đã rà: 15 mẫu trong `data/reference/mau-tin-nguoi-dan.toml` và mẫu
 `DIEM_DANH` đều có người duyệt và ngày; ngưỡng pin 20% đã duyệt (Q2). Còn ba điểm:
@@ -219,7 +219,7 @@ khi đội lên đường. Giữ pin điện thoại." Lời khuyên lên cao đ
 **3. Năm câu `REPLY_ACK` trên trang tra cứu** (`backend/src/cuunan/comms/templates.py`). Chú thích trong mã ghi "cùng quy trình duyệt",
 nhưng không có người duyệt hay ngày. Vai A duyệt nguyên văn cả năm câu ngày 02/01/2027.
 
-## R-14 Phiếu trả lời Q5 cho Vai C và Luân (soạn 31/12/2026, chờ trả lời)
+## R-14 Phiếu trả lời Q5 cho Vai C và Luân (soạn 31/12/2026, trả lời 02/01/2027)
 
 Ghi "có" hoặc "không" vào cột cuối, thêm câu quê mình hay nhắn nếu bảng thiếu. Danh sách đang chạy
 (`backend/src/cuunan/comms/replies.py`): an toàn gồm "an toàn", "đã an toàn", "an toàn rồi"; còn nguy hiểm gồm "còn", "còn nguy hiểm",
@@ -228,16 +228,28 @@ trực vẫn là người đóng.
 
 | Người dân nhắn | Đề xuất hiểu là | Hại gì nếu hiểu sai | Vai C, Luân trả lời |
 |---|---|---|---|
-| "an toàn rồi ạ", "đã an toàn rồi" | đã an toàn | Thấp: còn người trực duyệt | |
-| "còn nha", "còn ạ", "dạ còn" | còn nguy hiểm | Thấp: sự vụ vẫn mở | |
-| "pin còn 15%", "15 phần trăm" | pin 15% | Thấp: không đổi mức ưu tiên | |
-| "ổn rồi", "hổng sao", "không sao rồi", "hông sao hết" | đã an toàn? | Trung bình: có thể chỉ là người báo ổn, không phải người gặp nạn | |
-| "chưa", "chưa ai tới" | còn nguy hiểm? | Thấp: hiểu là còn nguy hiểm thì sự vụ vẫn mở | |
-| "ok", "cảm ơn" | không hiểu là câu trả lời, giữ như tin thường | Cao nếu coi là an toàn: có thể chỉ là đã đọc tin | |
+| "an toàn rồi ạ", "đã an toàn rồi" | đã an toàn | Thấp: còn người trực duyệt | có |
+| "còn nha", "còn ạ", "dạ còn" | còn nguy hiểm | Thấp: sự vụ vẫn mở | có |
+| "pin còn 15%", "15 phần trăm" | pin 15% | Thấp: không đổi mức ưu tiên | có |
+| "ổn rồi", "hổng sao", "không sao rồi", "hông sao hết" | đã an toàn? | Trung bình: có thể chỉ là người báo ổn, không phải người gặp nạn | không: giữ như tin thường, người trực đọc |
+| "chưa", "chưa ai tới" | còn nguy hiểm? | Thấp: hiểu là còn nguy hiểm thì sự vụ vẫn mở | có |
+| "ok", "cảm ơn" | không hiểu là câu trả lời, giữ như tin thường | Cao nếu coi là an toàn: có thể chỉ là đã đọc tin | không: giữ như tin thường |
 
 Tám dạng có ở R-11 đã đo (0/8 được hiểu); các dạng thêm ("dạ còn", "ổn rồi", "hổng sao", "không sao rồi", "hông sao hết", "chưa", "chưa ai
 tới") là đoán, chưa có tin thật nào làm chứng. Có trả lời thì thêm từ vào hai tập ở `replies.py`, thêm ca vào
 `backend/tests/test_f16_success_criteria.py`, rồi đóng T056.
+
+**Đã áp dụng ngày 02/01/2027** (`backend/src/cuunan/comms/replies.py`, ca ở `backend/tests/test_reply_keywords_q5.py`). Cột trả lời do
+trợ lý AI đề xuất, Luân đồng ý; chưa có tin thật hay người vùng Trung, Nam nào khác làm chứng. Khác với đề xuất ở R-13:
+
+- Tiếng đệm cuối câu chỉ nhận "ạ", "nha", "nhé". Bỏ "hen" và "nghe" vì so sau khi bỏ dấu: "con hen" (con bị hen), "con nghe" sẽ
+  bị hiểu là "còn".
+- Thêm bốn câu "còn nguy hiểm" của R-13 ("vẫn còn nguy hiểm", "còn nguy hiểm lắm", "chưa an toàn", "chưa hết nguy hiểm"): hiểu nhầm thì
+  chỉ thừa một cuộc gọi lại.
+- Chưa thêm "tui an toàn rồi", "tôi an toàn rồi", "cả nhà an toàn", "hết nguy hiểm": không có trong phiếu này nên chưa ai trả lời.
+
+Khi làm thấy một lỗi có sẵn: sự vụ chưa `STALE` mà người dân trả lời "còn nguy hiểm" qua bot hay SMS thì câu được cất vào
+`citizen_replies` nhưng bàn trực không được báo, trái với `contracts/reply-router.md` quy tắc 3. Nút trên trang tra cứu không bị. Đã sửa.
 
 ## Câu hỏi chờ người khác trả lời
 
@@ -247,4 +259,4 @@ tới") là đoán, chưa có tin thật nào làm chứng. Có trả lời thì
 | Q2 | Ngưỡng "pin yếu" và khung chờ câu hỏi pin | Vai A | 20%, 10 phút. Đã trả lời 19/12/2026: Vai A duyệt 20%, hỏi tối đa một lần mỗi sự vụ |
 | Q3 | Bot Zalo của đội có gửi tin chủ động ngoài cửa sổ trả lời được không? | Luân, Minh (#2) | Không; ngoài cửa sổ thì rơi về SMS |
 | Q4 | Mẫu tin chủ động của nhà cung cấp nhắn tin có được duyệt trước Chung kết không? | Vai A (F30) | Không; chạy bản giả lập có nhãn "mô phỏng" |
-| Q5 | Danh sách từ khóa trả lời có cần thêm phương ngữ? | Vai C, Luân | Dùng danh sách ở spec mục Giả định. Số đo 8 dạng ngoài danh sách ở R-11; danh sách đề xuất ở R-13, phiếu trả lời ở R-14 |
+| Q5 | Danh sách từ khóa trả lời có cần thêm phương ngữ? | Vai C, Luân | Dùng danh sách ở spec mục Giả định. Số đo 8 dạng ngoài danh sách ở R-11; danh sách đề xuất ở R-13, phiếu trả lời ở R-14. Luân trả lời 02/01/2027 ở R-14, chờ Vai A duyệt |
